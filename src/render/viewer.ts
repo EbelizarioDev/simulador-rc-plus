@@ -59,6 +59,8 @@ const STILL_AIR_AT_ALL_TIMES = (): Atmosphere => STILL_AIR;
 
 /** The whole view, ready to be called once per animation frame. */
 export class Viewer {
+  preview = false;
+  private chaseState: FlightState | undefined;
   readonly renderer: WebGLRenderer;
 
   readonly scene: Scene;
@@ -182,7 +184,11 @@ export class Viewer {
     this.cameras = cameras;
   }
 
-  /** Follow the canvas size. The CSS keeps the canvas full-screen. */
+  /** Change only the backing resolution. Camera framing and physics stay identical. */
+  setEconomy(enabled: boolean): void {
+    this.renderer.setPixelRatio(enabled ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 2));
+  }
+
   resize(width: number, height: number): void {
     this.renderer.setSize(width, height, false);
     this.cameras.setAspect(width / height);
@@ -218,7 +224,12 @@ export class Viewer {
     }
     this.airframe.setDamage(damage);
     this.airframe.update(state, damage !== undefined && hasCriticalDamage(damage) ? 0 : dt, controls);
-    this.cameras.update(state, dt);
+    // A zero delta normally snaps the chase rig to its station. On pause
+    // keep its actual framing, including any lag accumulated in fast flight.
+    if (dt > 0 || state !== this.chaseState || this.cameras.mode !== 'chase') {
+      this.cameras.update(state, dt);
+    }
+    this.chaseState = !this.preview && this.cameras.mode === 'chase' ? state : undefined;
 
     this.windElapsed += dt;
     if (this.windElapsed >= WIND_SOCK_PERIOD_SECONDS) {
@@ -235,6 +246,25 @@ export class Viewer {
     this.sun.target.position.copy(position);
     this.sun.target.updateMatrixWorld();
 
-    this.renderer.render(this.scene, this.cameras.camera);
+    const camera = this.cameras.camera;
+    // Keep both wingtips inside narrow portrait screens in chase view.
+    const zoom = !this.preview && this.cameras.mode === 'chase' ? Math.min(1, camera.aspect / 0.84) : 1;
+    if (zoom !== camera.zoom) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
+    if (this.preview) {
+      // Photograph the actual model in place. Offset the optical centre to
+      // reserve the left (or lower) part of the frame for the device choice.
+      const portrait = camera.aspect < 1 && this.renderer.domElement.clientWidth <= 640;
+      const distance = portrait ? 1.6 / camera.aspect : 2.55 / camera.aspect;
+      camera.position.set(0.72, 0.38, 0.72).normalize().multiplyScalar(Math.max(1.1, distance)).add(position);
+      camera.lookAt(position);
+      camera.setViewOffset(camera.aspect, 1, portrait ? 0 : -0.225 * camera.aspect,
+        portrait ? 0.21 : 0, camera.aspect, 1);
+    } else if (camera.view?.enabled) {
+      camera.clearViewOffset();
+    }
+    this.renderer.render(this.scene, camera);
   }
 }

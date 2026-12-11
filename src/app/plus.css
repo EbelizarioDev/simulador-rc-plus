@@ -1,0 +1,220 @@
+:root {
+  --glass: rgb(9 24 35 / 94%);
+  --ice: #b3c9d6;
+  --mint: #73f4ce;
+  --line: 1px solid #ffffff26;
+  --edge: clamp(10px, 1.5vw, 24px);
+  --ui: system-ui, sans-serif;
+}
+#onboarding {
+  place-content: center start;
+  justify-items: start;
+  text-align: left;
+  padding: 6vw;
+  background: linear-gradient(90deg,#051421fc 0%,#061725ef 26%,#061725ad 42%,transparent 68%);
+  font-family: var(--ui);
+  overflow: auto;
+}
+.identity { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:800; letter-spacing:2px; margin-bottom:3vh }
+.identity span { color:var(--mint); transform:rotate(-35deg); font-size:30px }
+.identity strong { color:var(--mint); font-size:11px; border:1px solid; border-radius:5px; padding:3px 6px }
+#onboarding h2 { font-size:clamp(32px,4vw,70px); max-width:8em; line-height:1.03; letter-spacing:-.045em; text-wrap:balance }
+#onboarding .onboarding__question { font-size:clamp(14px,1.24vw,20px); color:#e6f1fb }
+#onboarding .onboarding__choices { gap:12px; margin:1.4rem 0 .5rem }
+#onboarding .onboarding__choice {
+  min-width:0; width:clamp(118px,11vw,180px); padding:22px 4px;
+  background:#102635f5; border:1px solid #57707f; border-radius:15px;
+}
+#onboarding .onboarding__choice--focused, #onboarding .onboarding__choice:hover {
+  background:var(--mint); color:#0b2730; outline:0; border-color:var(--mint);
+}
+#onboarding .onboarding__choice:focus-visible { outline:2px solid white }
+#onboarding .onboarding__choice--focused .onboarding__hint,
+#onboarding .onboarding__choice:hover .onboarding__hint { color:#17403f }
+#onboarding .onboarding__icon { width:46px; margin-bottom:8px }
+#onboarding .onboarding__escape { font-size:13px }
+.aircraft-tag { position:absolute; right:5vw; bottom:7vh; background:var(--glass); padding:10px 14px; font:12px monospace; letter-spacing:1px; border-left:3px solid var(--mint) }
+#inflight { font:14px var(--ui); color:white }
+#stack { top:var(--edge); left:var(--edge); max-width:calc(100vw - 2 * var(--edge)); max-height:calc(100dvh - 2 * var(--edge)); z-index:4; pointer-events:none }
+#stack > * { pointer-events:auto }
+#toolbar,#actions,#practice,#deck,#radar,#legend,#banner,#starts {
+  background:var(--glass); border:var(--line); border-radius:13px; box-shadow:0 5px 22px #04111d25;
+}
+#toolbar,#actions { display:flex; padding:4px; gap:2px }
+#actions,#practice,#deck,#radar,#banner { position:fixed }
+#actions { top:var(--edge); right:var(--edge) }
+#toolbar button,#actions button,#practice button,#sticks button {
+  background:transparent; font:600 13px var(--ui); border:0; border-radius:9px;
+  color:#f5faff; padding:9px 12px; cursor:pointer; white-space:nowrap;
+}
+#inflight button:disabled { opacity:.55; cursor:default }
+#inflight button:hover:not(:disabled) { background:#345161 }
+#toolbar button[aria-pressed=true],#actions button[aria-pressed=true],#practice button[aria-pressed=true],#sticks button[aria-pressed=true] { color:var(--mint); background:#21453f }
+#inflight #pause { background:var(--mint); color:#10242c }
+#stack .panel { background:var(--glass); max-width:min(530px,100%); white-space:pre-wrap; overflow-wrap:anywhere; flex-shrink:0; border-radius:12px }
+#hud:empty { display:none }
+#hud,#hud-aircraft,#hud-instruments { font:12px/1.65 monospace; white-space:pre-wrap }
+#hud .flag { color:#ffb090 }
+#hud div { display:flex; gap:8px }
+#hud .label { white-space:normal }
+#stack #menu-lesson,#stack #menu-aircraft { white-space:normal }
+#deck,#banner { left:50%; transform:translateX(-50%); pointer-events:none }
+#deck { bottom:var(--edge); display:flex; align-items:center; padding:10px 18px; gap:22px; font-variant-numeric:tabular-nums }
+#deck > div { font-size:11px; color:var(--ice); white-space:nowrap; position:relative; min-width:66px }
+#deck strong { display:block; font-size:22px; color:white; font-weight:600; letter-spacing:-.04em; line-height:1.2 }
+#deck #heading { margin-bottom:14px }
+#deck #power { color:var(--mint) }
+#power-bar { position:absolute; bottom:4px; left:15px; right:0; height:4px; background:linear-gradient(90deg,var(--mint) var(--gas),#415762 var(--gas)); border-radius:4px }
+#deck #attitude { width:66px; height:66px; border-radius:50%; overflow:hidden; border:3px solid #475c69 }
+#sky { position:absolute; inset:-110%; background:linear-gradient(#458fc4 49.5%,white 49.5% 50.5%,#97623d 50.5%) }
+#attitude:after { content:''; position:absolute; inset:48% 8%; background:linear-gradient(90deg,#ffda61 35%,transparent 35% 45%,#ffda61 45% 55%,transparent 55% 65%,#ffda61 65%); filter:drop-shadow(0 1px 1px black) }
+#radar { top:calc(var(--edge) + 58px); right:var(--edge); width:clamp(152px,15vw,235px); text-align:center; pointer-events:none; padding-bottom:10px; font:12px monospace }
+#radar svg { width:100%; fill:none; stroke:#abcde344 }
+#radar text { fill:white; stroke:none; text-anchor:middle; font:bold 13px var(--ui) }
+#strip { fill:#779093; stroke:white; vector-effect:non-scaling-stroke }
+#trail { stroke:var(--mint); vector-effect:non-scaling-stroke; stroke-width:2 }
+#plane { fill:#ffdb75; stroke:#0d2230; stroke-width:1.5 }
+#practice { bottom:var(--edge); right:var(--edge); padding:4px; z-index:3 }
+#starts { position:absolute; right:0; bottom:calc(100% + 6px); padding:10px }
+#starts small { color:var(--ice); display:block; white-space:nowrap; margin:6px }
+#starts button { display:block; text-align:left; width:100% }
+#banner { top:17%; padding:12px 18px; font-weight:600; color:#ffdf92; text-align:center }
+#legend { bottom:calc(var(--edge) + 100px); left:var(--edge); width:min(286px,calc(100vw - 24px)); max-height:55dvh; overflow:auto; pointer-events:auto; white-space:normal; font:13px/1.6 var(--ui); color:var(--ice); padding:14px; text-shadow:none }
+#coach { color:white; font-weight:600; margin-bottom:6px }
+#legend summary { cursor:pointer; color:var(--mint) }
+.keys { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:10px 0 }
+.manual { white-space:pre-line }
+#sticks > div { position:fixed; bottom:26px; width:var(--size); height:var(--size); border-radius:50%; border:1px solid #e2ffff99; background:linear-gradient(90deg,transparent 49.6%,#ffffff50 50%,transparent 50.4%),linear-gradient(transparent 49.6%,#ffffff50 50%,transparent 50.4%),#05152180; touch-action:none; user-select:none }
+:root { --size:clamp(105px,min(25vw,36vh),180px) }
+#left-stick { left:22px } #right-stick { right:22px }
+#sticks i { position:absolute; left:50%; top:50%; margin:-15px; width:30px; height:30px; border-radius:50%; background:var(--mint); border:2px solid #183746; pointer-events:none }
+#sticks span { position:absolute; bottom:-20px; width:100%; text-align:center; font:bold 11px var(--ui); text-shadow:0 1px 3px black }
+#sticks button { position:fixed; bottom:calc(30px + var(--size)); background:var(--glass) }
+#brake { left:22px } #flap { right:22px }
+body:has(#sticks:not([hidden])) #practice { bottom:calc(32px + var(--size)); right:100px }
+body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
+#stack:has(#menu-lesson:not([hidden]), #menu-aircraft:not([hidden]), #menu-instruments:not([hidden])) { background:transparent }
+#stack:has(.panel:not(#hud):not([hidden])) #toolbar { position:sticky; top:0; z-index:1 }
+#stack .panel:not(#hud) { max-height:calc(100dvh - 98px); overflow:auto }
+#inflight #lesson-start,#inflight #lesson-finish,#inflight #lesson-abort,#inflight #lesson-brief { font-weight:700; border:0; border-radius:7px; padding:9px 15px; margin:8px 4px 0 0; background:var(--mint); color:#10242c }
+#inflight #lesson-abort { background:#354a56; color:white }
+#lesson-list button { padding:8px 10px }
+#lesson-list button:disabled { opacity:.86 }
+#lesson-title { margin:12px 0 4px; font-size:16px }
+#lesson-lines { line-height:1.5 }
+#attempt { position:fixed; left:var(--edge); top:calc(60px + var(--edge)); background:var(--glass); border-radius:10px; font-size:13px; padding:10px; max-width:calc(100vw - 20px) }
+#attempt button { margin-left:8px; padding:6px 10px; border-radius:6px; border:0; font-weight:bold; background:var(--mint); color:#052131; cursor:pointer }
+#stack:has(.panel:not([hidden])) ~ #attempt { display:none }
+#inflight #lesson-list button[aria-pressed=true] { background:#21453f; border-color:var(--mint); color:var(--mint) }
+#inflight #hud { min-width:0 }
+#inflight #hud .label { flex-shrink:0 }
+#inflight #hud div { line-height:1.4 }
+#inflight #hud div + div { margin-top:4px }
+#inflight #hud:empty { display:none }
+#wind-arrow { display:inline-block; color:var(--mint); margin-right:4px }
+#range { padding:0 3px }
+#wind-info { margin-top:5px; color:var(--ice) }
+@media(max-width:960px) {
+  #toolbar button,#actions button,#practice button { font-size:12px; padding:8px }
+  #deck { padding:8px 13px; gap:12px }
+  #deck > div { min-width:48px }
+  #deck strong { font-size:18px }
+  #deck #attitude { width:48px; height:48px }
+  #radar { width:128px }
+  #legend { bottom:94px; width:200px }
+}
+@media(max-width:760px), (max-height:500px) {
+  #onboarding { padding:5vw; gap:10px }
+  .identity { margin:0 }
+  #onboarding .onboarding__choice { width:26vw; max-width:114px; padding:12px 1px }
+  #onboarding .onboarding__hint { display:none }
+  #onboarding .onboarding__choices { margin:6px 0 }
+  #onboarding .onboarding__icon { margin:0 }
+  #deck { gap:7px; padding:6px 9px }
+  #deck > div { min-width:41px; font-size:10px }
+  #deck strong { font-size:15px }
+  #deck #attitude { width:41px; height:41px }
+  #radar { width:104px; font-size:10px }
+  #legend { bottom:82px; padding:9px; font-size:12px }
+  #toolbar button,#actions button { padding:8px 6px; font-size:11px }
+}
+@media(max-width:734px) {
+  #actions { top:54px; left:var(--edge); right:auto }
+  #stack .panel { margin-top:39px; max-height:calc(100dvh - 114px) }
+  #attempt { top:100px }
+  #banner { top:110px }
+  #stack .panel:not([hidden]) ~ .panel { margin-top:0 }
+  #radar { top:100px }
+  #practice { bottom:86px }
+  #toolbar { max-width:100%; overflow:auto }
+}
+@media(max-width:640px) and (orientation:portrait) {
+  #onboarding { place-content:end center; justify-items:center; text-align:center; padding-bottom:8vh; background:linear-gradient(0deg,#061725 10%,#061725ed 40%,transparent 72%) }
+  #onboarding h2 { max-width:100% }
+  .aircraft-tag { top:3vh; bottom:auto; right:auto }
+  body:has(#sticks:not([hidden])) #deck { bottom:calc(85px + var(--size)) }
+}
+@media(orientation:landscape) and (max-width:960px) {
+  body:has(#sticks:not([hidden])) #radar { top:56px; width:88px; font-size:9px }
+  body:has(#sticks:not([hidden])) #practice { bottom:82px; right:calc(var(--size) + 32px) }
+  body:has(#sticks:not([hidden])) #starts { max-height:55vh; overflow:auto; right:-50% }
+}
+
+@media(max-width:960px) and (orientation:landscape) {
+  #sticks { --size:clamp(96px,32vh,164px) }
+  #deck { bottom:7px }
+  #legend { width:170px; bottom:12px }
+  #inflight:has(#sticks:not([hidden])) #legend { top:56px; bottom:auto; max-height:38vh }
+  #inflight:has(#sticks:not([hidden])) #starts { right:0; max-height:60dvh }
+  #inflight #radar { width:82px; padding-bottom:4px }
+}
+@media(max-width:734px) and (orientation:landscape) {
+  #inflight #radar { top:56px }
+  #inflight:has(#sticks:not([hidden])) #legend { top:96px }
+  #deck { gap:6px }
+  #deck > div { min-width:34px }
+  #deck #attitude { width:34px; height:34px }
+}
+@media(max-width:540px) and (orientation:landscape) {
+  #deck { gap:4px }
+  #deck > div:nth-child(4), #deck > div:nth-child(5) { display:none }
+}
+@media(max-width:390px) {
+  #toolbar button { padding-inline:4px }
+  #deck { gap:5px }
+}
+@media(max-height:370px) {
+  #onboarding { padding:8px 5vw; gap:5px; place-content:safe center start }
+  #onboarding .onboarding__choice { padding:6px; gap:2px }
+  .aircraft-tag { display:none }
+}
+#calibration { z-index:6; font-family:var(--ui); font-size:14px; background:#0b1b28; border-radius:15px }
+#calibration .axis-meter:not([hidden]) { display:grid; grid-template-columns:50px 1fr 66px; gap:10px; align-items:center; font:13px/1.9 monospace }
+.axis-meter meter { width:100%; height:16px }
+.axis-meter span { text-align:right }
+#calibration .calibration__step-button { min-width:0; overflow-wrap:anywhere }
+#calibration .calibration__actions { position:sticky; bottom:-16px; background:#0b1b28; padding:10px 0 }
+#banner { pointer-events:auto; z-index:2; width:max-content; max-width:95vw; max-height:66dvh; overflow:auto }
+#review { font-size:13px; margin-top:6px; color:white }
+#review summary { cursor:pointer; color:var(--mint) }
+#review svg { display:block; width:min(330px,80vw); fill:none; stroke-width:1.7; margin:0 auto }
+.trace-labels { display:flex; gap:12px; justify-content:space-between; margin:12px 0; font-variant-numeric:tabular-nums }
+#trace-alt { stroke:var(--mint) }
+#trace-height { color:var(--mint) }
+#trace-vel { stroke:#ffcd77 }
+#trace-speed { color:#ffcd77 }
+#seek { display:block; width:100%; margin:6px 0; accent-color:var(--mint) }
+#restore { background:var(--mint); border:0; color:#0c2230; padding:8px 16px; margin-top:6px; font-weight:700; border-radius:7px; cursor:pointer }
+#inflight #restore:hover,#inflight #pause:hover { background:#c2ffed }
+@media(max-width:760px) and (orientation:landscape) {
+  .aircraft-tag { display:none }
+  #onboarding .onboarding__choice { width:14vw }
+  #onboarding .onboarding__question,#onboarding .onboarding__escape { max-width:42vw }
+  #onboarding h2 { font-size:29px }
+}
+#starts { overflow:auto; max-height:calc(100dvh - 140px); overscroll-behavior:contain }
+#starts small:not(:first-child) { margin-top:12px; padding-top:8px; border-top:var(--line) }
+#starts button[aria-pressed=true]::after { content:' ✓' }
+@media(orientation:portrait) {
+  body:has(#sticks:not([hidden])) #starts { max-height:calc(100dvh - 260px - var(--size)) }
+}

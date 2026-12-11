@@ -558,15 +558,18 @@ export class Pilot {
     return this.brakeTarget > 0;
   }
 
+  touch?: { apply(controls: ControlInputs): ControlInputs };
+
   /** The four channels and the flap lever the core is handed. */
   controls(): ControlInputs {
-    return {
+    const controls = {
       throttle: this.throttle,
       elevator: this.elevator,
       aileron: this.aileron,
       rudder: this.rudder,
       flap: this.flap,
     };
+    return this.touch && !this.gamepadActive ? this.touch.apply(controls) : controls;
   }
 
   /**
@@ -584,6 +587,16 @@ export class Pilot {
   setThrottle(position: number): void {
     this.keyboardThrottle = lever(position);
     this.settleThrottle();
+  }
+
+  /** Restore latched levers only. A stick held five seconds ago is no longer held. */
+  restore(sample: import('./history').Checkpoint): void {
+    this.centre();
+    this.setThrottle(sample.controls.throttle);
+    this.flap = sample.controls.flap ?? 0;
+    this.brakes = sample.brakes;
+    this.brakeTarget = sample.brakesOn ? 1 : 0;
+    this.windOn = sample.windOn;
   }
 
   /** Sticks centred, throttle closed, flaps up, brake released, every key and pad let go. */
@@ -685,6 +698,16 @@ export class Pilot {
         : lever(device.throttle);
   }
 
+  private reduced = false;
+
+  get precision(): boolean { return this.reduced; }
+
+  /** Free practice only. Do not change calibrated stick or throttle travel. */
+  setPrecision(on: boolean): void {
+    this.reduced = on;
+    for (const axis of STICK_AXES) this.settleStick(axis);
+  }
+
   /**
    * Re-derive one stick channel: the keyboard's key while one is down, the absolute
    * position of the device otherwise. This is the only writer of the three stick
@@ -692,6 +715,6 @@ export class Pilot {
    */
   private settleStick(axis: StickAxis): void {
     const key = this.heldStick(axis);
-    this[axis] = clampStick(key === undefined ? this.absolute[axis] : key.position);
+    this[axis] = clampStick(key === undefined ? this.absolute[axis] : key.position * (this.reduced ? 0.4 : 1));
   }
 }

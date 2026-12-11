@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Simulador-RC — visor 3D</title>
+    <title>Simulador RC Plus · Escuela de vuelo</title>
     <style>
       :root {
         color-scheme: dark;
@@ -673,15 +673,17 @@
         white-space: pre-wrap;
       }
     </style>
+    <link rel="stylesheet" href="/src/app/plus.css" />
   </head>
   <body>
     <canvas id="view"></canvas>
+    <main id="inflight" hidden>
     <div id="stack">
       <div id="toolbar" role="toolbar" aria-label="Menus">
-        <button type="button" data-menu="instruments" aria-pressed="false">Instruments</button>
-        <button type="button" data-menu="aircraft" aria-pressed="false">Aircraft</button>
-        <button type="button" data-menu="controls" aria-pressed="false">Controls</button>
-        <button type="button" data-menu="input" aria-pressed="false">Input (I)</button>
+        <button type="button" data-menu="instruments" aria-pressed="false">Instrumentos</button>
+        <button type="button" data-menu="aircraft" aria-pressed="false">Avión</button>
+        <button type="button" data-menu="controls" aria-pressed="false">Controles</button>
+        <button type="button" data-menu="input" aria-pressed="false">Dispositivos</button>
         <button type="button" data-menu="lesson" aria-controls="menu-lesson" aria-pressed="false">Lección</button>
       </div>
       <div id="hud" class="panel"></div>
@@ -728,6 +730,25 @@
       one whole. The sticks spring back on their own; the throttle is a lever.
     -->
     <div id="legend" class="panel" hidden>
+      <div id="coach"></div>
+      <details>
+        <summary>Guía de controles</summary>
+        <div class="keys">
+          <b>W / S</b> Subir o bajar potencia
+          <b>T</b> Potencia máxima
+          <b>↓ / ↑</b> Subir o bajar el morro
+          <b>← / →</b> Inclinar las alas
+          <b>A / D</b> Timón y dirección
+          <b>B / F</b> Frenos / flaps si hay
+          <b>G / M</b> Viento / cambiar avión
+          <b>C</b> Cambiar cámara
+          <b>V / U</b> Teclado suave / silencio
+          <b>R</b> Volver a la pista
+          <b>Espacio</b> Pausar o continuar
+          <b>Z / X</b> Retroceder / cámara lenta
+          <b>I / P</b> Calibrar / medir rendimiento
+        </div>
+        <details lang="en"><summary>Manual en inglés</summary><div class="manual">
       <b>W/S</b> throttle &nbsp; <b>&uarr;</b> nose down / <b>&darr;</b> nose up &nbsp; <b>&larr;/&rarr;</b> aileron
       <b>A/D</b> rudder / nose wheel &nbsp; <b>F</b> flaps &nbsp; <b>B</b> brakes on/off (ramps) &nbsp; <b>G</b> wind on/off
       <b>R</b> reset &nbsp; <b>M</b> aircraft
@@ -747,10 +768,77 @@
       wind: heard from where the camera listens &mdash; full in chase and cockpit, quieter from the side observer
       mesh: each aircraft draws its own shapes &mdash; the Ranger V2 1220's and the PA-18 Super Cub 1700's
       device: a calibrated radio or controller flies beside the keys
+      calibration: a radio's throttle is a lever with a low and a high end and no centre
       lost device: sticks centre, throttle closes, the HUD announces it, the keyboard keeps flying
       sticks: full deflection while held, centre on release &nbsp; throttle: one notch, ramps while held, stays put
       <b>T</b> full throttle instantly &nbsp; with a device, releasing the last throttle key hands control back to its lever
+        </div></details>
+      </details>
     </div>
+    <div id="attempt" hidden><span id="attempt-title"></span> · <span id="attempt-time"></span><button id="quick-finish">Finalizar</button></div>
+    <div id="actions" aria-label="Vuelo" role="group">
+      <button id="map-toggle" aria-pressed="true">Mapa</button>
+      <button id="camera" title="Cambiar cámara (C)">Cámara</button>
+      <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
+      <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
+      <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
+    </div>
+    <div id="radar">
+      <svg viewBox="-100 -100 200 200" role="img" aria-label="Trayectoria reciente y pista con el norte arriba">
+        <circle r="72"/><circle r="36"/><path d="M0 -76V80M-88 0H88"/>
+        <text x="0" y="-83">N</text>
+        <g id="map-world"><rect id="strip"/><polyline id="trail"/></g>
+        <path id="plane" d="M0 -10L7 8L0 5L-7 8Z"/>
+      </svg>
+      <div id="range"></div>
+      <div id="wind-info" hidden><span id="wind-arrow">↑</span><span id="wind-speed"></span></div>
+    </div>
+    <div id="deck" role="group" aria-label="Lecturas de vuelo">
+      <div>Aire <strong id="speed"></strong>km/h</div>
+      <div>Altura <strong id="height"></strong>m</div>
+      <div id="attitude" aria-label="Horizonte artificial"><div id="sky"></div></div>
+      <div>Ascenso <strong id="climb"></strong>m/s</div>
+      <div>Rumbo <strong id="heading"></strong></div>
+      <div>Motor <strong id="power"></strong>%<i id="power-bar"></i></div>
+    </div>
+    <div id="practice">
+      <button id="practice-toggle" aria-expanded="false" aria-controls="starts">Práctica ▴</button>
+      <div id="starts" hidden>
+        <small>Nuevo vuelo sin calificación</small>
+        <button id="runway">Pista · R</button>
+        <button id="cruise">Crucero · 40 m</button>
+        <button id="final">Aterrizaje · 12 m</button>
+        <small>Ajustes de sesión</small>
+        <button id="wind">Viento</button>
+        <button id="precision" aria-pressed="false" title="Limitar las flechas y el timón al 40 % (V)">Teclado suave · V</button>
+        <button id="mute" aria-pressed="false">Silenciar · U</button>
+        <button id="economy" aria-pressed="false">Gráficos ligeros</button>
+        <button id="touch-toggle" aria-pressed="false">Palancas táctiles</button>
+      </div>
+    </div>
+    <div id="sticks" hidden>
+      <div id="left-stick"><i></i><span>Motor · Timón</span></div>
+      <div id="right-stick"><i></i><span>Elevador · Alerones</span></div>
+      <button id="brake">Freno</button><button id="flap">Flaps</button>
+    </div>
+    <div id="banner" hidden>
+      <span id="state-text" role="status"></span>
+      <details id="review">
+        <summary>Revisar vuelo</summary>
+        <div class="trace-labels">
+          <span id="trace-height"></span><span id="trace-speed"></span><span id="trace-time"></span>
+        </div>
+        <svg viewBox="0 0 300 64" aria-hidden="true">
+          <path d="M0 32H300M0 63H300" stroke="#ffffff35"/>
+          <polyline id="trace-alt"/>
+          <polyline id="trace-vel"/>
+          <path id="cursor" d="M0 0V64" stroke="white"/>
+        </svg>
+        <input type="range" id="seek" min="0" step="1" aria-label="Instante del vuelo" />
+        <button id="restore">Volver a este punto</button>
+      </details>
+    </div>
+    </main>
     <pre id="error"></pre>
     <!--
       Input calibration (S4). `I` opens and closes it. The owner assigns each
@@ -772,64 +860,57 @@
       aria-labelledby="calibration-title"
     >
       <header>
-        <p class="calibration__eyebrow">Input calibration &middot; session only</p>
-        <h2 id="calibration-title">Set up your radio or controller</h2>
+        <p class="calibration__eyebrow">Calibración · Solo esta sesión</p>
+        <h2 id="calibration-title">Configura la radio o el mando</h2>
         <p class="calibration__status" data-cal-status role="status" aria-live="polite"></p>
         <p class="calibration__device" data-cal-device></p>
       </header>
 
-      <div class="calibration__class" role="group" aria-label="Device class">
+      <div class="calibration__class" role="group" aria-label="Tipo de dispositivo">
         <button type="button" data-cal-kind="radio" aria-pressed="true">Radio</button>
-        <button type="button" data-cal-kind="console" aria-pressed="false">Console pad</button>
+        <button type="button" data-cal-kind="console" aria-pressed="false">Mando</button>
       </div>
 
-      <ol class="calibration__steps" data-cal-steps aria-label="Calibration steps"></ol>
+      <ol class="calibration__steps" data-cal-steps aria-label="Pasos de calibración"></ol>
 
       <p class="calibration__banner" id="calibration-banner" data-cal-banner hidden></p>
 
-      <section class="calibration__panel" data-cal-panel="device" aria-label="Connect a device">
-        <p>Plug the device in or pair it, switch it on and move a stick. A browser only reports a
-          pad after it has sent at least one input.</p>
+      <section class="calibration__panel" data-cal-panel="device" aria-label="Conectar dispositivo">
+        <p>Conecta el dispositivo y mueve una palanca. Algunos navegadores lo detectan al pulsar un botón.</p>
         <ol class="calibration__hint">
-          <li>Radio over USB: plug in the trainer cable, turn the transmitter on and pick its
-            USB/HID trainer mode if it has one.</li>
-          <li>Console controller: pair it, then press a button once so the browser lists it.</li>
-          <li>Then move a stick: the raw numbers below start changing.</li>
+          <li>Radio USB · Conecta el cable y selecciona el modo USB/HID si está disponible.</li>
+          <li>Mando · Enlázalo y pulsa un botón para activarlo.</li>
         </ol>
-        <p class="calibration__hint">No controller nearby? The keyboard flies at any time:
-          <kbd>W</kbd>/<kbd>S</kbd> throttle, <kbd>T</kbd> full throttle, arrows elevator and aileron, <kbd>A</kbd>/<kbd>D</kbd> rudder.</p>
+        <p class="calibration__hint">También puedes volar con el teclado. W/S ajustan el motor, las flechas controlan el elevador y los alerones, y A/D mueven el timón.</p>
       </section>
 
-      <section class="calibration__panel" data-cal-panel="assign" aria-label="Find each channel" hidden>
-        <p class="calibration__hint">Move one stick at a time. The axis whose raw number changes is the
-          axis to assign: choose that index for the channel you moved. Nothing is inferred from a
-          controller's model, from its standard mapping or from an array position.</p>
+      <section class="calibration__panel" data-cal-panel="assign" aria-label="Asignar canales" hidden>
+        <p>Mueve una palanca a la vez. Busca la barra que cambia y selecciona ese número en el canal correspondiente.</p>
       </section>
-
-      <section class="calibration__panel" data-cal-panel="endpoints" aria-label="Invert and set endpoints" hidden>
-        <p class="calibration__hint">Hold a stick at one end and press <b>Set</b> beside that endpoint;
-          repeat for the centre and the other end where the channel has them &mdash; a radio's throttle is
-          a lever with a low and a high end and no centre. Invert a channel whose applied number moves
-          the wrong way for the stick.</p>
+      <div data-cal-meters aria-label="Ejes detectados"></div>
+      <section class="calibration__panel" data-cal-panel="endpoints" aria-label="Ajustar recorridos" hidden>
+        <p>Para cada canal, mantén la palanca en la posición indicada y pulsa <b>Fijar</b>.
+          El mínimo es la lectura menor y el máximo la mayor. El motor de la radio solo tiene dos extremos.
+          Invierte el canal si la respuesta va en sentido contrario.</p>
       </section>
 
       <div class="calibration__list" data-cal-list></div>
 
-      <section class="calibration__panel" data-cal-panel="review" aria-label="Review and use" hidden>
-        <p class="calibration__hint">Applied is the channel value the pilot receives; expo (30 %),
-          dual rate and trim shape it afterwards, and the HUD's Sticks row shows the result.</p>
+      <section class="calibration__panel" data-cal-panel="review" aria-label="Revisar y aplicar" hidden>
+        <p>Comprueba las lecturas antes de aplicar. El valor aplicado se procesa con exponencial, recorrido y compensación.
+          La fila Palancas en Instrumentos muestra el resultado.</p>
         <div class="calibration__table-wrap">
           <table class="calibration__table">
-            <caption class="sr-only">Raw and applied values for each channel</caption>
+            <caption class="sr-only">Lecturas por canal</caption>
             <thead>
               <tr>
-                <th scope="col">Channel</th>
-                <th scope="col">Axis</th>
-                <th scope="col">Direction</th>
-                <th scope="col">Endpoints</th>
-                <th scope="col">Raw</th>
-                <th scope="col">Applied</th>
-                <th scope="col">Notes</th>
+                <th scope="col">Canal</th>
+                <th scope="col">Eje</th>
+                <th scope="col">Sentido</th>
+                <th scope="col">Extremos</th>
+                <th scope="col">Lectura</th>
+                <th scope="col">Aplicado</th>
+                <th scope="col">Notas</th>
               </tr>
             </thead>
             <tbody data-cal-table></tbody>
@@ -838,18 +919,17 @@
       </section>
 
       <footer class="calibration__actions">
-        <button type="button" data-cal-action="back">Back</button>
-        <button type="button" data-cal-action="next">Next</button>
+        <button type="button" data-cal-action="back">Atrás</button>
+        <button type="button" data-cal-action="next">Siguiente</button>
         <button type="button" class="calibration__primary" data-cal-action="apply" disabled>
-          Use this device
+          Usar dispositivo
         </button>
-        <button type="button" data-cal-action="cancel">Cancel</button>
-        <button type="button" data-cal-action="close">Close</button>
+        <button type="button" data-cal-action="cancel">Cancelar</button>
+        <button type="button" data-cal-action="close">Cerrar</button>
       </footer>
 
-      <p class="calibration__hint">Nothing is saved: closing the page forgets the calibration.
-        <b>Close</b> keeps what you applied, <b>Cancel</b> or <kbd>Esc</kbd> puts the previous device
-        back, and <kbd>I</kbd> closes the panel as well.</p>
+      <p class="calibration__hint">La calibración dura esta sesión. Cerrar conserva los cambios aplicados.
+        Cancelar o Esc recuperan el dispositivo anterior.</p>
     </section>
     <!--
       The device choice (M10, T2; S3/S4). The page opens on one question and three big
@@ -873,8 +953,9 @@
       aria-labelledby="onboarding-title"
       aria-describedby="onboarding-question"
     >
+      <div class="identity"><span>✈</span> SIMULADOR RC <strong>PLUS</strong></div>
       <h2 id="onboarding-title">¿Con qué vas a volar?</h2>
-      <p class="onboarding__question" id="onboarding-question">Elige una opción y ya estás volando.</p>
+      <p class="onboarding__question" id="onboarding-question">Vuelo libre y cinco lecciones de pilotaje RC.</p>
       <div class="onboarding__choices" role="group" aria-label="Dispositivo de vuelo">
         <button type="button" class="onboarding__choice" data-onboarding-choice="keyboard">
           <svg class="onboarding__icon" viewBox="0 0 48 32" aria-hidden="true" focusable="false">
@@ -882,7 +963,7 @@
             <path d="M9 12h2m4 0h2m4 0h2m4 0h2m4 0h2M9 18h2m4 0h2m4 0h2m4 0h2m4 0h2M17 23h14" />
           </svg>
           <span class="onboarding__label">Teclado</span>
-          <span class="onboarding__hint">Vuelas ya, con las teclas</span>
+          <span class="onboarding__hint">Teclas de vuelo</span>
         </button>
         <button type="button" class="onboarding__choice" data-onboarding-choice="console">
           <svg class="onboarding__icon" viewBox="0 0 48 32" aria-hidden="true" focusable="false">
@@ -903,7 +984,8 @@
           <span class="onboarding__hint">Emisora de radio</span>
         </button>
       </div>
-      <p class="onboarding__escape">Esc: volar con el teclado</p>
+      <p class="onboarding__escape">Esc · Volar con el teclado</p>
+      <div class="aircraft-tag">01 &nbsp; / &nbsp; RANGER V2 &nbsp; · &nbsp; 1220 mm</div>
     </section>
     <!--
       The host page owns the three things src/ is forbidden to own: the clock, the

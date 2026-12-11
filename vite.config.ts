@@ -10,9 +10,9 @@
  * code at runtime: no image, mesh or external URL is loaded for it, and nothing in
  * the scene is fetched at runtime.
  *
- * GitHub Pages serves the repository's site under `/simulador-rc/`, so the
+ * GitHub Pages serves the repository's site under `/simulador-rc-plus/`, so the
  * production bundle is built with that base path; the dev server keeps `/` so
- * `npm run dev` still opens at http://localhost:5173/ (M10 T1).
+ * `npm run dev` still opens at http://localhost:5193/ (M10 T1).
  *
  * Nothing here changes how the tests run: `vitest.config.ts` is a separate file
  * and `npm test` never loads this one.
@@ -21,7 +21,7 @@
 import { defineConfig } from 'vite';
 
 /** The path GitHub Pages serves this repository's site under. */
-export const PAGES_BASE = '/simulador-rc/';
+export const PAGES_BASE = '/simulador-rc-plus/';
 
 export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? PAGES_BASE : '/',
@@ -41,7 +41,7 @@ export default defineConfig(({ command, isPreview }) => ({
     chunkSizeWarningLimit: 1024,
   },
   server: {
-    port: 5173,
+    port: 5193,
     strictPort: false,
   },
 }));

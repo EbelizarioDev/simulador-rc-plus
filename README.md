@@ -1,4 +1,37 @@
-# Simulador-RC
+# Simulador RC Plus
+
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220 y el PA-18 Super Cub 1700 con la simulación física original de 250 Hz.
+
+## Primer vuelo
+
+1. Abre **dist/Simulador-RC-Plus.html** en un navegador con WebGL 2. El archivo incluye los modelos y texturas. Puedes copiarlo solo y usarlo sin conexión.
+2. Elige **Teclado** y pulsa **T** una vez. Con el Ranger de serie, sin viento ni freno, espera a que despegue. Corrige con toques breves de las flechas. La flecha abajo levanta el morro. **V** limita las flechas y el timón al 40 % de recorrido.
+3. Con pantalla táctil, elige **Táctil**. Desliza la palanca izquierda hacia arriba para acelerar. El motor conserva su posición cuando sueltas el dedo. El eje horizontal mueve el timón. En la derecha, tira hacia ti para subir y mueve a los lados para inclinar las alas.
+4. Con radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
+
+## Práctica libre
+
+| Acción | Cómo se usa |
+| --- | --- |
+| Repetir una aproximación | En **Práctica** elige aterrizaje a 12 m, crucero a 40 m o pista. Los dos inicios aéreos aparecen en pausa. Conservan tu avión y viento. Los valores iniciales proceden de las lecciones del Ranger. |
+| Pausar | **Espacio** o **Pausa**. Al ocultar la pestaña se pausa el vuelo. Para continuar vuelve a pulsar el botón. |
+| Repetir los últimos segundos | **Z** vuelve hasta 5 s y deja el vuelo en pausa. **X** alterna velocidad normal y media. |
+| Elegir un instante | En pausa o tras un impacto, abre **Revisar vuelo**. Explora hasta 30 s en pasos de 0,1 s. Cada curva tiene su propia escala. **Volver a este punto** recupera el estado y descarta el tramo posterior. |
+| Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna. **U** silencia el sonido. |
+| Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
+| Reiniciar | **R** regresa al suelo, **M** cambia de avión y **C** cambia de vista. |
+
+El historial se guarda en memoria y comienza de nuevo al cambiar de avión, configuración o punto de partida. Recupera daños, viento, potencia, flaps y frenos. Los mandos momentáneos se centran. Si hay una emisora conectada, su posición actual vuelve a mandar al continuar.
+
+Las cinco lecciones conservan sus criterios y bloqueos. Durante un intento, el mapa, la cámara lenta, el teclado suave y el retroceso quedan desactivados. El progreso se guarda en la base local `simulador-rc-plus`, separada del original. Para traer tus resultados, exporta el progreso del original e impórtalo en **Lección**. El progreso depende del navegador y del origen de la página.
+
+## Desarrollo
+
+Con Node 22.18 o superior y pnpm, ejecuta `pnpm install --frozen-lockfile` y `pnpm run dev`. El puerto predeterminado es 5193. Usa `pnpm run build` para preparar el sitio y el HTML portátil, o `pnpm run portable` para generar solo el archivo. Los resultados en `dist/` se regeneran y quedan fuera de Git.
+
+Verifica los cambios con `pnpm run typecheck`, `pnpm test` y `pnpm run sign-off`. Consulta la [guía de validación](docs/validacion-plus.md) para interpretar el informe y probar el archivo portátil. Los nombres de menú de esa referencia están en inglés.
+
+## Referencia técnica heredada
 
 A flight simulator for RC pilots, built from the physics up. What exists today is the
 **headless flight core** — a deterministic 6DOF model of one real airframe that can explain a
@@ -16,9 +49,6 @@ tyres): two data files read by the same typed accessors, and `M` chooses which o
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
 
-**Fly it in the browser:** <https://ebelizariodev.github.io/simulador-rc/> (GitHub Pages, published
-from `main`; see [Publish it](#publish-it)).
-
 ## Run it
 
 Node 22.18+ and pnpm (developed on Node 26 / pnpm 12): `node` strips TypeScript types on its
@@ -27,9 +57,9 @@ own from 22.18, and `tools/demo/hooks.mjs` completes the core's extensionless im
 
 ```
 pnpm install
-pnpm test          # 1563 passing tests (+ 3 skipped): unit, calibration, geometry, audio, perf, render and demo
+pnpm test          # suite covering unit, calibration, geometry, audio, perf, render and demo
 pnpm run typecheck
-pnpm run dev       # the 3D viewer, at the URL Vite prints (http://localhost:5173 by default)
+pnpm run dev       # the 3D viewer, at the URL Vite prints (http://localhost:5193 by default)
 pnpm run build     # the same viewer as a static bundle in dist/ — no runtime download of anything
 ```
 
@@ -54,10 +84,10 @@ the calibration panel (the same one `I` opens). Warnings (a stall, a lost device
 frame test stay on screen whatever is closed.
 
 ```
-npm run dev        # then open http://localhost:5173
+npm run dev        # then open http://localhost:5193
 ```
 
-A ground plane with a 120 m runway strip running north from the origin, a horizon in fog, a sun
+A ground plane with a 180 m runway strip running north from the origin, a horizon in fog, a sun
 with a shadow, and the owner's aircraft built from the dimensions in its own data file — the Ranger
 from `src/data/aircraft/ranger-v2-1220.json` or the PA-18 Super Cub from
 `src/data/aircraft/pa18-super-cub-1700.json`, whichever he selected: tapered fuselage, high wing with
@@ -479,7 +509,7 @@ Two runs print byte-identical output, because the core has no clock and the demo
 
 `.github/workflows/pages.yml` publishes every push to `main`: it installs with the lockfile, runs
 the typecheck and the tests, builds, and deploys `dist/` to GitHub Pages. `vite build` uses the
-base path `/simulador-rc/` (the dev server keeps `/`), so `pnpm run build && pnpm run preview`
+base path `/simulador-rc-plus/` (the dev server keeps `/`), so `pnpm run build && pnpm run preview`
 shows the bundle exactly as Pages serves it. Pages has to be enabled once in the repository
 settings with **GitHub Actions** as the source.
 

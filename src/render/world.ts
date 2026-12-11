@@ -53,11 +53,12 @@ import {
   Fog,
   IcosahedronGeometry,
   InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
-  PlaneGeometry,
   Quaternion,
   RepeatWrapping,
   Scene,
@@ -556,6 +557,15 @@ export function applyEnvironment(scene: Scene, baking: EnvironmentBaking): Textu
   scene.environmentIntensity = ENVIRONMENT_INTENSITY;
   return baked.texture;
 }
+// The texture covers a few centimetres near a wheel and many metres near
+// the horizon. Filter both ends to avoid blocks and shimmering during roll.
+function filterGrass(texture: DataTexture): void {
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
+}
+
 /**
  * The rough pasture: a deterministic noise generated in code.
  *
@@ -565,7 +575,7 @@ export function applyEnvironment(scene: Scene, baking: EnvironmentBaking): Textu
  * picture whose grass was a second colour would be measuring a different field.
  */
 function pastureTexture(): DataTexture {
-  const size = 64;
+  const size = 256;
   const data = new Uint8Array(size * size * 4);
   const red = (PASTURE_BASE_COLOR >> 16) & 0xff;
   const green = (PASTURE_BASE_COLOR >> 8) & 0xff;
@@ -586,7 +596,8 @@ function pastureTexture(): DataTexture {
   const texture = new DataTexture(data, size, size);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
-  texture.repeat.set(400, 400);
+  filterGrass(texture);
+  texture.repeat.set(0.1, 0.1);
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
@@ -604,14 +615,14 @@ const MOWN_TILE_M = 4;
 const MOWN_BANDS = 2;
 
 function mownTexture(): DataTexture {
-  const size = 64;
+  const size = 256;
   const data = new Uint8Array(size * size * 4);
   const next = createRandom(TREE_SEED);
   for (let row = 0; row < size; row += 1) {
     const band = Math.floor((row / size) * MOWN_BANDS) % 2;
     const bandShade = band === 0 ? 1 : 0.9;
     for (let column = 0; column < size; column += 1) {
-      const shade = bandShade * (0.97 + next() * 0.06);
+      const shade = bandShade * (0.89 + next() * 0.22);
       const offset = (row * size + column) * 4;
       data[offset] = Math.round(118 * shade);
       data[offset + 1] = Math.round(146 * shade);
@@ -622,6 +633,7 @@ function mownTexture(): DataTexture {
   const texture = new DataTexture(data, size, size);
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
+  filterGrass(texture);
   texture.repeat.set(1 / MOWN_TILE_M, 1 / MOWN_TILE_M);
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
@@ -1118,11 +1130,18 @@ export function buildWorld(options: WorldOptions = {}): World {
   scene.background = new Color(SKY_COLOR);
   scene.fog = new Fog(SKY_COLOR, FOG_NEAR_M, FOG_FAR_M);
 
+  // Leave an exact opening for the runway. A 4 km coplanar quad can win
+  // the depth test against the strip at shallow angles, hiding its paint.
+  const edge = STRIP_WIDTH_M / 2;
   const ground = new Mesh(
-    new PlaneGeometry(4000, 4000),
+    flatRects([
+      { x0: -2000, x1: STRIP_NEAR_X, z0: -2000, z1: 2000, y: 0 },
+      { x0: STRIP_FAR_X, x1: 2000, z0: -2000, z1: 2000, y: 0 },
+      { x0: STRIP_NEAR_X, x1: STRIP_FAR_X, z0: -2000, z1: -edge, y: 0 },
+      { x0: STRIP_NEAR_X, x1: STRIP_FAR_X, z0: edge, z1: 2000, y: 0 },
+    ]),
     new MeshStandardMaterial({ map: pastureTexture(), roughness: 1, metalness: 0 }),
   );
-  ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.name = 'ground';
   scene.add(ground);
@@ -1136,12 +1155,6 @@ export function buildWorld(options: WorldOptions = {}): World {
       map: style.mown ? mownTexture() : null,
       roughness: style.roughness,
       metalness: 0,
-      // A decal on the contact plane, not a box on top of it: the depth offset is
-      // what keeps the strip from z-fighting without lifting a surface the core's
-      // contact model does not know about.
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
     }),
   );
   runway.receiveShadow = true;

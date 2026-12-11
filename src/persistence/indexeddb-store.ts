@@ -1,5 +1,5 @@
 /**
- * The IndexedDB `ProgressStore` (T2, S1, S7): one database (`simulador-rc`), version 1,
+ * The IndexedDB `ProgressStore` (T2, S1, S7): one database (`simulador-rc-plus`), version 1,
  * one object store (`progress`), one record under a fixed key.
  *
  * What is stored is the text `serializeProgress` produced, and loading runs that text
@@ -20,7 +20,7 @@ import { EMPTY_PROGRESS, parseProgress, serializeProgress, type ProgressRecord }
 import type { LoadResult, ProgressStore, SaveResult } from './store';
 
 /** The database the app owns. */
-export const DATABASE_NAME = 'simulador-rc';
+export const DATABASE_NAME = 'simulador-rc-plus';
 
 /** The schema version of that database; a change here goes through `onupgradeneeded`. */
 export const DATABASE_VERSION = 1;

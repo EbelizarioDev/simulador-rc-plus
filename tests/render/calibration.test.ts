@@ -1228,3 +1228,13 @@ describe('the keys the page already had keep their meaning', () => {
     expect(pilot.takeReset()).toBe(true);
   });
 });
+
+it('shows live axes before assignment and drops readings on disconnect', () => {
+  const screen = new CalibrationScreen(makeHost().host);
+  screen.open([pad([0.1, -0.8, NaN, 0.4])]);
+  expect(screen.rawAxes()).toEqual([0.1, -0.8, undefined, 0.4]);
+  screen.observe([pad(Array(12).fill(0.2))]);
+  expect(screen.rawAxes()).toHaveLength(AXIS_INDEX_CHOICES);
+  screen.observe([]);
+  expect(screen.rawAxes()).toEqual([]);
+});

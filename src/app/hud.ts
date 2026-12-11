@@ -380,7 +380,7 @@ const FRAME_ROW_PREFIX = 'Frame ';
 
 /** The group a row belongs to. */
 export function rowGroup(row: HudRow): RowGroup {
-  if (row.flag === true || ALWAYS_LABELS.includes(row.label) || row.label.startsWith(FRAME_ROW_PREFIX)) {
+  if (row.label === 'Flight' || row.flag === true || ALWAYS_LABELS.includes(row.label) || row.label.startsWith(FRAME_ROW_PREFIX)) {
     return 'always';
   }
   return AIRCRAFT_LABELS.includes(row.label) ? 'aircraft' : 'instruments';
@@ -414,31 +414,36 @@ export class HudOverlay {
 
   update(rows: readonly HudRow[]): void {
     const groups = groupRows(rows);
-    const main: HudRow[] = [...groups.always];
+    // The deck shows speed and height continuously. Detailed units and Vs
+    // belong beside the instruments, leaving the overlay free for alerts.
+    const readings = groups.always.filter(row => ALWAYS_LABELS.includes(row.label));
+    const main = groups.always.filter(row => !ALWAYS_LABELS.includes(row.label));
     for (const group of ['aircraft', 'instruments'] as const) {
       const target = this.targets[group];
+      const rows = group === 'instruments' ? [...readings, ...groups[group]] : groups[group];
       if (target === undefined) {
-        main.push(...groups[group]);
-      } else {
-        this.draw(target, groups[group]);
+        main.push(...rows);
+      } else if (!target.parentElement?.hidden) {
+        this.draw(target, rows);
       }
     }
     this.draw(this.element, main);
   }
 
   private draw(element: HTMLElement, rows: readonly HudRow[]): void {
+    if (!rows.length && !element.childElementCount) return;
     const fragment = document.createDocumentFragment();
     for (const row of rows) {
       const line = document.createElement('div');
       const label = document.createElement('span');
       label.className = 'label';
       // The panel is `white-space: pre`, so the padding lines the columns up.
-      label.textContent = `${row.label.padEnd(16, ' ')}`;
+      label.textContent = `${(SPANISH_LABELS[row.label] ?? row.label).padEnd(16, ' ')}`;
       const value = document.createElement('span');
       if (row.flag === true) {
         value.className = 'flag';
       }
-      value.textContent = row.value;
+      value.textContent = displayValue(row);
       line.append(label, value);
       fragment.append(line);
     }
@@ -446,4 +451,44 @@ export class HudOverlay {
     // a dozen short nodes at 25 Hz is not a cost worth a stale-node bug.
     element.replaceChildren(fragment);
   }
+}
+
+
+const SPANISH_LABELS: Record<string, string> = {
+  Airspeed: 'Vel. del aire', Altitude: 'Altura', 'Vertical speed': 'Vel. vertical',
+  Attitude: 'Actitud', Heading: 'Rumbo', 'Angle of attack': 'Ángulo ataque',
+  Throttle: 'Motor', Sticks: 'Palancas', Gear: 'Tren', Brakes: 'Frenos', Wind: 'Viento',
+  Camera: 'Cámara', Aircraft: 'Avión', Mesh: 'Modelo', Derived: 'Datos', Config: 'Configuración',
+  Flight: 'Vuelo', INPUT: 'Dispositivo', STALL: 'Pérdida',
+};
+
+function displayValue(row: HudRow): string {
+  if (row.label === 'STALL') return 'Ángulo de ataque excesivo';
+  if (row.label === 'Flight') {
+    if (row.value.startsWith('Crashed')) return 'Impacto · R para reiniciar';
+    if (row.value.startsWith('Propeller')) return 'Sin hélice · Planea hasta aterrizar';
+    return 'De vuelta en pista';
+  }
+  if (row.label === INPUT_ROW_LABEL) return row.value.split(' lost ·')[0] + ' desconectado · Mandos centrados, motor al mínimo. Puedes usar el teclado.';
+  if (row.label === 'Camera') {
+    const mode = row.value.split(' ')[0]!;
+    const labels: Record<string,string> = { chase: 'Seguimiento', cockpit: 'Cabina', side: 'Lateral',
+      free: 'Libre · Arrastra para girar, rueda para zoom', 'pilot-station': 'Puesto de piloto' };
+    return labels[mode] ?? mode;
+  }
+  if (row.label === 'Altitude') return row.value.replace(/^-0\.00 /, '0.00 ').replace('(lowest wheel)', '(rueda más baja)');
+  if (row.label === 'Flaps') return row.value.replace('clean', 'retraídos').replace('takeoff', 'despegue')
+    .replace('landing', 'aterrizaje').replace('lever', 'palanca');
+  if (row.label === 'Sticks') return row.value.replace('ail', 'aler').replace('rud', 'tim');
+  if (row.label === 'Wind' && row.value === 'off') return 'En calma';
+  if (row.label === 'Brakes' && row.value === 'off') return 'Libres';
+  if (row.flag || row.label.startsWith('Frame ')) return row.value;
+  return row.value.replace('pitch', 'cabeceo')
+    .replace('bank', 'alabeo').replace('thrust', 'empuje').replace('next aircraft', 'otro avión')
+    .replace('   [N: next configuration]', '').replace(' shapes', '').replace('stall ', 'pérdida ')
+    .replace('AIRBORNE', 'EN VUELO').replace('ON THE STRIP', 'EN PISTA')
+    .replace('BELOW THE STRIP (tumbled)', 'VOLCADO').replace('ROTATING', 'ROTACIÓN')
+    .replace('nose', 'morro').replace('tail', 'cola').replace('mains', 'principal')
+    .replaceAll('DOWN', 'en suelo').replaceAll('UP', 'en aire')
+    .replace(/^off$/, 'Sin activar').replace(/^on +/, 'Activo · ').replace(' now', '');
 }

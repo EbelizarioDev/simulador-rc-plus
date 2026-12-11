@@ -117,25 +117,25 @@ export const CALIBRATION_STEPS: readonly CalibrationStep[] = [
 
 /** Each step's name, as the stepper and the step heading show it. */
 export const STEP_TITLES: Readonly<Record<CalibrationStep, string>> = {
-  device: 'Connect a device',
-  assign: 'Find each channel',
-  endpoints: 'Invert and set endpoints',
-  review: 'Review and use',
+  device: 'Conectar',
+  assign: 'Asignar',
+  endpoints: 'Recorridos',
+  review: 'Revisar',
 };
 
 /** Each channel's name on screen. */
 export const CHANNEL_LABELS: Readonly<Record<CalibrationChannel, string>> = {
-  aileron: 'Aileron',
-  elevator: 'Elevator',
-  rudder: 'Rudder',
-  throttle: 'Throttle',
+  aileron: 'Alerones',
+  elevator: 'Elevador',
+  rudder: 'Timón',
+  throttle: 'Motor',
 };
 
 /** Each endpoint's name on screen. */
 export const ENDPOINT_LABELS: Readonly<Record<EndpointName, string>> = {
-  low: 'Low',
-  center: 'Centre',
-  high: 'High',
+  low: 'Mínimo',
+  center: 'Centro',
+  high: 'Máximo',
 };
 
 /**
@@ -164,8 +164,8 @@ export function endpointsFor(
 
 /** What each class is called on screen. */
 export const DEVICE_LABELS: Readonly<Record<DeviceClass, string>> = {
-  radio: 'Radio (direct throttle lever)',
-  console: 'Console controller (throttle stick and virtual ratchet)',
+  radio: 'Radio (motor directo)',
+  console: 'Mando (motor con retención virtual)',
 };
 
 /** The page's own half of the screen: its registration, now and after a change. */
@@ -437,6 +437,13 @@ export class CalibrationScreen {
   /** The step being shown. */
   get currentStep(): CalibrationStep {
     return this.step;
+  }
+
+  /** All assignable live axes, including those the pilot has yet to identify. */
+  rawAxes(): readonly (number | undefined)[] {
+    const pad = this.pad();
+    return Array.from({ length: Math.min(pad?.axes.length ?? 0, AXIS_INDEX_CHOICES) },
+      (_, index) => rawSample(pad, index));
   }
 
   /** True when the draft validates and there is a device to register it for. */
@@ -922,6 +929,25 @@ function signed(value: number, digits: number): string {
   return `${rounded > 0 ? '+' : ''}${rounded.toFixed(digits)}`;
 }
 
+function problemText(message: string): string {
+  return message.replace('invalid recorded report: ', '')
+    .replace(/missing axis assignment "([^"]+)".*/, 'Selecciona el eje de $1.')
+    .replace(/raw index (\d+) is assigned to both "([^"]+)" and "([^"]+)"/, 'El eje $1 está repetido en $2 y $3.')
+    .replace(/axis "([^"]+)" endpoints are not strictly increasing.*/, 'En $1, ordena las lecturas de menor a mayor.')
+    .replace(/axis "([^"]+)" is missing its (\w+) endpoint/, 'En $1, falta fijar $2.')
+    .replace('throttleStick', 'motor').replace('throttle', 'motor')
+    .replace('aileron', 'alerones').replace('elevator', 'elevador').replace('rudder', 'timón')
+    .replace('low', 'el mínimo').replace('center', 'el centro').replace('high', 'el máximo');
+}
+
+const CAL_TEXT: Record<string, string> = {
+  'current step': 'actual', 'no device': 'sin señal', 'device lost': 'sin señal',
+  done: 'listo', 'waiting for a device': 'en espera', 'to do': 'pendiente',
+  'needs a fix': 'revisar', ready: 'listo', unmapped: 'sin asignar',
+  'no sample': 'sin lectura', 'endpoints not set': 'faltan extremos',
+  inverted: 'invertido', clamped: 'al límite',
+};
+
 function rawText(value: number | undefined): string {
   return value === undefined ? '--' : value.toFixed(3);
 }
@@ -1010,6 +1036,9 @@ export class CalibrationOverlay {
 
   private readonly deviceLine: HTMLElement;
 
+  private readonly meters: HTMLElement;
+  private readonly axes: { root: HTMLElement; bar: HTMLMeterElement; value: HTMLElement }[];
+
   private readonly kindButtons: readonly HTMLButtonElement[];
 
   private readonly stepButtons: readonly { button: HTMLButtonElement; state: HTMLElement }[];
@@ -1036,6 +1065,18 @@ export class CalibrationOverlay {
     this.banner = required(root, '[data-cal-banner]');
     this.deviceLine = required(root, '[data-cal-device]');
 
+    this.meters = required(root, '[data-cal-meters]');
+    this.axes = Array.from({ length: AXIS_INDEX_CHOICES }, (_, i) => {
+      const row = element('label', 'axis-meter', 'Eje ' + i);
+      const bar = element('meter', '');
+      bar.min = -1;
+      bar.max = 1;
+      const value = element('span', '');
+      row.append(bar, value);
+      this.meters.append(row);
+      return { root: row, bar, value };
+    });
+
     this.kindButtons = (['radio', 'console'] as const).map((kind) => {
       const button = required<HTMLButtonElement>(root, `[data-cal-kind="${kind}"]`);
       button.addEventListener('click', () => {
@@ -1051,7 +1092,7 @@ export class CalibrationOverlay {
       const button = element('button', 'calibration__step-button');
       button.type = 'button';
       setAttribute(button, 'data-cal-step', step);
-      const index = element('span', 'calibration__step-index', `Step ${at + 1}`);
+      const index = element('span', 'calibration__step-index', `Paso ${at + 1}`);
       const name = element('span', 'calibration__step-name', STEP_TITLES[step]);
       const state = element('span', 'calibration__step-state');
       setAttribute(state, 'data-cal-step-state', step);
@@ -1169,18 +1210,31 @@ export class CalibrationOverlay {
     this.root.hidden = false;
     const view = this.screen.view();
 
-    setText(this.status, view.statusText);
+    this.meters.hidden = view.step !== 'device' && view.step !== 'assign';
+    const axes = this.screen.rawAxes();
+    this.axes.forEach(({ root, bar, value }, i) => {
+      root.hidden = i >= axes.length;
+      bar.value = axes[i] ?? 0;
+      setText(value, rawText(axes[i]));
+    });
+    const statuses = {
+      live: 'Conectado',
+      invalid: 'Faltan ajustes',
+      disconnected: 'Dispositivo desconectado. Vuelve a conectarlo y mueve una palanca.',
+      'no-device': 'Buscando una radio o un mando…',
+    };
+    setText(this.status, statuses[view.status]);
     setAttribute(this.status, 'data-cal-state', view.status);
 
-    const problems = view.problems.join(' \u00b7 ');
+    const problems = view.problems.map(problemText).join(' \u00b7 ');
     setText(this.banner, problems);
     this.banner.hidden = view.problems.length === 0;
 
     setText(
       this.deviceLine,
       view.padId === ''
-        ? 'No pad reported. The keyboard flies the trainer at any time.'
-        : `${view.deviceLabel} \u00b7 ${view.padId} \u00b7 the page flies: ${view.flying}`,
+        ? 'Puedes usar el teclado en cualquier momento.'
+        : `${view.deviceLabel} \u00b7 ${view.padId} \u00b7 en uso · ${view.flying === 'keyboard only' ? 'teclado' : view.flying}`,
     );
 
     for (const button of this.kindButtons) {
@@ -1192,7 +1246,7 @@ export class CalibrationOverlay {
       const step = button.getAttribute('data-cal-step');
       const stepView = view.steps.find((candidate) => candidate.step === step);
       setAttribute(button, 'aria-current', view.step === step ? 'step' : null);
-      setText(state, stepView?.state ?? '');
+      setText(state, CAL_TEXT[stepView?.state ?? ''] ?? '');
     }
 
     for (const step of CALIBRATION_STEPS) {
@@ -1216,9 +1270,9 @@ export class CalibrationOverlay {
     );
     setText(
       this.actions.apply,
-      view.applied ? 'Applied \u00b7 use this device again' : 'Use this device',
+      view.applied ? 'Aplicado · Volver a aplicar' : 'Usar dispositivo',
     );
-    this.actions.close.textContent = view.applied ? 'Done' : 'Close';
+    this.actions.close.textContent = view.applied ? 'Listo' : 'Cerrar';
   }
 
   /** One channel's controls: chip, live numbers, axis assignment, inversion, endpoints. */
@@ -1229,11 +1283,11 @@ export class CalibrationOverlay {
       return;
     }
 
-    setText(row.chip, channelView.axisText);
+    setText(row.chip, channelView.index === undefined ? 'Sin asignar' : 'Eje ' + channelView.index);
     setAttribute(row.chip, 'data-cal-chip', channelView.index === undefined ? 'unmapped' : 'assigned');
     setText(row.raw, rawText(channelView.raw));
     setText(row.applied, appliedText(channel, channelView.applied));
-    setText(row.notes, channelView.notes.join(' \u00b7 '));
+    setText(row.notes, channelView.notes.map(note => CAL_TEXT[note] ?? note).join(' \u00b7 '));
 
     // A value the owner is typing is not overwritten by a repaint.
     if (document.activeElement !== row.axis) {
@@ -1272,12 +1326,12 @@ export class CalibrationOverlay {
       return;
     }
     setText(row.channel, channelView.label);
-    setText(row.axis, channelView.axisText);
-    setText(row.invert, channelView.invert ? 'inverted' : 'direct');
+    setText(row.axis, channelView.index === undefined ? 'Sin asignar' : 'Eje ' + channelView.index);
+    setText(row.invert, channelView.invert ? 'invertido' : 'directo');
     setText(row.endpoints, endpointText(channelView.endpoints));
     setText(row.raw, rawText(channelView.raw));
     setText(row.applied, appliedText(channel, channelView.applied));
-    setText(row.notes, channelView.notes.join(' \u00b7 '));
+    setText(row.notes, channelView.notes.map(note => CAL_TEXT[note] ?? note).join(' \u00b7 '));
   }
 
   private buildRows(): Readonly<Record<CalibrationChannel, ChannelRow>> {
@@ -1293,9 +1347,9 @@ export class CalibrationOverlay {
       head.append(heading, chip);
 
       const live = element('div', 'calibration__live');
-      const rawLabel = element('span', 'calibration__label', 'Raw');
+      const rawLabel = element('span', 'calibration__label', 'Lectura');
       const raw = element('span', 'calibration__num', '--');
-      const appliedLabel = element('span', 'calibration__label', 'Applied');
+      const appliedLabel = element('span', 'calibration__label', 'Aplicado');
       const applied = element('span', 'calibration__num', '--');
       live.append(rawLabel, raw, appliedLabel, applied);
       const notes = element('span', 'calibration__notes');
@@ -1304,16 +1358,16 @@ export class CalibrationOverlay {
       const assign = element('div', 'calibration__field');
       setAttribute(assign, 'data-cal-part', 'assign');
       const selectId = `cal-${channel}-axis`;
-      const axisLabel = element('label', 'calibration__label', `${label} axis`);
+      const axisLabel = element('label', 'calibration__label', `Eje de ${label}`);
       axisLabel.setAttribute('for', selectId);
       const axis = element('select', 'calibration__select');
       axis.id = selectId;
       setAttribute(axis, 'data-cal-axis', channel);
-      const unassigned = element('option', '', 'Unassigned');
+      const unassigned = element('option', '', 'Sin asignar');
       unassigned.value = '';
       axis.append(unassigned);
       for (let index = 0; index < AXIS_INDEX_CHOICES; index += 1) {
-        const option = element('option', '', `Axis ${index}`);
+        const option = element('option', '', `Eje ${index}`);
         option.value = String(index);
         axis.append(option);
       }
@@ -1330,7 +1384,7 @@ export class CalibrationOverlay {
       invert.type = 'checkbox';
       invert.id = `cal-${channel}-invert`;
       setAttribute(invert, 'data-cal-invert', channel);
-      const checkText = element('span', '', `Invert ${label.toLowerCase()}`);
+      const checkText = element('span', '', `Invertir ${label.toLowerCase()}`);
       check.append(invert, checkText);
       invert.addEventListener('change', () => {
         this.screen.setInvert(channel, invert.checked);
@@ -1360,12 +1414,12 @@ export class CalibrationOverlay {
           );
           this.render();
         });
-        const capture = element('button', 'calibration__capture', 'Set');
+        const capture = element('button', 'calibration__capture', 'Fijar');
         capture.type = 'button';
         setAttribute(capture, 'data-cal-capture', `${channel}-${name}`);
         capture.setAttribute(
           'aria-label',
-          `Capture ${label.toLowerCase()} ${ENDPOINT_LABELS[name].toLowerCase()} from the live raw value`,
+          `Fijar ${label.toLowerCase()} ${ENDPOINT_LABELS[name].toLowerCase()} con la lectura actual`,
         );
         capture.addEventListener('click', () => {
           this.screen.capture(channel, name);

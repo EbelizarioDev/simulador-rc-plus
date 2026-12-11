@@ -82,7 +82,7 @@ describe('the IndexedDB progress store', () => {
     const store = createIndexedDbStore(fake.factory);
 
     expect(await store.load()).toEqual({ ok: true, progress: EMPTY_PROGRESS });
-    expect(fake.opens).toEqual([{ name: 'simulador-rc', version: 1 }]);
+    expect(fake.opens).toEqual([{ name: 'simulador-rc-plus', version: 1 }]);
     expect(fake.hasObjectStore('progress')).toBe(true);
   });
 

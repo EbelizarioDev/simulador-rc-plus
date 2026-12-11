@@ -28,6 +28,7 @@
  * 360/000, the same strip the terminal demo uses.
  */
 
+import type { Checkpoint } from './history';
 import { STILL_AIR, gustyAir, type Atmosphere } from '../core/atmosphere';
 import { thrustAvailableNewtons, type Aircraft } from '../core/aircraft';
 import { createDamageState, degradedAircraft, hasCriticalDamage, hasLostPropeller, stepWithDamage, type ImpactEvent } from '../core/damage';
@@ -155,6 +156,12 @@ export class AppFlight {
     this.air = on ? windyAir() : STILL_AIR;
   }
 
+  /** Resume the recorded physical state with a new telemetry stream. */
+  restore(sample: Checkpoint): void {
+    this.setWind(sample.windOn);
+    this.begin(sample.state, sample.controls, sample.damage, sample.brakes);
+  }
+
   /** Back to the strip, at rest, sticks centred: what `R` does. */
   reset(): void {
     this.begin(stripState(this.aircraft));
@@ -188,15 +195,18 @@ export class AppFlight {
   }
 
   /**
-   * The state a flight begins from: the controls it begins with (centred by default), brakes off, no
-   * damage, a new recording. The recording starts after the controls are applied, so its first frame
+   * Fresh starts default to centred controls, released brakes and no damage.
+   * Restored flights supply all three. The recording starts after the controls are applied, so its first frame
    * carries the lever the flight actually begins at.
    */
-  private begin(state: FlightState, controls: ControlInputs = NEUTRAL_CONTROLS): void {
+  private begin(
+    state: FlightState, controls: ControlInputs = NEUTRAL_CONTROLS,
+    damage = createDamageState(), brakes = 0,
+  ): void {
     this.state = state;
     this.controls = controls;
-    this.brakes = 0;
-    this.zoneDamage = createDamageState();
+    this.brakes = brakes;
+    this.zoneDamage = damage;
     this.stepImpacts = [];
     this.recorder = this.startRecording();
   }
