@@ -126,6 +126,7 @@ import {
   type ThirdStationId,
 } from './geometry';
 import { nedToThree } from './frame';
+import { WheelMotion } from './rolling';
 
 /** The named parts a test — and a reader — can look up by name. */
 export type AirframePartName =
@@ -867,7 +868,7 @@ function livery(profile: ShapeProfile): Livery {
       color: 0xdfe6ea,
       roughness: 1,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0,
       depthWrite: false,
       side: DoubleSide,
     }),
@@ -1202,8 +1203,9 @@ export function buildAirframe(aircraft: Aircraft): AirframeModel {
   const elevatorThrow = flownDeflectionRad(aircraft, 'elevator');
   const rudderThrow = flownDeflectionRad(aircraft, 'rudder');
 
-  let wheelAngle = 0;
-  let thirdWheelAngle = 0;
+  const wheels = new WheelMotion(aircraft, dimensions.gear, tyres.mainLeft, tyres.mainRight, thirdTyre);
+  materials.propeller.transparent = materials.propellerTip.transparent = true;
+  materials.disc.visible = false;
   let propellerAngle = 0;
 
   let markers: Record<DamageZone, Mesh<SphereGeometry, MeshBasicMaterial>> | undefined;
@@ -1310,27 +1312,21 @@ export function buildAirframe(aircraft: Aircraft): AirframeModel {
       // core's positive-to-the-right angle is negated.
       steer.rotation.y = angle(-steerAngle(aircraft, rudder));
 
-      if (!(dt > 0)) {
-        return;
-      }
-      // The propeller turns at the airframe's own design rpm, so a throttle
-      // change is the only thing that changes it — no invented idle, no blur. The
-      // rate is the shared derivation the sound is built from, not a second copy.
+      wheels.update(state, dt, -steer.rotation.y);
+      // Fade the blades into a swept disc before their apparent motion aliases backwards.
+      // Leave the hub opaque. A stopped or damaged rotor casts no circular shadow.
       if (propeller.visible) {
-        const revolutionsPerSecond = propellerRevolutionsPerSecond(aircraft, controls.throttle);
-        propellerAngle -= 2 * Math.PI * revolutionsPerSecond * dt;
+        const rate = propellerRevolutionsPerSecond(aircraft, controls.throttle);
+        const t = Math.min(1, Math.max(0, (Math.abs(rate) - 7) / 30));
+        const blur = t * t * (3 - 2 * t);
+        materials.disc.visible = blur > 0;
+        materials.disc.opacity = 0.14 * blur;
+        materials.propeller.opacity = materials.propellerTip.opacity = 1 - blur;
+        materials.propeller.visible = materials.propellerTip.visible = blur < 1;
+        blades.castShadow = blur < 0.5;
+        if (dt > 0) propellerAngle -= 2 * Math.PI * rate * dt;
         propeller.rotation.x = propellerAngle;
       }
-
-      // A tyre on the ground turns at the ground speed over its own radius: the tail wheel is
-      // smaller than the mains, so it turns faster for the same roll.
-      const groundSpeed = Math.hypot(state.velocity.x, state.velocity.y);
-      wheelAngle -= (groundSpeed / dimensions.gear.wheelRadius) * dt;
-      for (const name of MAIN_WHEEL_NAMES) {
-        tyres[name].rotation.z = wheelAngle;
-      }
-      thirdWheelAngle -= (groundSpeed / dimensions.gear.thirdWheelRadius) * dt;
-      thirdTyre.rotation.z = thirdWheelAngle;
       // per-frame end
     },
   };

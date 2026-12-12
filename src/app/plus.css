@@ -218,3 +218,18 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media(orientation:portrait) {
   body:has(#sticks:not([hidden])) #starts { max-height:calc(100dvh - 260px - var(--size)) }
 }
+#hangar { position:fixed; inset:0; pointer-events:none; font:14px var(--ui); color:white; padding:var(--edge); background:linear-gradient(#06162688,transparent 22%,transparent 65%,#071522aa) }
+#hangar header { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#hangar small { font-weight:750; letter-spacing:2px; color:var(--mint) }
+#hangar h2 { font-size:clamp(18px,2.5vw,30px); margin:3px 0; letter-spacing:-0.04em }
+#hangar-info { font-size:13px; color:#e1edf4 }
+#hangar footer { position:absolute; bottom:var(--edge); left:var(--edge); right:var(--edge); text-align:center; font-size:13px }
+#hangar button,#inspect { pointer-events:auto; background:var(--glass); border:var(--line); color:white; padding:10px 14px; border-radius:10px; cursor:pointer; font:600 13px var(--ui) }
+#hangar button:hover,#hangar button[aria-pressed=true],#inspect { background:var(--mint); color:#071c22 }
+#inspect { margin-bottom:10px }
+#hangar-views { display:flex; justify-content:center; flex-wrap:wrap; gap:4px }
+@media(max-width:720px),(max-height:480px){
+  #hangar-info { font-size:11px }
+  #hangar button { padding:8px; font-size:12px }
+  #hangar footer p { display:none }
+}

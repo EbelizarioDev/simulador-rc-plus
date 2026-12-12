@@ -41,7 +41,9 @@ import type { Aircraft } from '../core/aircraft';
 import { hasCriticalDamage, type DamageState } from '../core/damage';
 import { NEUTRAL_CONTROLS, type ControlInputs } from '../core/forces';
 import type { FlightState } from '../core/simulation';
-import { buildAirframe, disposeAirframe, type AirframeModel } from './airframe';
+import { buildFlightModel } from './ranger';
+import { disposeAirframe, type AirframeModel } from './airframe';
+import { Studio } from './studio';
 import { CameraRig, type CameraMode } from './cameras';
 import {
   SUN_OFFSET,
@@ -60,6 +62,21 @@ const STILL_AIR_AT_ALL_TIMES = (): Atmosphere => STILL_AIR;
 /** The whole view, ready to be called once per animation frame. */
 export class Viewer {
   preview = false;
+  studio?: Studio;
+  inspecting = false;
+
+  inspect(aircraft: Aircraft): Studio {
+    const studio = this.studio ??= new Studio(this.environment);
+    studio.mount(this.airframe, aircraft);
+    this.inspecting = true;
+    this.chaseState = undefined;
+    return studio;
+  }
+
+  leaveStudio(): void {
+    this.inspecting = false;
+    this.scene.add(this.airframe.group);
+  }
   private chaseState: FlightState | undefined;
   readonly renderer: WebGLRenderer;
 
@@ -149,7 +166,7 @@ export class Viewer {
     this.environment = applyEnvironment(this.scene, pmrem);
     pmrem.dispose();
 
-    this.airframe = buildAirframe(aircraft);
+    this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
 
     this.cameras = new CameraRig(1, this.airframe.dimensions);
@@ -176,7 +193,7 @@ export class Viewer {
     const aspect = this.cameras.camera.aspect;
 
     disposeAirframe(this.airframe);
-    this.airframe = buildAirframe(aircraft);
+    this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
 
     const cameras = new CameraRig(aspect, this.airframe.dimensions);
@@ -210,6 +227,10 @@ export class Viewer {
     throttleOrControls: number | ControlInputs,
     damage?: DamageState,
   ): void {
+    if (this.inspecting && this.studio) {
+      this.studio.draw(this.renderer);
+      return;
+    }
     let controls: ControlInputs;
     if (typeof throttleOrControls === 'number') {
       this.stick.throttle = throttleOrControls;

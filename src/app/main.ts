@@ -138,6 +138,7 @@
  * presses `Reemplazar`. Importing is refused while an attempt is running.
  */
 
+import { Hangar } from './hangar';
 import { FlightDeck } from './deck';
 import { FlightHistory, type Checkpoint } from './history';
 import cruise from '../lessons/definitions/straight-and-level.json' with { type: 'json' };
@@ -543,6 +544,16 @@ export function startViewer(host: FrameHost): void {
     audio.reset();
     lastHud = -Infinity;
   };
+  const hangar = new Hangar(canvas, viewer, () => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming) return;
+    pause(true);
+    menus.set('aircraft', false);
+    deck.practice(false);
+    return flight.aircraft;
+  }, () => {
+    lastDraw = -Infinity;
+    lastHud = -Infinity;
+  });
   const reposition = (): void => {
     pause(true);
     restartNoticeUntil = 0;
@@ -634,6 +645,14 @@ export function startViewer(host: FrameHost): void {
     }
     // `Esc` closes the import confirmation and changes nothing (M9, T5). With no confirmation open
     // it falls through to the flight exactly as before.
+    if (viewer.inspecting) {
+      if (event.code === 'Escape' || event.code === 'KeyH') hangar.close();
+      return;
+    }
+    if (event.code === 'KeyH' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      hangar.open();
+      return;
+    }
     if (progressPanel.handleKey(event.code)) {
       event.preventDefault();
       return;
@@ -710,7 +729,7 @@ export function startViewer(host: FrameHost): void {
   let lastY = 0;
 
   canvas.addEventListener('mousedown', (event) => {
-    if (viewer.cameras.mode !== 'free' || (event.button !== 0 && event.button !== 2)) {
+    if (viewer.inspecting || viewer.cameras.mode !== 'free' || (event.button !== 0 && event.button !== 2)) {
       return;
     }
     dragButton = event.button;
@@ -724,7 +743,7 @@ export function startViewer(host: FrameHost): void {
     if (dragButton === NO_DRAG) {
       return;
     }
-    if (viewer.cameras.mode !== 'free') {
+    if (viewer.inspecting || viewer.cameras.mode !== 'free') {
       // `C` mid-drag: drop the gesture rather than hand it to another view.
       dragButton = NO_DRAG;
       return;
@@ -751,7 +770,7 @@ export function startViewer(host: FrameHost): void {
   canvas.addEventListener(
     'wheel',
     (event) => {
-      if (viewer.cameras.mode !== 'free') {
+      if (viewer.inspecting || viewer.cameras.mode !== 'free') {
         return;
       }
       // A flying page must not scroll under the model.
@@ -866,6 +885,7 @@ export function startViewer(host: FrameHost): void {
 
     if (now - lastHud >= HUD_PERIOD_MS) {
       lastHud = now;
+      menuElement('#inspect').toggleAttribute('disabled', lesson.active);
       deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
       // The diagnosis runs on the flight's own five-second buffer at 4 Hz — never per animation
       // frame and never on a clock of its own — and only in free flight: during a graded attempt

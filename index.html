@@ -690,6 +690,7 @@
       <div id="attempt" hidden><span id="attempt-title"></span> · <span id="attempt-time"></span><button id="quick-finish">Finalizar</button></div>
       <div id="menu-instruments" class="panel" hidden><div id="hud-instruments"></div></div>
       <div id="menu-aircraft" class="panel" hidden>
+        <button id="inspect" type="button">Inspeccionar en hangar · H</button>
         <div id="hud-aircraft"></div>
         <div id="selector"></div>
       </div>
@@ -839,6 +840,22 @@
       </details>
     </div>
     </main>
+    <section id="hangar" hidden aria-label="Inspección de la aeronave">
+      <header><div><small>HANGAR &nbsp; / &nbsp; RC PLUS</small><h2 id="hangar-name"></h2></div>
+        <button id="leave-hangar">Volver al vuelo · Esc</button>
+      </header>
+      <div id="hangar-info"></div>
+      <footer>
+        <p>Arrastra para girar · Rueda o pellizco para acercar</p>
+        <div id="hangar-views">
+          <button data-view="three">3D</button><button data-view="side">Perfil</button>
+          <button data-view="front">Frente</button><button data-view="top">Planta</button>
+          <button data-view="nose">Morro</button><button data-view="gear">Tren</button>
+          <button data-view="rear">Cola</button>
+          <button id="closer" aria-label="Acercar">+</button><button id="further" aria-label="Alejar">−</button>
+        </div>
+      </footer>
+    </section>
     <pre id="error"></pre>
     <!--
       Input calibration (S4). `I` opens and closes it. The owner assigns each
