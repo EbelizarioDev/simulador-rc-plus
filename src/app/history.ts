@@ -10,6 +10,7 @@ export interface Checkpoint {
   readonly brakes: number;
   readonly brakesOn: boolean;
   readonly windOn: boolean;
+  readonly wingAboveCg: number | undefined;
   readonly heightM: number;
   readonly speedKmh: number;
 }
@@ -36,7 +37,7 @@ export class FlightHistory {
     const { state, controls, damage, brakes, windOn } = flight;
     const { altitude, airspeed } = flight.readings();
     this.samples.push({ state, controls, damage, brakes, windOn, brakesOn,
-      heightM: Math.max(0, altitude), speedKmh: airspeed * 3.6 });
+      wingAboveCg: flight.wingAboveCg, heightM: Math.max(0, altitude), speedKmh: airspeed * 3.6 });
     if (this.samples.length > CAPACITY) this.samples.shift();
   }
 

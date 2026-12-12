@@ -223,11 +223,12 @@ export function dragCoefficient(
   aircraft: Aircraft,
   liftCoef: number,
   flap = 0,
+  inducedScale = 1,
 ): number {
   return (
     aircraft.drag.cd0 +
     flapDragIncrement(aircraft, flap) +
-    inducedDragFactor(aircraft) * liftCoef * liftCoef
+    inducedDragFactor(aircraft) * liftCoef * liftCoef * inducedScale
   );
 }
 
@@ -236,8 +237,9 @@ export function dragCoefficientAtAlpha(
   aircraft: Aircraft,
   alphaRad: number,
   flap = 0,
+  inducedScale = 1,
 ): number {
-  return dragCoefficient(aircraft, liftCoefficient(aircraft, alphaRad, flap), flap);
+  return dragCoefficient(aircraft, liftCoefficient(aircraft, alphaRad, flap), flap, inducedScale);
 }
 
 /**
@@ -275,6 +277,7 @@ export function dragForce(
   speedMs: number,
   density: number = SEA_LEVEL_DENSITY,
   flap = 0,
+  inducedScale = 1,
 ): number {
   if (!(speedMs > 0)) {
     return 0;
@@ -282,7 +285,7 @@ export function dragForce(
   return (
     dynamicPressure(density, speedMs) *
     aircraft.geometry.wingArea *
-    dragCoefficientAtAlpha(aircraft, alphaRad, flap)
+    dragCoefficientAtAlpha(aircraft, alphaRad, flap, inducedScale)
   );
 }
 
@@ -305,9 +308,10 @@ export function longitudinalForce(
   speedMs: number,
   density: number = SEA_LEVEL_DENSITY,
   flap = 0,
+  inducedScale = 1,
 ): Vec3 {
   const lift = liftForce(aircraft, alphaRad, speedMs, density, flap);
-  const drag = dragForce(aircraft, alphaRad, speedMs, density, flap);
+  const drag = dragForce(aircraft, alphaRad, speedMs, density, flap, inducedScale);
   const sinAlpha = Math.sin(alphaRad);
   const cosAlpha = Math.cos(alphaRad);
   return {

@@ -611,6 +611,11 @@ export function startViewer(host: FrameHost): void {
       reposition();
     });
   }
+  deck.bind('ground-effect', () => {
+    if (lesson.active) return;
+    flight.wingAboveCg = flight.wingAboveCg === undefined ? viewer.airframe.dimensions.wing.midPlaneY : undefined;
+    lastHud = -Infinity;
+  });
   deck.bind('wind', () => { if (!lesson.active) setWind(!flight.windOn); });
   for (const [id, code] of [['brake', 'KeyB'], ['flap', 'KeyF']] as const) {
     deck.bind(id, () => { pilot.press(code); pilot.release(code); });

@@ -289,7 +289,8 @@ export class CameraRig {
    */
   private readonly station = new Vector3();
 
-  constructor(aspect: number, dimensions: AirframeDimensions) {
+  constructor(aspect: number, dimensions: AirframeDimensions,
+    private readonly seat = cockpitEye(dimensions)) {
     this.dimensions = dimensions;
     this.camera = new PerspectiveCamera(
       CAMERA_FIELD_OF_VIEW_DEGREES,
@@ -422,7 +423,7 @@ export class CameraRig {
   }
 
   private placeCockpit(state: FlightState): void {
-    const eye = cockpitEye(this.dimensions);
+    const eye = this.seat;
     const attitude = attitudeToThree(state.attitude);
     this.camera.position
       .copy(eye)

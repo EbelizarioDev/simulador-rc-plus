@@ -169,7 +169,7 @@ export class Viewer {
     this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
 
-    this.cameras = new CameraRig(1, this.airframe.dimensions);
+    this.cameras = new CameraRig(1, this.airframe.dimensions, this.airframe.cockpitSeat);
     this.resize(canvas.clientWidth || 1280, canvas.clientHeight || 720);
   }
 
@@ -196,7 +196,7 @@ export class Viewer {
     this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
 
-    const cameras = new CameraRig(aspect, this.airframe.dimensions);
+    const cameras = new CameraRig(aspect, this.airframe.dimensions, this.airframe.cockpitSeat);
     cameras.setMode(mode);
     this.cameras = cameras;
   }

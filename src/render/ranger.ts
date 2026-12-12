@@ -300,5 +300,6 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   dorsal(model);
   rotor(model);
   undercarriage(model);
-  return model;
+  // Clear the underside of the high wing and stay inside the front glass.
+  return { ...model, cockpitSeat: new Vector3(-.012,.076,0) };
 }

@@ -32,6 +32,7 @@
 import { STILL_AIR, type Atmosphere } from '../core/atmosphere';
 import type { Aircraft } from '../core/aircraft';
 import { degradedAircraft, type DamageState as ZoneDamage, type ImpactEvent } from '../core/damage';
+import { groundEffectFactor } from '../core/ground-effect';
 import { aerodynamicForce, type ControlInputs } from '../core/forces';
 import {
   add,
@@ -168,6 +169,7 @@ export interface TelemetrySource {
 
 /** Optional information from a damage-aware observer. */
 export interface TelemetryObservation {
+  readonly wingAboveCg?: number | undefined;
   readonly damage?: ZoneDamage;
   /** Only the impacts from the step that produced the observed state. */
   readonly impacts?: readonly ImpactEvent[];
@@ -226,6 +228,7 @@ function sampleFrame(
   boundary: number,
   damage: DamageState,
   contacts: readonly ContactEvent[],
+  wingAboveCg?: number,
 ): TelemetryFrame {
   // Airspeed is relative to the air mass at the state's own instant; the air is
   // a function of simulated time, so a replay meets the same gust here.
@@ -233,7 +236,8 @@ function sampleFrame(
   const airspeedBody = rotateWorldToBody(state.attitude, sub(state.velocity, wind));
   const channels = appliedChannels(controls);
   const nonGravityBody = add(
-    aerodynamicForce(aircraft, airspeedBody, atmosphere.density),
+    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, controls.flap ?? 0,
+      groundEffectFactor(aircraft, state, wingAboveCg)),
     vec3(state.thrust, 0, 0),
   );
 
@@ -318,7 +322,7 @@ export function createTelemetryRecorder(source: TelemetrySource): TelemetryRecor
       const damage: DamageState = zones === undefined ? DAMAGE_NOT_MODELLED : { modelled: true, zones };
       const effective = zones === undefined ? aircraft : degradedAircraft(aircraft, zones);
       const contacts = pendingContacts.length === 0 ? NO_CONTACTS : pendingContacts;
-      push(sampleFrame(effective, atmosphere, state, controls, reachedBoundary ? boundary : state.time, damage, contacts));
+      push(sampleFrame(effective, atmosphere, state, controls, reachedBoundary ? boundary : state.time, damage, contacts, observation?.wingAboveCg));
       if (pendingContacts.length > 0) pendingContacts = [];
       if (reachedBoundary) nextBoundary += 1;
     },

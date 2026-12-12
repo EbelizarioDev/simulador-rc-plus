@@ -61,6 +61,7 @@ import {
   type Quat,
   type Vec3,
 } from './frames';
+import { groundEffectFactor } from './ground-effect';
 import { resolveGround } from './ground';
 import { angularAcceleration } from './rigid-body';
 import { G } from './units';
@@ -131,6 +132,7 @@ export function step(
   controls: ControlInputs,
   atmosphere: Atmosphere = STILL_AIR,
   brakes = 0,
+  wingAboveCg?: number,
 ): FlightState {
   const dt = FIXED_STEP_SECONDS;
   const mass = aircraft.mass.allUpMass;
@@ -153,7 +155,8 @@ export function step(
 
   // Forces: aerodynamics plus thrust, all in the body frame, then gravity in world.
   const forceBody = add(
-    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, controls.flap ?? 0),
+    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, controls.flap ?? 0,
+      groundEffectFactor(aircraft, state, wingAboveCg)),
     vec3(thrust, 0, 0),
   );
   const forceWorld = add(

@@ -158,13 +158,14 @@ export class FlightDeck {
     pressed('slow', slow);
     pressed('precision', pilot.precision);
     pressed('wind', flight.windOn);
+    pressed('ground-effect', flight.wingAboveCg !== undefined);
     pressed('touch-toggle', this.touch);
     pressed('brake', pilot.brakesOn);
     pressed('flap', pilot.flap > 0);
     button('flap').hidden = !hasFlaps(flight.aircraft);
     button('touch-toggle').disabled = pilot.gamepadActive;
     this.sticks.draw(pilot.throttle, this.touch && !pilot.gamepadActive && !flight.crashed);
-    for (const id of ['camera','slow','precision','wind','cruise','final','runway','map-toggle']) {
+    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','runway','map-toggle']) {
       button(id).disabled = lesson;
     }
     button('rewind').disabled = lesson || !history.available(flight);

@@ -39,16 +39,19 @@ export function lessonFlightHost({ flight, selector, aircraftId, setWind, setThr
     enter: ({ definition }) => {
       const choice = selector.choice;
       const windOn = flight.windOn;
+      const wingAboveCg = flight.wingAboveCg;
       const mode = cameras().mode;
       restore = () => {
         selector.setLocked(false);
         setWind(windOn);
         selector.choose(choice);
+        flight.wingAboveCg = wingAboveCg;
         cameras().setMode(mode);
       };
       setWind(definition.requirements.windOn);
       // Reuse the selector's restart path for physics, controls, sound and mesh.
       selector.choose(DEFAULT_SELECTOR_STATE);
+      flight.wingAboveCg = undefined;
       if (definition.start !== undefined) {
         flight.startAt(definition.start);
         // The pilot hands the flight its controls on every step, so the lever it starts at is the pilot's too.

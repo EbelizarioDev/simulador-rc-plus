@@ -136,6 +136,7 @@ export function aerodynamicForce(
   velocityBody: Vec3,
   density: number = SEA_LEVEL_DENSITY,
   requestedFlap = 0,
+  inducedScale = 1,
 ): Vec3 {
   const flap = flapPosition(aircraft, requestedFlap);
   const speed = magnitude(velocityBody);
@@ -148,6 +149,7 @@ export function aerodynamicForce(
     speed,
     density,
     flap,
+    inducedScale,
   );
   return vec3(
     longitudinal.x,

@@ -104,6 +104,9 @@ export class AppFlight {
 
   brakes = 0;
 
+  /** Set only in free flight when the experimental ground-effect option is enabled. */
+  wingAboveCg: number | undefined;
+
   private air: Atmosphere = STILL_AIR;
 
   private windy = false;
@@ -138,7 +141,7 @@ export class AppFlight {
       // Still and gusty air use the same density; follow wind toggles mid-flight.
       atmosphere: { density: this.air.density, windAt: (time) => this.air.windAt(time) },
     });
-    recorder.observe(this.state, this.controls, { damage: this.zoneDamage });
+    recorder.observe(this.state, this.controls, { damage: this.zoneDamage, wingAboveCg: this.wingAboveCg });
     return recorder;
   }
 
@@ -159,6 +162,7 @@ export class AppFlight {
   /** Resume the recorded physical state with a new telemetry stream. */
   restore(sample: Checkpoint): void {
     this.setWind(sample.windOn);
+    this.wingAboveCg = sample.wingAboveCg;
     this.begin(sample.state, sample.controls, sample.damage, sample.brakes);
   }
 
@@ -222,6 +226,7 @@ export class AppFlight {
    * declare is therefore never handed to it.
    */
   selectAircraft(aircraft: Aircraft): void {
+    this.wingAboveCg = undefined;
     this.aircraft = aircraft;
     this.thresholdScale = configurationEntryOf(aircraft)?.damageThresholdProxy ?? 1;
     this.reset();
@@ -231,12 +236,12 @@ export class AppFlight {
   stepOnce(): void {
     if (this.crashed) return;
     const { state, damage, impacts } = stepWithDamage(
-      this.aircraft, this.state, this.controls, this.zoneDamage, this.air, this.brakes, this.thresholdScale,
+      this.aircraft, this.state, this.controls, this.zoneDamage, this.air, this.brakes, this.thresholdScale, this.wingAboveCg,
     );
     this.state = state;
     this.zoneDamage = damage;
     this.stepImpacts = impacts;
-    this.recorder.observe(state, this.controls, { damage, impacts, terminal: this.crashed });
+    this.recorder.observe(state, this.controls, { damage, impacts, terminal: this.crashed, wingAboveCg: this.wingAboveCg });
   }
 
   /** The instruments, read off the state the core just returned. */

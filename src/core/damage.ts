@@ -279,6 +279,7 @@ export function stepWithDamage(
   atmosphere: Atmosphere = STILL_AIR,
   brakes = 0,
   thresholdScale = 1,
+  wingAboveCg?: number,
 ): DamageStep {
   if (!Number.isFinite(thresholdScale) || thresholdScale <= 0) {
     throw new RangeError('damage threshold scale must be positive and finite');
@@ -291,6 +292,7 @@ export function stepWithDamage(
     deadStick ? { ...controls, throttle: 0 } : controls,
     atmosphere,
     brakes,
+    wingAboveCg,
   );
   const motor = thrustAxisOffset(aircraft);
   const reach = Math.max(aircraft.geometry.wingspan / 2 + meanChord(aircraft), magnitude(motor) + aircraft.prop.diameter / 2);

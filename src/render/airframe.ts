@@ -174,6 +174,8 @@ export interface FlapAssembly {
 
 /** The assembled model and the controls it has over itself. */
 export interface AirframeModel {
+  /** Optional seat inside a fully modelled cabin, in local metres. */
+  readonly cockpitSeat?: Vector3;
   readonly group: Group;
   readonly dimensions: AirframeDimensions;
   readonly parts: Readonly<Record<AirframePartName, Mesh>>;
