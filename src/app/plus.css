@@ -102,9 +102,9 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #lesson-list button:disabled { opacity:.86 }
 #lesson-title { margin:12px 0 4px; font-size:16px }
 #lesson-lines { line-height:1.5 }
-#attempt { position:fixed; left:var(--edge); top:calc(60px + var(--edge)); background:var(--glass); border-radius:10px; font-size:13px; padding:10px; max-width:calc(100vw - 20px) }
+#attempt { background:var(--glass); border-radius:10px; font-size:13px; padding:10px; max-width:calc(100vw - 20px) }
 #attempt button { margin-left:8px; padding:6px 10px; border-radius:6px; border:0; font-weight:bold; background:var(--mint); color:#052131; cursor:pointer }
-#stack:has(.panel:not([hidden])) ~ #attempt { display:none }
+#stack:has(.panel:not(#hud):not([hidden])) #attempt { display:none }
 #inflight #lesson-list button[aria-pressed=true] { background:#21453f; border-color:var(--mint); color:var(--mint) }
 #inflight #hud { min-width:0 }
 #inflight #hud .label { flex-shrink:0 }
@@ -141,9 +141,9 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media(max-width:734px) {
   #actions { top:54px; left:var(--edge); right:auto }
   #stack .panel { margin-top:39px; max-height:calc(100dvh - 114px) }
-  #attempt { top:100px }
+  #hud:empty + #attempt { margin-top:39px }
   #banner { top:110px }
-  #stack .panel:not([hidden]) ~ .panel { margin-top:0 }
+  #stack .panel:not([hidden]):not(:empty) ~ .panel { margin-top:0 }
   #radar { top:100px }
   #practice { bottom:86px }
   #toolbar { max-width:100%; overflow:auto }
