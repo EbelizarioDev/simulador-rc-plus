@@ -32,54 +32,8 @@ export class FlightDeck {
   readonly sticks: TouchSticks;
   touch = matchMedia('(pointer: coarse)').matches;
   private lastPoint: Checkpoint | undefined;
-  private reviewEnd: Checkpoint | undefined;
-  private reviewTrack: readonly Checkpoint[] = [];
-  private readonly seek = element('seek') as HTMLInputElement;
-
-  get selected(): Checkpoint | undefined {
-    return this.reviewTrack[this.seek.valueAsNumber];
-  }
-
-  private highlight(): void {
-    const selected = this.selected;
-    const end = this.reviewEnd;
-    if (!selected || !end) return;
-    const offset = (end.state.time - selected.state.time).toFixed(1);
-    const height = selected.heightM.toFixed(1) + ' m';
-    const speed = selected.speedKmh.toFixed(1) + ' km/h';
-    write('trace-height', 'Altura ' + height);
-    write('trace-speed', 'Aire ' + speed);
-    write('trace-time', '−' + offset + ' s');
-    this.seek.setAttribute('aria-valuetext', offset + ' s antes, ' + height + ', ' + speed);
-    element('cursor').setAttribute('transform', 'translate(' + this.seek.valueAsNumber * 300 / Number(this.seek.max) + ' 0)');
-    button('restore').disabled = selected === end;
-  }
-
-  private review(history: FlightHistory, visible: boolean): void {
-    const panel = element('review') as HTMLDetailsElement;
-    panel.hidden = !visible || history.track.length < 2;
-    if (panel.hidden) {
-      panel.open = false;
-      this.reviewEnd = undefined;
-      if (this.reviewTrack.length) this.reviewTrack = [];
-      return;
-    }
-    if (history.track.at(-1) === this.reviewEnd) return;
-    this.reviewTrack = history.track.slice();
-    this.reviewEnd = this.reviewTrack.at(-1);
-    const last = this.reviewTrack.length - 1;
-    this.seek.max = String(last);
-    this.seek.value = String(Math.max(0, last - 50));
-    for (const [id, field] of [['trace-alt', 'heightM'], ['trace-vel', 'speedKmh']] as const) {
-      const max = Math.max(1, ...this.reviewTrack.map(sample => sample[field]));
-      element(id).setAttribute('points', this.reviewTrack.map((sample, i) =>
-        (i * 300 / last).toFixed(1) + ',' + (62 - 60 * sample[field] / max).toFixed(1)).join(' '));
-    }
-    this.highlight();
-  }
 
   constructor(pilot: () => Pilot) {
-    this.seek.addEventListener('input', () => this.highlight());
     this.sticks = new TouchSticks(element('sticks'), pilot);
     const strip = document.getElementById('strip')!;
     strip.setAttribute('x', String(-STRIP_WIDTH_M / 2));
@@ -105,6 +59,9 @@ export class FlightDeck {
 
   practice(open: boolean): void {
     element('starts').hidden = !open;
+    if (!open && element('starts').contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
     button('practice-toggle').setAttribute('aria-expanded', String(open));
   }
 
@@ -147,7 +104,7 @@ export class FlightDeck {
       : paused ? 'En pausa' : '';
     element('banner').hidden = !banner;
     write('state-text', banner);
-    this.review(history, !!banner && !lesson);
+    button('review').hidden = lesson || !history.available(flight);
     button('pause').disabled = flight.crashed;
     write('coach', this.touch && !pilot.gamepadActive
       ? 'Izquierda: potencia y timón. Derecha: tira para subir, empuja para bajar.'
@@ -165,9 +122,10 @@ export class FlightDeck {
     button('flap').hidden = !hasFlaps(flight.aircraft);
     button('touch-toggle').disabled = pilot.gamepadActive;
     this.sticks.draw(pilot.throttle, this.touch && !pilot.gamepadActive && !flight.crashed);
-    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','runway','map-toggle']) {
+    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','guided-final','runway','map-toggle']) {
       button(id).disabled = lesson;
     }
     button('rewind').disabled = lesson || !history.available(flight);
+    button('precision').disabled = lesson || pilot.gamepadActive || this.touch;
   }
 }

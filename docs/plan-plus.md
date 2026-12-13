@@ -1,0 +1,33 @@
+# Plan de Simulador RC Plus
+
+Propuesta del 12 de diciembre de 2026. El [plan original](plan.md) documenta M0–M10. El [registro de continuidad](../odd/HANDOFF.md) resume las entregas posteriores.
+
+## 1. Prototipo disponible
+
+La prioridad de Plus es repetir una maniobra, identificar qué cambió y contrastarlo con el avión real. Se mantiene el HTML portátil y el funcionamiento sin conexión. Como referencias de producto se consultaron [aerofly RC 10](https://store.steampowered.com/app/2394350/aerofly_RC_10__RC_Flight_Simulator/) y [RealFlight Evolution](https://steamcommunity.com/app/2069310/allnews/).
+
+- [x] Afinar el perfil del Ranger de vuelo y del hangar. [Antes y después](ranger-perfil.png).
+- [x] Iniciar en final, ver cuatro puertas y una diana, medir la primera toma y repetir con el trazo anterior. Los intentos son manuales y las puertas son opcionales.
+- [ ] Revisar con el piloto las proporciones y comprobar que la guía permite ver la pista en móvil y escritorio.
+
+## 2. Entrega del 12 de diciembre de 2026
+
+[Guía de la demo](../README.md#recorrido-de-la-demo) · [Validación](validacion-plus.md) · [Memoria](../odd/HANDOFF.md)
+
+| Área | Disponible en el HTML autónomo |
+| --- | --- |
+| Repetición | Últimos 30 s, seis vistas, pasos por muestra, toma y eventos, gráficas, CSV, restauración y comparación de aproximaciones. |
+| Mandos | Perfil local opcional por dispositivo con revisión y borrado. Teclado con recorrido reducido, respuesta progresiva, trim y porcentajes de motor. |
+| Orientación | Puesto de piloto con aumento, visor auxiliar, cabina con instrumentos, sombra de contacto y referencias de escala. |
+| Campo y meteorología | Club del Valle y Mesa Colorada, tres condiciones de luz, dos acabados visuales y viento reproducible. Estacionamiento con el Accord Coupé 1999 negro y el Vento 2016 blanco. |
+| Modelos | Perfil del Ranger revisado y Super Cub N3817Z con dos pinturas, tren con amortiguadores y varillas móviles. Hangar con cotas y mandos. Inicio en crucero adaptado a cada configuración. |
+| Escuela y práctica | [Tutorial previo al vuelo](primer-vuelo.md) con cuatro mandos, cuatro vuelos de ejemplo con toma de mando, dos recorridos de ocho aros y puntuación de aterrizaje. Las cinco lecciones conservan sus criterios. |
+
+Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFlight 9.5](https://www.horizonhobby.com/on/demandware.static/-/Sites-horizon-master/default/dw6b391a4f/Manuals/RealFlight-9.5-Manual.pdf). Los escenarios y los ejercicios se desarrollaron para este simulador.
+
+## 3. Comprobaciones pendientes
+
+- [ ] Contrastar las filas 7.2, 7.6 y 7.8 con observaciones del piloto siguiendo la [guía de validación](validacion-plus.md). Registrar incertidumbre y procedencia de cada dato.
+- [ ] Probar emisora y mando físicos, comprobar sentidos y extremos de cada eje, desconexión, recuperación y latencia.
+- [ ] Medir con P a 1080p en ambos aviones. Registrar equipo, navegador, resoluciones, tiempos de cuadro y FPS según el README.
+- [ ] Realizar la [prueba con una persona nueva](newcomer-trial.md) y registrar si vuela en 60 segundos sin ayuda.

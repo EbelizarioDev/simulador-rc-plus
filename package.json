@@ -11,6 +11,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/portable.mjs",
     "portable": "node scripts/portable.mjs",
+    "abrir": "node scripts/abrir-prototipo.mjs",
+    "prototipo": "node scripts/abrir-prototipo.mjs --seguir",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

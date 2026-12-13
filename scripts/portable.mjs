@@ -3,6 +3,7 @@ import { build } from 'vite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const { output } = await build({
+  mode: 'portable',
   base: './',
   build: {
     write: false,

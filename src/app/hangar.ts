@@ -1,16 +1,19 @@
 import type { Aircraft } from '../core/aircraft';
 import type { Viewer } from '../render/viewer';
 import type { Viewpoint } from '../render/studio';
+import { Inspection } from './inspection';
 
 const byId = (id: string) => document.getElementById(id)!;
 
 /** Inspection never changes the flight state, throttle or selected flight camera. */
 export class Hangar {
   private readonly fingers = new Map<number, PointerEvent>();
+  private readonly inspection: Inspection;
   private readonly presets = document.querySelectorAll<HTMLButtonElement>('#hangar [data-view]');
 
   constructor(private canvas: HTMLCanvasElement, private viewer: Viewer,
     private enter: () => Aircraft | undefined, private redraw: () => void) {
+    this.inspection = new Inspection(viewer, name => this.choose(name), redraw);
     byId('inspect').addEventListener('click', () => this.open());
     byId('leave-hangar').addEventListener('click', () => this.close());
     this.presets.forEach(button => button.addEventListener('click', () => {
@@ -37,6 +40,7 @@ export class Hangar {
           Math.max(1, Math.hypot(point.clientX - other.clientX, point.clientY - other.clientY));
         this.zoom(distance(event) / distance(previous));
       } else {
+        this.inspection.exitPlan();
         viewer.studio?.orbit(event.clientX - previous.clientX, event.clientY - previous.clientY);
         this.presets.forEach(button => button.setAttribute('aria-pressed', 'false'));
         this.redraw();
@@ -50,11 +54,13 @@ export class Hangar {
 
   private choose(name: Viewpoint): void {
     this.viewer.studio?.choose(name, this.viewer.airframe);
+    this.inspection.setView(name);
     this.presets.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === name)));
     this.redraw();
   }
 
   private zoom(ratio: number): void {
+    this.inspection.exitPlan();
     this.viewer.studio?.magnify(ratio);
     this.redraw();
   }
@@ -63,6 +69,7 @@ export class Hangar {
     const aircraft = this.enter();
     if (!aircraft) return;
     this.viewer.inspect(aircraft);
+    this.inspection.open(aircraft);
     const d = this.viewer.airframe.dimensions;
     byId('hangar-name').textContent = d.profile.label;
     byId('hangar-info').textContent = Math.round(d.wing.span * 1000) + ' mm de envergadura · '

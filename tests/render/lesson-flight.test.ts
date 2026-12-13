@@ -97,6 +97,15 @@ function harness() {
 }
 
 describe('entering a lesson attempt', () => {
+  it('suspends experimental ground effect during grading and restores it on exit', () => {
+    const { flight, host } = harness();
+    flight.wingAboveCg = 0.0972469;
+    host.enter(STRAIGHT_AND_LEVEL_LESSON);
+    expect(flight.wingAboveCg).toBeUndefined();
+    host.leave();
+    expect(flight.wingAboveCg).toBe(0.0972469);
+  });
+
   it('hands the start throttle to the pilot, so the first frame cannot close it again', () => {
     const { flight, pilot, host } = harness();
     host.enter(STRAIGHT_AND_LEVEL_LESSON);

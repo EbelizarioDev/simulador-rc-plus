@@ -27,26 +27,33 @@
 
 import {
   ACESFilmicToneMapping,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PMREMGenerator,
   SRGBColorSpace,
   WebGLRenderer,
   type DirectionalLight,
+  type PerspectiveCamera,
   type Scene,
   type Texture,
 } from 'three';
 
-import { STILL_AIR, type Atmosphere } from '../core/atmosphere';
+import { STILL_AIR, constantWind, type Atmosphere } from '../core/atmosphere';
+import { readingsFrom } from '../app/readings';
+import { Cockpit } from './cockpit';
+import { ContactShade } from './contact-shade';
 import type { Aircraft } from '../core/aircraft';
 import { hasCriticalDamage, type DamageState } from '../core/damage';
 import { NEUTRAL_CONTROLS, type ControlInputs } from '../core/forces';
+import type { Vec3 } from '../core/frames';
 import type { FlightState } from '../core/simulation';
 import { buildFlightModel } from './ranger';
 import { disposeAirframe, type AirframeModel } from './airframe';
 import { Studio } from './studio';
+import { Sky, type Daylight } from './sky';
+import { FieldSurface } from './surface';
+import { Fields } from './fields';
 import { CameraRig, type CameraMode } from './cameras';
 import {
-  SUN_OFFSET,
   TONE_MAPPING_EXPOSURE,
   applyEnvironment,
   buildWorld,
@@ -59,9 +66,22 @@ const WIND_SOCK_PERIOD_SECONDS = 0.5;
 /** The air a viewer flies in when nobody has handed it one: still air, always. */
 const STILL_AIR_AT_ALL_TIMES = (): Atmosphere => STILL_AIR;
 
+/** Bound magnification in fixed observer views to keep both aircraft legible at a distance. */
+export function observerZoom(distance: number, aspect: number, span: number, fov: number): number {
+  const visibleHeight = 2 * distance * Math.tan(fov * Math.PI / 360);
+  return Math.max(1, Math.min(16, .17 * visibleHeight * Math.min(aspect, 1) / span));
+}
+
 /** The whole view, ready to be called once per animation frame. */
 export class Viewer {
   preview = false;
+  private classicCub = false;
+
+  setClassicCub(enabled: boolean): void {
+    this.classicCub = enabled;
+    this.airframe.setClassicPaint?.(enabled);
+  }
+  autoFrame = false;
   studio?: Studio;
   inspecting = false;
 
@@ -92,6 +112,12 @@ export class Viewer {
   readonly environment: Texture;
 
   private readonly sun: DirectionalLight;
+  private readonly sky: Sky;
+  readonly fields: Fields;
+  private readonly cockpit = new Cockpit();
+  private readonly shade = new ContactShade();
+  private aircraft: Aircraft;
+  readonly surface: FieldSurface;
 
   private readonly windSock: WindSock;
 
@@ -144,7 +170,7 @@ export class Viewer {
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     // **The display transform.** ACES filmic at a declared exposure, written into an sRGB buffer:
     // the curve is `toneMap` in `world.ts`, which the software instrument in `tools/fit` calls, so a
     // golden measures the picture this renderer writes and not a linear buffer nobody displays.
@@ -156,6 +182,11 @@ export class Viewer {
     const world = buildWorld();
     this.scene = world.scene;
     this.sun = world.sun;
+    this.sky = new Sky(world);
+    this.surface = new FieldSurface(world.scene);
+    this.scene.add(this.cockpit.group, this.shade.mesh);
+    this.aircraft = aircraft;
+    this.fields = new Fields(world.scene, this.sky, this.surface);
     this.windSock = world.windSock;
     this.air = air;
 
@@ -189,11 +220,13 @@ export class Viewer {
    * have. The view the owner was in is kept, so `C` does not jump when he switches.
    */
   setAircraft(aircraft: Aircraft): void {
+    this.aircraft = aircraft;
     const mode = this.cameras.mode;
     const aspect = this.cameras.camera.aspect;
 
     disposeAirframe(this.airframe);
     this.airframe = buildFlightModel(aircraft);
+    this.airframe.setClassicPaint?.(this.classicCub);
     this.scene.add(this.airframe.group);
 
     const cameras = new CameraRig(aspect, this.airframe.dimensions, this.airframe.cockpitSeat);
@@ -201,8 +234,13 @@ export class Viewer {
     this.cameras = cameras;
   }
 
-  /** Change only the backing resolution. Camera framing and physics stay identical. */
+  /** Appearance only. The weather driving the aircraft stays unchanged. */
+  setDaylight(mode: Daylight): void {
+    this.fields.light(mode);
+  }
+
   setEconomy(enabled: boolean): void {
+    this.sky.setEconomy(enabled);
     this.renderer.setPixelRatio(enabled ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 2));
   }
 
@@ -226,6 +264,8 @@ export class Viewer {
     dt: number,
     throttleOrControls: number | ControlInputs,
     damage?: DamageState,
+    recordedWind?: Vec3,
+    overview?: PerspectiveCamera,
   ): void {
     if (this.inspecting && this.studio) {
       this.studio.draw(this.renderer);
@@ -253,23 +293,31 @@ export class Viewer {
     this.chaseState = !this.preview && this.cameras.mode === 'chase' ? state : undefined;
 
     this.windElapsed += dt;
-    if (this.windElapsed >= WIND_SOCK_PERIOD_SECONDS) {
+    if (this.fields.current === 'mesa') this.fields.wind(recordedWind ?? this.air().windAt(state.time), state.time);
+    if (recordedWind) {
+      this.windSock.setWind(recordedWind);
+      this.windElapsed = WIND_SOCK_PERIOD_SECONDS;
+    } else if (this.windElapsed >= WIND_SOCK_PERIOD_SECONDS) {
       this.windElapsed = 0;
       this.windSock.setWind(this.air().windAt(state.time));
     }
 
     const { position } = this.airframe.group;
     this.sun.position.set(
-      position.x + SUN_OFFSET.x,
-      position.y + SUN_OFFSET.y,
-      position.z + SUN_OFFSET.z,
+      position.x + this.sky.offset.x,
+      position.y + this.sky.offset.y,
+      position.z + this.sky.offset.z,
     );
     this.sun.target.position.copy(position);
     this.sun.target.updateMatrixWorld();
 
     const camera = this.cameras.camera;
     // Keep both wingtips inside narrow portrait screens in chase view.
-    const zoom = !this.preview && this.cameras.mode === 'chase' ? Math.min(1, camera.aspect / 0.84) : 1;
+    let zoom = !this.preview && this.cameras.mode === 'chase' ? Math.min(1, camera.aspect / 0.84) : 1;
+    if (this.autoFrame && (this.cameras.mode === 'side' || this.cameras.mode === 'pilot-station')) {
+      zoom = observerZoom(camera.position.distanceTo(position), camera.aspect,
+        this.airframe.dimensions.wing.span, camera.fov);
+    }
     if (zoom !== camera.zoom) {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
@@ -286,6 +334,18 @@ export class Viewer {
     } else if (camera.view?.enabled) {
       camera.clearViewOffset();
     }
-    this.renderer.render(this.scene, camera);
+    const inside = !overview && !this.preview && this.cameras.mode === 'cockpit';
+    if (inside) {
+      const air = recordedWind ? constantWind(recordedWind) : this.air();
+      this.cockpit.place(camera, readingsFrom(this.aircraft, state, controls, 0, air),
+        this.airframe.dimensions.profile.textureStem === 'cub',
+        this.renderer.domElement.clientHeight > 500 && this.renderer.domElement.clientWidth > 734,
+        this.classicCub);
+    }
+    this.cockpit.group.visible = inside;
+    this.airframe.group.visible = !inside;
+    this.shade.place(this.airframe);
+    this.renderer.render(this.scene, overview ?? camera);
+    this.airframe.group.visible = true;
   }
 }

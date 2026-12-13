@@ -77,6 +77,7 @@
 
 import { FLAP_SETTINGS, flapSettingPosition, hasFlaps, type Aircraft } from '../core/aircraft';
 import type { ControlInputs } from '../core/forces';
+import type { KeyboardPractice } from './keyboard-practice';
 import {
   GamepadAdapter,
   type GamepadLike,
@@ -546,6 +547,7 @@ export class Pilot {
     }
 
     const travel = BRAKE_RAMP_PER_SECOND * dt;
+    if (!this.gamepadActive) this.keyboard?.advance(this, dt);
     if (this.brakes < this.brakeTarget) {
       this.brakes = Math.min(this.brakeTarget, this.brakes + travel);
     } else if (this.brakes > this.brakeTarget) {
@@ -559,6 +561,7 @@ export class Pilot {
   }
 
   touch?: { apply(controls: ControlInputs): ControlInputs };
+  keyboard: KeyboardPractice | undefined;
 
   /** The four channels and the flap lever the core is handed. */
   controls(): ControlInputs {
@@ -569,7 +572,9 @@ export class Pilot {
       rudder: this.rudder,
       flap: this.flap,
     };
-    return this.touch && !this.gamepadActive ? this.touch.apply(controls) : controls;
+    if (this.gamepadActive) return controls;
+    if (this.keyboard) return this.keyboard.output(controls);
+    return this.touch ? this.touch.apply(controls) : controls;
   }
 
   /**
@@ -601,6 +606,7 @@ export class Pilot {
 
   /** Sticks centred, throttle closed, flaps up, brake released, every key and pad let go. */
   centre(): void {
+    this.keyboard?.release();
     this.throttle = 0;
     this.keyboardThrottle = 0;
     // The device's own lever and ratchet are part of the switch too.

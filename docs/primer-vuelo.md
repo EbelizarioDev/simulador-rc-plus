@@ -1,0 +1,34 @@
+# Tus primeros mandos en Simulador RC Plus
+
+En la pantalla inicial, pulsa **Aprende los controles** o la tecla **E**. El avión queda suspendido en el hangar. Mira los círculos que señalan la pieza móvil mientras haces cada ejercicio. Para pasar al siguiente, completa los dos movimientos en el orden indicado y pulsa **Siguiente** o **Enter**.
+
+Puedes usar las teclas, mantener pulsados los botones o arrastrar la palanca iluminada. Las palancas siguen la distribución de una emisora en modo 2.
+
+| Mando | Teclas | Palanca | Qué observar |
+| --- | --- | --- | --- |
+| Potencia | W, S | Izquierda, arriba y abajo | Sube al 20 % y vuelve a cero. Al soltar, la posición se conserva. |
+| Elevador | ↓, ↑ | Derecha, hacia ti y hacia delante | Al tirar, el elevador sube y se levanta el morro. |
+| Alerones | ←, → | Derecha, de lado a lado | Mira desde atrás. El ala del lado al que mueves la palanca baja. |
+| Timón | A, D | Izquierda, de lado a lado | Desde arriba, observa cómo el morro apunta hacia cada lado. |
+
+La demostración exagera la actitud de forma temporal para ver la respuesta de un solo mando. En vuelo, soltar una palanca centra su superficie. Para recuperar las alas niveladas después de un viraje, aplica un toque de alerón en sentido contrario y suelta al nivelar.
+
+Al salir con **Esc**, vuelves a elegir dispositivo. Si ya estabas volando, **Práctica → Escuela → Aprende los controles** deja tu vuelo en pausa y utiliza una copia independiente de los mandos. Si aplicaste una calibración en **Dispositivos**, puedes elegir **Usar radio o mando calibrado** en el tutorial. Antes de reanudar, comprueba la posición del acelerador de tu emisora.
+
+## Una vuelta con la Super Cub
+
+Elige **Teclado**, pulsa **M** para pasar a la PA-18 y después **H** para entrar al hangar. Elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Al volver con **Esc** puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul** desde **Avión**. El cambio de pintura conserva la configuración de vuelo.
+
+![Super Cub de perfil con ruedas de tundra, matrícula, montañas y el cuervo de la deriva](cub-n3817z.png)
+
+El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
+
+## Una visita al estacionamiento
+
+En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.
+
+![Accord Coupé negro a la izquierda y Vento blanco a la derecha, junto a los hangares de Mesa Colorada](estacionamiento.png)
+
+Las proporciones se basan en el [manual del Accord Coupé 1999, página 295](https://themanual.nyc3.cdn.digitaloceanspaces.com/m/car/honda/honda-accord-coupe-1999/honda-accord-coupe-1999-owners-manual-unlinked.pdf#page=295) y en la [ficha del Vento](https://www.informador.mx/amp/Suplementos/Renovado-y-mejorado-20150912-0134.html). La vista delantera sigue el [rediseño mexicano de 2016](https://noticias.autocosmos.com.mx/2015/08/14/volkswagen-nuevo-vento-2016-llega-a-mexico-desde-169900-pesos). Las placas del club son ficticias.
+
+[Volver al recorrido completo](../README.md#recorrido-de-la-demo)

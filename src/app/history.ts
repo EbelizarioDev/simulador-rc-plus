@@ -1,3 +1,5 @@
+import type { Weather } from './weather';
+import type { Readings } from './readings';
 import type { AppFlight } from './flight';
 import type { FlightState } from '../core/simulation';
 import type { ControlInputs } from '../core/forces';
@@ -10,13 +12,25 @@ export interface Checkpoint {
   readonly brakes: number;
   readonly brakesOn: boolean;
   readonly windOn: boolean;
+  readonly weather: Weather;
+  readonly instruments: Pick<Readings, 'wind' | 'bank' | 'pitch' | 'heading' | 'airborne' | 'angleOfAttack' | 'stalled'>;
   readonly wingAboveCg: number | undefined;
   readonly heightM: number;
   readonly speedKmh: number;
 }
 
+export function snapshot(flight: AppFlight, brakesOn: boolean): Checkpoint {
+  const { state, controls, damage, brakes, windOn, wingAboveCg, weather } = flight;
+  const { altitude, airspeed, wind, bank, pitch, heading, airborne, angleOfAttack, stalled } = flight.readings();
+  return { state, controls, damage, brakes, windOn, wingAboveCg, weather, brakesOn,
+    heightM: Math.max(0, altitude), speedKmh: airspeed * 3.6,
+    instruments: { wind, bank, pitch, heading, airborne, angleOfAttack, stalled } };
+}
+
 const INTERVAL = 0.1;
-const CAPACITY = 301;
+const WINDOW_SECONDS = 30;
+// Even pathological bouncing cannot grow the buffer beyond one minute of 10 Hz samples.
+const CAPACITY = 601;
 
 /** One free flight only. The integrator replaces state, controls and damage on each
  * step, so retaining references at 10 Hz costs no per-step copy. A rewind forks
@@ -27,18 +41,34 @@ export class FlightHistory {
 
   get track(): readonly Checkpoint[] { return this.samples; }
 
-  observe(flight: AppFlight, brakesOn: boolean): void {
+  observe(flight: AppFlight, brakesOn: boolean, event = false): void {
     if (this.recording !== flight.telemetry) {
       this.samples.length = 0;
       this.recording = flight.telemetry;
     }
     const last = this.samples.at(-1);
-    if (flight.crashed || (last && flight.state.time - last.state.time < INTERVAL - 1e-8)) return;
-    const { state, controls, damage, brakes, windOn } = flight;
-    const { altitude, airspeed } = flight.readings();
-    this.samples.push({ state, controls, damage, brakes, windOn, brakesOn,
-      wingAboveCg: flight.wingAboveCg, heightM: Math.max(0, altitude), speedKmh: airspeed * 3.6 });
-    if (this.samples.length > CAPACITY) this.samples.shift();
+    if (flight.crashed || last?.state === flight.state) return;
+    const time = flight.state.time;
+    if (last && time <= last.state.time) return;
+    if (!event && last && time - last.state.time < INTERVAL - 1e-8) {
+      // No wheel of either airframe reaches a metre below its CG. Near the
+      // surface retain the exact transition, even on a short bounce between samples.
+      if (last.instruments.airborne && flight.state.position.z < -1) return;
+      if (last.instruments.airborne === flight.readings().airborne) return;
+    }
+    this.samples.push(snapshot(flight, brakesOn));
+    while (this.samples.length > CAPACITY || time - this.samples[0]!.state.time > WINDOW_SECONDS + 1e-8) {
+      this.samples.shift();
+    }
+  }
+
+  /** Include the exact pause or impact for viewing only. Never restore an interpolated state. */
+  replay(flight: AppFlight, brakesOn: boolean): readonly Checkpoint[] {
+    if (!this.available(flight)) return [];
+    const frames = this.samples.filter(point => flight.state.time - point.state.time <= WINDOW_SECONDS + 1e-8);
+    if (!frames.length) return [];
+    if (frames.at(-1)!.state.time < flight.state.time) frames.push(snapshot(flight, brakesOn));
+    return frames;
   }
 
   available(flight: AppFlight): boolean {

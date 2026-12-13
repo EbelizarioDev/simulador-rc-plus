@@ -2,21 +2,50 @@
 
 Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220 y el PA-18 Super Cub 1700 con la simulación física original de 250 Hz.
 
+[Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
+
 ## Primer vuelo
+
+Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla inicial. Prueba potencia, elevador, alerones y timón con el modelo en el hangar. Al terminar eliges el dispositivo de vuelo. Puedes repetir el tutorial desde **Práctica → Escuela** con el avión que tengas seleccionado.
 
 1. Abre **dist/Simulador-RC-Plus.html** en un navegador con WebGL 2. El archivo incluye los modelos y texturas. Puedes copiarlo solo y usarlo sin conexión.
 2. Elige **Teclado** y pulsa **T** una vez. Con el Ranger de serie, sin viento ni freno, espera a que despegue. Corrige con toques breves de las flechas. La flecha abajo levanta el morro. **V** limita las flechas y el timón al 40 % de recorrido.
 3. Con pantalla táctil, elige **Táctil**. Desliza la palanca izquierda hacia arriba para acelerar. El motor conserva su posición cuando sueltas el dedo. El eje horizontal mueve el timón. En la derecha, tira hacia ti para subir y mueve a los lados para inclinar las alas.
-4. Con radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
+4. Con radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión salvo que decidas guardar el perfil local. Al volver, revísalo y aplícalo. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
+
+## Recorrido de la demo
+
+Para ver la **Super Cub** con matrícula **N3817Z**, pulsa **M**, después **H** y elige **Perfil**. La pintura amarilla y azul se conserva en **Avión**. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
+
+1. Elige **Teclado** y pulsa **H**. Prueba **Perfil**, **Tren**, **Morro** y **Cotas**. En **Mandos** mueve las superficies con el motor detenido. Sal con **Esc**, pulsa **M** y repite con la Super Cub. **M** vuelve al Ranger. Cambiar de avión reinicia el vuelo.
+2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, luz de mediodía, nublado, pasto y asfalto. Puedes regular dirección, intensidad y ráfagas. La superficie es visual y los edificios y el relieve son decorativos.
+3. En **Práctica → Escuela** elige **Eslalon**. Observa los mandos, cambia a cabina con **C** o el selector y pulsa **Tomar el mando**. **Espacio** continúa desde la muestra elegida. También hay aterrizaje, rizo y tonel. Los cuatro ejemplos se vuelan con el Ranger de serie, sin viento.
+4. En **Práctica → Volar** prueba **Pasada de precisión** y **Eslalon**. Cruza los ocho aros en orden. El ámbar es el siguiente. Se compara por aciertos, puntos y tiempo. El récord es por configuración y recorrido durante la sesión. Retroceder o tomar un ejemplo permite practicar sin sustituir el récord.
+5. Pulsa **L** para ver hasta 30 s con seis vistas, trazado, palancas, altura, velocidad y saltos a eventos. Las flechas avanzan por muestras, **Espacio** reproduce y **CSV** descarga los datos. **Esc** conserva el vuelo pausado. **Volver a este punto** recupera una muestra física y descarta el futuro.
+6. En vuelo libre, **J** cambia al puesto de piloto y **O** alterna el visor de aumento para vistas desde tierra. Aparece a distancia en pantallas compatibles, sin palancas táctiles ni gráficos ligeros. En **Práctica → Ajustes** puedes activar la respuesta progresiva. **RePág** y **AvPág** ajustan el trim de profundidad y **Inicio** lo centra. **0–9** fijan el motor entre 0 y 90 %.
+
+## Ver los prototipos al compilar
+
+Con Node instalado, desde la raíz del repositorio ejecuta `npm run prototipo` en tu terminal de WSL. Se abrirá el HTML portátil actual en el navegador predeterminado de Windows. Deja la terminal abierta para ver cada versión distinta que se termine de compilar. Detén la vista previa con Ctrl+C. Para abrirlo una sola vez usa `npm run abrir`.
+
+Estos comandos usan el archivo local, sin servidor. Si aún no existe, ejecuta `npm run build` con las dependencias instaladas. También puedes abrir directamente `dist/Simulador-RC-Plus.html`.
+
+## Aterrizaje guiado
+
+En **Práctica → Volar → Aterrizaje guiado** empiezas en pausa a 12 m, con la cámara de seguimiento. Pulsa Espacio o Continuar. Cruza el marco amarillo con el centro del avión. Las siguientes puertas son turquesas. Busca una toma suave en el centro de los anillos de la pista.
+
+Al tocar verás la distancia al centro y la velocidad de descenso justo antes del contacto. **Repetir** dibuja en blanco discontinuo los últimos 30 s de la trayectoria anterior, hasta la primera toma. La línea describe lo que volaste, incluso si te saliste de la pista. Puedes cambiar viento y efecto suelo entre intentos. El botón × quita la guía sin reiniciar. Con **Ver toma** puedes comparar las dos últimas aproximaciones y saltar a cada puerta. Retroceder conserva el ejercicio. Reiniciar, cambiar de avión o entrar en una lección termina la guía.
+
+Para revisar el Ranger abre el hangar con **H** y elige la vista lateral. [Comparación de perfiles a la misma escala](docs/ranger-perfil.png).
 
 ## Práctica libre
 
 | Acción | Cómo se usa |
 | --- | --- |
-| Repetir una aproximación | En **Práctica** elige aterrizaje a 12 m, crucero a 40 m o pista. Los dos inicios aéreos aparecen en pausa. Conservan tu avión y viento. Los valores iniciales proceden de las lecciones del Ranger. |
+| Repetir una aproximación | En **Práctica** elige aterrizaje a 12 m, crucero a 40 m o pista. Los dos inicios aéreos aparecen en pausa. Conservan tu avión y viento. El crucero usa el equilibrio de cada avión en calma. En final, el Ranger parte a 11 m/s con motor cerrado y la Super Cub a 14 m/s con un 15 % de potencia. |
 | Pausar | **Espacio** o **Pausa**. Al ocultar la pestaña se pausa el vuelo. Para continuar vuelve a pulsar el botón. |
 | Repetir los últimos segundos | **Z** vuelve hasta 5 s y deja el vuelo en pausa. **X** alterna velocidad normal y media. |
-| Elegir un instante | En pausa o tras un impacto, abre **Revisar vuelo**. Explora hasta 30 s en pasos de 0,1 s. Cada curva tiene su propia escala. **Volver a este punto** recupera el estado y descarta el tramo posterior. |
+| Elegir un instante | En pausa o tras un impacto, abre **Revisar vuelo**. Explora hasta 30 s con muestras cada 0,1 s y muestras adicionales al cruzar puertas, aros y al cambiar el contacto con el suelo. Cada curva tiene su propia escala. **Volver a este punto** recupera el estado y descarta el tramo posterior. |
 | Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna. **U** silencia el sonido. |
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Reiniciar | **R** regresa al suelo, **M** cambia de avión y **C** cambia de vista. |
@@ -29,7 +58,7 @@ Las cinco lecciones conservan sus criterios y bloqueos. Durante un intento, el m
 
 Con Node 22.18 o superior y pnpm, ejecuta `pnpm install --frozen-lockfile` y `pnpm run dev`. El puerto predeterminado es 5193. Usa `pnpm run build` para preparar el sitio y el HTML portátil, o `pnpm run portable` para generar solo el archivo. Los resultados en `dist/` se regeneran y quedan fuera de Git.
 
-Verifica los cambios con `pnpm run typecheck`, `pnpm test` y `pnpm run sign-off`. Consulta la [guía de validación](docs/validacion-plus.md) para interpretar el informe y probar el archivo portátil. Los nombres de menú de esa referencia están en inglés.
+Verifica los cambios con `pnpm run typecheck`, `pnpm test` y `pnpm run sign-off`. Consulta la [guía de validación](docs/validacion-plus.md) para interpretar el informe y probar el archivo portátil. La referencia técnica heredada que sigue documenta etapas anteriores.
 
 ## Referencia técnica heredada
 
@@ -154,7 +183,7 @@ constants so they can be changed in one place.
 | `M` | next aircraft: the registry's other model, back on the strip at rest |
 | `C` | cycle the camera: chase, cockpit, side, free |
 | `P` | measure 8 s of frame time — the protocol is [below](#measure-the-frame-rate-s7) |
-| `I` | calibrate a radio or controller — [below](#calibrate-a-radio-or-controller-s4); session only |
+| `I` | calibrate a radio or controller for this session only, with [optional local copies](#calibrate-a-radio-or-controller-s4) |
 
 `M` picks which aircraft you fly. The list lives in `src/data/aircraft/registry.ts`, keyed by a stable
 id and loaded through the same validation the flight model uses, so adding a third model is a row
@@ -319,8 +348,14 @@ arbitration. A broken mapping is refused with that validator's own message — a
 missing channel or endpoints that are not strictly increasing — and **never replaces a working
 registration**. `Cancel` or `Esc` puts the previous device back; `Close` keeps what was applied.
 
-Three limits, stated rather than dressed up. **Nothing is saved:** no device profile is written to
-any storage, and closing the page forgets the calibration (S4 — saved profiles are out of scope).
+**Local profiles are optional.** After applying a calibration you can use *Guardar en este navegador*
+to store the device ID, class, axis count and mapping in your browser. On your next visit, connect
+the device, select its class, choose *Revisar copia*, check the live axes and press *Usar dispositivo*.
+Replacing or deleting a profile requires confirmation. Cancel restores the previous pilot while
+preserving changes to stored copies. Storage for local files depends on the browser and file path.
+Calibration still works when storage is blocked. Devices reporting the same ID share one profile
+per class. Check every channel before applying a copy, especially after changing a radio mix.
+
 **Re-entering starts from the device's last values**, not from a synthetic guess: the panel seeds
 itself from the registration the page is flying, and a *different* pad starts empty rather than
 inheriting one transmitter's endpoints. And **no real device has been calibrated in this

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { AIRCRAFT, AppFlight, stripState } from '../../src/app/flight';
 import { FlightHistory } from '../../src/app/history';
 import { createDamageState } from '../../src/core/damage';
@@ -17,6 +17,104 @@ const ranger = AIRCRAFT;
 const cub = aircraftById(PA18_ID).aircraft;
 
 describe('the flyable airframes', () => {
+  it('leaves real hinge bays behind the Cub wing and stabilizer', () => {
+    const m = buildFlightModel(cub);
+    for (const panel of [m.parts.wing, m.parts.tailplane]) {
+      const p = panel.geometry.getAttribute('cubRest');
+      for (let i=0;i<p.count;i++) {
+        const z = Math.abs(p.getZ(i));
+        if (panel === m.parts.wing && (z < .068 || z > .74)) continue;
+        const hinge = panel === m.parts.tailplane ? m.dimensions.elevator.hingeX
+          : z <= .511 ? m.dimensions.flaps!.hingeX : m.dimensions.aileron.hingeX;
+        if (panel === m.parts.wing && Math.abs(z-.51) < .001) continue;
+        expect(p.getX(i)).toBeGreaterThanOrEqual(hinge-.00002);
+      }
+    }
+    const flap = m.flaps!.left;
+    const local = new Box3().setFromObject(flap);
+    expect(local.max.z).toBeLessThan(-.065);
+    expect(local.min.z).toBeGreaterThan(-.51);
+    disposeAirframe(m);
+  });
+
+  it('translates all six Cub pushrods with constant length and disposes their GPU buffers', () => {
+    const model = buildFlightModel(cub);
+    const rods = model.group.getObjectByName('cub-control-linkages') as InstancedMesh;
+    expect(rods.count).toBe(6*9);
+    const initial = rods.instanceMatrix.array.slice();
+    const transform = (index: number) => {
+      const m = new Matrix4();
+      rods.getMatrixAt(index*9+4, m);
+      return m;
+    };
+    const neutralTransforms = Array.from({ length:6 }, (_,i)=>transform(i));
+    model.update(stripState(cub),0,{...neutral, aileron:.9, elevator:-1, rudder:.7, flap:1});
+    for (const [i,base] of neutralTransforms.entries()) {
+      const moved = transform(i);
+      expect(moved.elements.every(Number.isFinite)).toBe(true);
+      expect(new Vector3().setFromMatrixPosition(moved).distanceTo(new Vector3().setFromMatrixPosition(base)))
+        .toBeGreaterThan(.001);
+      expect(new Vector3().setFromMatrixScale(moved).y).toBeCloseTo(new Vector3().setFromMatrixScale(base).y,6);
+    }
+    model.setClassicPaint!(true);
+    model.update(stripState(cub),0,neutral);
+    expect(rods.instanceMatrix.array).toEqual(initial);
+    let released = 0;
+    rods.addEventListener('dispose', () => released++);
+    disposeAirframe(model);
+    expect(released).toBe(1);
+  });
+
+  it('assembles the Cub on its own stations and keeps the painted flap skins on their hinges', () => {
+    const m = buildFlightModel(cub);
+    m.group.updateMatrixWorld(true);
+    const extent = () => {
+      const bounds = new Box3();
+      m.group.traverseVisible(obj => {
+        if (!(obj instanceof Mesh)) return;
+        const points = obj.geometry.getAttribute('position');
+        const point = new Vector3();
+        for (let i = 0; i < points.count; i++) {
+          bounds.expandByPoint(point.fromBufferAttribute(points,i).applyMatrix4(obj.matrixWorld));
+        }
+      });
+      return bounds;
+    };
+    const size = extent().getSize(new Vector3());
+    expect(size.x).toBeCloseTo(1.136, 5);
+    expect(size.z).toBeCloseTo(1.7, 5);
+    expect(m.thirdWheelId).toBe('tail');
+    for (const nav of [m.parts.navLightLeft, m.parts.navLightRight]) {
+      expect(nav.position.x).toBeLessThan(-.029);
+      expect(nav.position.x).toBeGreaterThan(-.054);
+    }
+    const flap = m.flaps!.left;
+    const rest = flap.geometry.getAttribute('cubRest');
+    const point = new Vector3().fromBufferAttribute(flap.geometry.getAttribute('position'), 2);
+    expect(point.applyMatrix4(flap.matrixWorld).distanceTo(new Vector3().fromBufferAttribute(rest, 2)))
+      .toBeLessThan(1e-6);
+    m.update(stripState(cub), .1, { ...neutral, flap: 1, rudder: .4 });
+    expect(flap.rotation.z).toBeGreaterThan(0);
+    expect(m.flaps!.right.rotation.z).toBeCloseTo(flap.rotation.z, 8);
+    expect(m.steer.rotation.y).not.toBe(0);
+    expect(flap.geometry.getAttribute('cubRest')).toBe(rest);
+    m.group.updateMatrixWorld(true);
+    // The core places tyre contact in body axes. A round tyre at rest on
+    // the taildragger's pitched axle extends 1.3 mm below the datum.
+    expect(Math.abs(extent().min.y)).toBeLessThan(.002);
+    disposeAirframe(m);
+  });
+
+  it.each([ranger, cub])('uses procedural paint on the live model without hidden atlas downloads', aircraft => {
+    const m = buildFlightModel(aircraft);
+    m.group.traverse(obj => {
+      if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
+      expect(obj.material.map).toBeNull();
+      expect(obj.material.roughnessMap).toBeNull();
+    });
+    disposeAirframe(m);
+  });
+
   it('keeps the Ranger envelope, wheel contact and all visible vertices finite', () => {
     const model = buildFlightModel(ranger);
     model.update(stripState(ranger),0,neutral);
@@ -37,6 +135,18 @@ describe('the flyable airframes', () => {
     cameras.update(initialState(),0);
     expect(cameras.camera.position.y).toBeLessThan(model.dimensions.wing.midPlaneY - model.dimensions.wing.thickness/2);
     expect(cameras.camera.position.y).toBeGreaterThan(model.dimensions.cabin.deckY);
+    disposeAirframe(model);
+  });
+
+  it('exposes the taller legs and starts the windshield ahead of the nose axle', () => {
+    const model = buildFlightModel(ranger);
+    const body = model.parts.fuselage.geometry.getAttribute('position');
+    const points = Array.from({ length: body.count }, (_, i) => new Vector3().fromBufferAttribute(body, i));
+    const keel = Math.min(...points.map(p => p.y));
+    expect(keel - model.dimensions.gear.axleY).toBeCloseTo(.058, 5);
+    const foot = Math.max(...points.filter(p => p.y >= .039 - 1e-7).map(p => p.x));
+    expect(foot).toBeCloseTo(.124, 5);
+    expect(foot).toBeGreaterThan(model.dimensions.gear.thirdStationX);
     disposeAirframe(model);
   });
 

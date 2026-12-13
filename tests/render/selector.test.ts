@@ -48,7 +48,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function panel() {
+function panel(language: 'es' | 'en' = 'en') {
   vi.stubGlobal('document', { createElement: () => new FakeElement() });
   const root = new FakeElement();
   const changes: { aircraftId: string; power: string; aircraft: unknown }[] = [];
@@ -57,6 +57,7 @@ function panel() {
     DEFAULT_SELECTOR_STATE,
     (state, aircraft) =>
       changes.push({ aircraftId: state.aircraftId, power: state.selection.power, aircraft }),
+    language,
   );
   return { root, selector, changes };
 }
@@ -74,6 +75,31 @@ describe('the selector panel', () => {
     expect(changes).toHaveLength(1);
     expect(changes[0]?.power).toBe('nitro');
     expect(button(root, 'Nitro').attributes['aria-pressed']).toBe('true');
+  });
+
+  it('shows the flight data in Spanish and resets only on a deliberate change', () => {
+    const { root, selector, changes } = panel('es');
+    const pick = (name: string) => button(root, name).listeners.click!({ preventDefault() {} });
+    const content = () => all(root).map(n => n.textContent).join(' ');
+    expect(content()).toContain('1220 mm');
+    expect(content()).toContain('Pérdida');
+    pick('Espuma EPO');
+    expect(changes).toHaveLength(0);
+    pick('Nitro');
+    pick('Balsa');
+    expect(content()).toMatch(/rigidez.*centro de gravedad/);
+    selector.chooseAircraft(PA18_ID);
+    expect(content()).toContain('1700 mm');
+    expect(content()).not.toContain('Nitro');
+    const revert = button(root, 'Volver al Ranger de serie');
+    selector.setLocked(true);
+    revert.listeners.click!({ preventDefault() {} });
+    expect(selector.choice.aircraftId).toBe(PA18_ID);
+    selector.setLocked(false);
+    pick('Volver al Ranger de serie');
+    expect(selector.choice).toEqual(DEFAULT_SELECTOR_STATE);
+    expect(content()).not.toContain('Volver al Ranger');
+    expect(changes.at(-1)?.aircraft).toBe(aircraftFor(DEFAULT_SELECTOR_STATE));
   });
 
   it('shows no axes for the Cub, and `follow` redraws without reporting', () => {

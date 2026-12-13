@@ -362,6 +362,26 @@ export class OnboardingOverlay {
    * False once the screen is closed: nothing is swallowed after it.
    */
   handleKey(key: string, shift = false): boolean {
+    // The optional practice link is outside the three device choices. Keep
+    // the device model unchanged when tabbing to it and back.
+    if (this.screen.isOpen) {
+      const intro = this.root.querySelector<HTMLButtonElement>('#learn-controls');
+      if (intro && document.activeElement === intro) {
+        if (key === 'Enter' || key === ' ') {
+          intro.click();
+          return true;
+        }
+        if (key === 'Tab' || key.startsWith('Arrow')) {
+          const back = key === 'Tab' ? shift : key === 'ArrowLeft' || key === 'ArrowUp';
+          this.screen.focusOn(back ? 'radio' : 'keyboard');
+          this.focusCurrent();
+          return true;
+        }
+      } else if (intro && key === 'Tab' && this.screen.focusedChoice === (shift ? 'keyboard' : 'radio')) {
+        intro.focus();
+        return true;
+      }
+    }
     const action = this.screen.handleKey(key, shift);
     if (action === undefined) {
       return false;
