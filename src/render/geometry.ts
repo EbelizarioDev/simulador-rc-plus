@@ -1531,8 +1531,28 @@ export const CUB_SIDE_BELLY: readonly HullCurvePoint[] = [
  * one — the side view cannot show the deck, because the wing is drawn across it.
  */
 export const CUB_CABIN_TOP: readonly HullCurvePoint[] = [
-  [0.169548, 0.062639], [0.24, 0.05036], [0.28, 0.052969], [0.34, 0.056908],
-  [0.4, 0.060843], [0.47, 0.065437], [0.54, 0.070034], [0.625, 0.078909],
+  [0.152, 0.037], [0.2, 0.045], [0.24, 0.05036], [0.28, 0.052969], [0.34, 0.056908],
+  [0.4, 0.060843], [0.47, 0.065437], [0.53, 0.0784],
+];
+
+/**
+ * The hull's top line as the **FMS kit** draws it (`docs/supercub-referencias.md`): the side view of
+ * the two-piece fuselage on page 3 of the FMS 1700mm PA-18 V2 manual, traced column by column and
+ * carried onto this model's stations. The blueprint three-view above stays recorded, but the pilot
+ * will fly the FMS kit and found the blueprint's hull odd. Against the kit, the blueprint raised the
+ * hood 17–32 mm too early and kept the spine 10–20 mm too high aft of the wing.
+ *
+ * Wing, CG, gear and tail stations are unchanged, so nothing here touches the flight model. The kit's
+ * cabin sits about 60 mm further aft of its cowl than this model's; moving the wing was out of scope.
+ */
+export const CUB_KIT_NOSE_TOP: readonly HullCurvePoint[] = [
+  [0.04868, 0.024336], [0.066, 0.0299], [0.088, 0.0317], [0.132, 0.0335], [0.152, 0.037],
+];
+export const CUB_KIT_SPINE_TOP: readonly HullCurvePoint[] = [
+  // The kit's spine settles at 76–78 mm from 0.66 L. It is held just above the fin's base line
+  // (79 mm at the tailpost) so the top never rises toward the tail: 1–3 mm over the kit there.
+  [0.53, 0.0784], [0.572, 0.0739], [0.616, 0.0710], [0.66, 0.0700], [0.704, 0.0697],
+  [0.748, 0.0695], [0.788732, 0.0694],
 ];
 
 /** A traced curve's value at a fraction of the length: linear between its own stations, clamped. */
@@ -1556,10 +1576,10 @@ function hullCurveAt(curve: readonly HullCurvePoint[], t: number): number {
   return last[1];
 }
 
-/** The windshield's base: forward of it the traced top line is the hull's own. */
-const CUB_DECK_FRONT_T = 0.169542;
-/** The cabin's rear ramp, from which the traced top line is the hull's spine again. */
-const CUB_DECK_REAR_T = 0.625;
+/** The windshield's base: forward of it the kit's hood is the hull's top. */
+const CUB_DECK_FRONT_T = 0.152;
+/** The cabin's rear ramp, from which the kit's spine is the hull's top again. */
+const CUB_DECK_REAR_T = 0.53;
 /** Where the traced top line ends and the fin's own outline begins (0.896 m aft of the nose). */
 const CUB_SPINE_END_T = 0.788732;
 /** The fin outline's aft base, on the skin at the tailpost: 0.078749 m above the thrust line. */
@@ -1594,13 +1614,18 @@ function cubHullTopAt(t: number): number {
   if (t > CUB_DECK_FRONT_T && t < CUB_DECK_REAR_T) {
     return hullCurveAt(CUB_CABIN_TOP, t);
   }
+  if (t <= CUB_DECK_FRONT_T) {
+    return t < (CUB_KIT_NOSE_TOP[0] as HullCurvePoint)[0]
+      ? hullCurveAt(CUB_SIDE_TOP, t)
+      : hullCurveAt(CUB_KIT_NOSE_TOP, t);
+  }
   if (t <= CUB_SPINE_END_T) {
-    return hullCurveAt(CUB_SIDE_TOP, t);
+    return hullCurveAt(CUB_KIT_SPINE_TOP, t);
   }
   // Past the fin's leading edge the side view draws the fin, not the spine: the hull's top is the
   // line the traced fin outline's two base points give (0.0854 m where it springs from the spine,
   // 0.0787 m at the tailpost) — `L14`'s reading, and the same line to within 0.3 mm.
-  const end = hullCurveAt(CUB_SIDE_TOP, CUB_SPINE_END_T);
+  const end = hullCurveAt(CUB_KIT_SPINE_TOP, CUB_SPINE_END_T);
   return end + ((CUB_TAIL_TOP_T - end) * (t - CUB_SPINE_END_T)) / (1 - CUB_SPINE_END_T);
 }
 
@@ -1619,7 +1644,7 @@ function cubHullTopAt(t: number): number {
  * (`creaseNormals`), which moves no point.
  */
 function cubAftStations(): MeasuredFuselageStation[] {
-  const from = 0.625;
+  const from = CUB_DECK_REAR_T;
   const to = 1;
   const samples = 24;
   const stations: MeasuredFuselageStation[] = [];
@@ -1659,23 +1684,25 @@ const CUB_FUSELAGE_STATIONS: readonly FuselageStation[] = [
   // From the cowl's face aft, the drawing's box. The face is one step out of the spinner's ring and
   // asymmetric about the thrust line exactly as the side view draws it (0.0276 m over the axis,
   // 0.0762 m under it, 0.0660 m a side): a round cowl, so its radii are the whole half width.
-  { t: 0.04868, halfWidthToLength: 0.0581, topToLength: 0.024336, bottomToLength: -0.067109, shoulder: 0.98, corner: 0.98 },
-  { t: 0.088028, halfWidthToLength: 0.0581, topToLength: 0.030236, bottomToLength: -0.061545, shoulder: 1, corner: 1 },
-  { t: 0.132042, halfWidthToLength: 0.05548, topToLength: 0.036885, bottomToLength: -0.064417, shoulder: 1, corner: 1 },
-  { t: 0.143486, halfWidthToLength: 0.054175, topToLength: 0.042314, bottomToLength: -0.067109, shoulder: 1, corner: 1 },
-  { t: 0.15, halfWidthToLength: 0.05339, topToLength: 0.047493, bottomToLength: -0.068928, shoulder: 1, corner: 1 },
-  { t: 0.169542, halfWidthToLength: 0.053275, topToLength: 0.062639, bottomToLength: -0.073009, shoulder: 0.34, corner: 0.46 },
-  { t: 0.21294, halfWidthToLength: 0.052088, topToLength: 0.055076, bottomToLength: -0.080383, shoulder: 0.34, corner: 0.46 },
-  { t: 0.222007, halfWidthToLength: 0.060858, topToLength: 0.053496, bottomToLength: -0.084849, shoulder: 0.34, corner: 0.46 },
-  { t: 0.239965, halfWidthToLength: 0.061241, topToLength: 0.050366, bottomToLength: -0.083333, shoulder: 0.34, corner: 0.46 },
-  { t: 0.280018, halfWidthToLength: 0.061241, topToLength: 0.05297, bottomToLength: -0.082047, shoulder: 0.34, corner: 0.46 },
-  { t: 0.339965, halfWidthToLength: 0.061241, topToLength: 0.056905, bottomToLength: -0.073741, shoulder: 0.34, corner: 0.46 },
-  { t: 0.4, halfWidthToLength: 0.061241, topToLength: 0.060843, bottomToLength: -0.068977, shoulder: 0.34, corner: 0.46 },
-  { t: 0.446831, halfWidthToLength: 0.060657, topToLength: 0.063917, bottomToLength: -0.062684, shoulder: 0.34, corner: 0.46 },
-  { t: 0.455898, halfWidthToLength: 0.047502, topToLength: 0.064512, bottomToLength: -0.061209, shoulder: 0.34, corner: 0.48 },
-  { t: 0.469982, halfWidthToLength: 0.047108, topToLength: 0.065436, bottomToLength: -0.058924, shoulder: 0.34, corner: 0.48 },
-  { t: 0.539965, halfWidthToLength: 0.043968, topToLength: 0.070032, bottomToLength: -0.048871, shoulder: 0.34, corner: 0.48 },
-  { t: 0.625, halfWidthToLength: 0.036902, topToLength: 0.078909, bottomToLength: -0.036136, shoulder: 0.34, corner: 0.48 },
+  { t: 0.04868, halfWidthToLength: 0.0581, topToLength: cubHullTopAt(0.04868), bottomToLength: -0.067109, shoulder: 0.98, corner: 0.98 },
+  { t: 0.088028, halfWidthToLength: 0.0581, topToLength: cubHullTopAt(0.088028), bottomToLength: -0.061545, shoulder: 1, corner: 1 },
+  { t: 0.132042, halfWidthToLength: 0.05548, topToLength: cubHullTopAt(0.132042), bottomToLength: -0.064417, shoulder: 1, corner: 1 },
+  { t: 0.143486, halfWidthToLength: 0.054175, topToLength: cubHullTopAt(0.143486), bottomToLength: -0.067109, shoulder: 1, corner: 1 },
+  { t: 0.15, halfWidthToLength: 0.05339, topToLength: cubHullTopAt(0.15), bottomToLength: -0.068928, shoulder: 1, corner: 1 },
+  // The windshield's base is only 2 mm behind the round cowl's last row, so the section turns from
+  // round to the cabin's slab sides over this row and the next instead of in one step.
+  { t: CUB_DECK_FRONT_T, halfWidthToLength: cubHullHalfWidthAt(CUB_DECK_FRONT_T), topToLength: cubHullTopAt(CUB_DECK_FRONT_T), bottomToLength: cubHullBottomAt(CUB_DECK_FRONT_T), shoulder: 0.8, corner: 0.84 },
+  { t: 0.18, halfWidthToLength: cubHullHalfWidthAt(0.18), topToLength: cubHullTopAt(0.18), bottomToLength: cubHullBottomAt(0.18), shoulder: 0.5, corner: 0.6 },
+  { t: 0.21294, halfWidthToLength: 0.052088, topToLength: cubHullTopAt(0.21294), bottomToLength: -0.080383, shoulder: 0.34, corner: 0.46 },
+  { t: 0.222007, halfWidthToLength: 0.060858, topToLength: cubHullTopAt(0.222007), bottomToLength: -0.084849, shoulder: 0.34, corner: 0.46 },
+  { t: 0.239965, halfWidthToLength: 0.061241, topToLength: cubHullTopAt(0.239965), bottomToLength: -0.083333, shoulder: 0.34, corner: 0.46 },
+  { t: 0.280018, halfWidthToLength: 0.061241, topToLength: cubHullTopAt(0.280018), bottomToLength: -0.082047, shoulder: 0.34, corner: 0.46 },
+  { t: 0.339965, halfWidthToLength: 0.061241, topToLength: cubHullTopAt(0.339965), bottomToLength: -0.073741, shoulder: 0.34, corner: 0.46 },
+  { t: 0.4, halfWidthToLength: 0.061241, topToLength: cubHullTopAt(0.4), bottomToLength: -0.068977, shoulder: 0.34, corner: 0.46 },
+  { t: 0.446831, halfWidthToLength: 0.060657, topToLength: cubHullTopAt(0.446831), bottomToLength: -0.062684, shoulder: 0.34, corner: 0.46 },
+  { t: 0.455898, halfWidthToLength: 0.047502, topToLength: cubHullTopAt(0.455898), bottomToLength: -0.061209, shoulder: 0.34, corner: 0.48 },
+  { t: 0.469982, halfWidthToLength: 0.047108, topToLength: cubHullTopAt(0.469982), bottomToLength: -0.058924, shoulder: 0.34, corner: 0.48 },
+  { t: CUB_DECK_REAR_T, halfWidthToLength: cubHullHalfWidthAt(CUB_DECK_REAR_T), topToLength: cubHullTopAt(CUB_DECK_REAR_T), bottomToLength: cubHullBottomAt(CUB_DECK_REAR_T), shoulder: 0.34, corner: 0.48 },
   ...cubAftStations(),
 ];
 
@@ -1883,6 +1910,8 @@ export interface ShapeProfile {
    * neither lamp.
    */
   readonly navLightRadiusToWheelRadius: number;
+  /** The main tyres' width over their radius. Omitted: `WHEEL_WIDTH_TO_RADIUS`. */
+  readonly wheelWidthToRadius?: number;
   readonly markings: {
     /** Whether the wings carry the checker block. The Cub is single-colour: it does not. */
     readonly wingTipCheckers: boolean;
@@ -2143,14 +2172,18 @@ export const CUB_PROFILE: ShapeProfile = {
   },
   cabin: {
     layout: {
-      frontRamp: 0.169548,
+      // The windshield now starts on the kit's low hood, 42 mm above the thrust line, instead of
+      // at the top of the blueprint's hood ramp (71 mm). See `CUB_KIT_NOSE_TOP`.
+      frontRamp: 0.152,
       roofFront: 0.23755,
       // The flat crown is the wing's seat, so it ends with the wing it carries: 0.5114 m, the drawn
       // leading edge (0.232637 L) plus the visible chord (0.2471 m). `roofRear` is not declared —
       // a number no builder would read is not left in the file (`S7`).
       roofRearIsWingTrailingEdge: true,
       // The Ranger's rear-window run (0.09 L) below the roof's rear.
-      rearRamp: 0.624526,
+      // The kit's turtledeck leaves the wing's trailing edge at once, 89 mm above the thrust line
+      // 0.60 m aft of the nose, instead of running a long flat box to 0.71 m.
+      rearRamp: 0.53,
       wingLeadingEdge: 0.232637,
       roofIsChord: false,
     },
@@ -2164,7 +2197,9 @@ export const CUB_PROFILE: ShapeProfile = {
     deckFrom: 'skin',
     // 0.0589 m of greenhouse over the 0.1717 m hull: the roof's crown is 0.1278 m above the thrust
     // line, which with the 6 % section on it puts the wing's top at the drawing's own 0.1416 m.
-    riseToFuselageDepth: 0.343,
+    // The kit's crown under the wing is about 120 mm above the thrust line, 8 mm lower than the
+    // blueprint's 128 mm. The wing stands on it, so it comes down with the roof.
+    riseToFuselageDepth: 0.322,
     widthToFuselageWidth: 0.98,
     // The greenhouse follows the hull's own measured width, station by station: 0.117 m across where
     // the glazing begins, 0.136 m at the cabin's rear, so the windshield cannot overhang the hull.
@@ -2174,7 +2209,8 @@ export const CUB_PROFILE: ShapeProfile = {
     // Half the half width is a radius the roof flat still lives inside (a 33 mm flat roof on a
     // 131 mm cabin) and the belly turns on the same radius into the deck.
     cornerToHalfWidth: 0.5,
-    sillToHeight: 0.06,
+    // 0.07 of the lower greenhouse keeps the sill 2 mm clear of the crown where the deck bends.
+    sillToHeight: 0.07,
     // The greenhouse's front edge sits on the hood (a fiftieth of the rise, so the ring is not
     // degenerate): the hierarchy the drawing draws, and no step between the cowl and the glazing.
     frontEdgeShare: 0.02,
@@ -2187,6 +2223,10 @@ export const CUB_PROFILE: ShapeProfile = {
   // A 4 mm lens on the 0.0794 m balloon tyre: the Ranger's 0.12 would give 9.5 mm and a
   // fairing 4 mm wider than the published span.
   navLightRadiusToWheelRadius: 0.0504,
+  // FMS publishes the 159 mm diameter (6.25 in on the sidewall, «159 mm» in the French manual) but
+  // not the width. The pilot found the 71 mm tyre too fat: 0.64 of the radius is 51 mm, a third of
+  // the diameter. A visual choice, labelled as one; the contact radius is unchanged.
+  wheelWidthToRadius: 0.64,
   textureStem: 'cub',
   markings: { wingTipCheckers: false },
 };
@@ -2675,6 +2715,7 @@ function requireFiniteGearDimension(
  */
 function gearDimensions(aircraft: Aircraft): GearDimensions {
   const [main, , third] = gearStations(aircraft);
+  const widthToRadius = shapeProfileFor(aircraft).wheelWidthToRadius ?? WHEEL_WIDTH_TO_RADIUS;
   const wheelRadius = main.tyreRadius;
   const thirdWheelRadius = third.tyreRadius;
   const halfTrack = Math.abs(main.armY);
@@ -2685,7 +2726,7 @@ function gearDimensions(aircraft: Aircraft): GearDimensions {
     halfTrack,
     track: 2 * halfTrack,
     wheelRadius,
-    wheelWidth: wheelRadius * WHEEL_WIDTH_TO_RADIUS,
+    wheelWidth: wheelRadius * widthToRadius,
     thirdWheelRadius,
     thirdWheelWidth: thirdWheelRadius * WHEEL_WIDTH_TO_RADIUS,
     axleY: -main.axleDrop,

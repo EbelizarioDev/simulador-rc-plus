@@ -39,7 +39,7 @@ export class ObserverScope {
     inset.updateProjectionMatrix();
     inset.position.subVectors(camera.position, group.position).setLength(dimensions.wing.span * 3.87);
     inset.position.add(group.position);
-    inset.quaternion.copy(camera.quaternion);
+    inset.lookAt(group.position);
     const background = this.scene.background;
     const shadows = renderer.shadowMap.autoUpdate;
     const clipped = renderer.getScissorTest();

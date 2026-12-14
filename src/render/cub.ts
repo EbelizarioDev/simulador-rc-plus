@@ -14,18 +14,28 @@ function fuselage(d: AirframeDimensions): BufferGeometry {
   const c = d.cabin, front = d.propeller.stationX;
   const sections: [number, number, number, number, number, number][] = [
     [front - .011, .001, .001, -.001, 1, 0],
-    [front - .0115, .046, .022, -.059, .8, 0],
+    [front - .0115, .046, .028, -.052, .84, 0],
   ];
   for (const s of d.stations) {
     if (!('topToLength' in s)) continue;
     const x = d.noseX - s.t * d.length;
     let top = s.topToLength * d.length;
-    const low = s.bottomToLength * d.length;
+    let low = s.bottomToLength * d.length;
     let wide = s.halfWidthToLength * d.length;
     // The three-view includes the small external fitting on the left longeron.
     // Interpolate the skin past it so it doesn't become a bulge on both sides.
     if (x < -.512 && x > -.534) wide = .02835;
-    if (x > .095 && x < .177) wide = .061 + .008 * (.177-x)/.082;
+    // Round the cowling into the windscreen and ease the belly into the gear
+    // mount. The stations originally included the depth of the external struts.
+    if (x >= c.frontX) {
+      const t = Math.min(1,(x-c.frontX)/.127);
+      top = .0712 - .041 * Math.sqrt(t);
+      low = -.073 + .017*t;
+      wide = .062 - .007*t;
+    } else if (x > -.072) {
+      wide = .062 + .007 * Math.min(1,(c.frontX-x)/.071);
+      low = -.074 - .003*Math.sin((c.frontX-x)*13);
+    }
     if (x < -.161 && x > -.19) wide = .054 + .014 * (x+.19)/.029;
     let slope = 0;
     if (x <= c.frontX && x >= c.rearX) {
@@ -33,8 +43,8 @@ function fuselage(d: AirframeDimensions): BufferGeometry {
       const foot = x > c.roofFrontX ? c.deckFrontY : c.deckRearY;
       top = foot + slope * (c.roofY - foot);
     }
-    const round = x > c.frontX ? .78 : x < c.rearX ? .64 : .41;
-    sections.push([Math.min(x, front - .015), wide, top, low, round, .18 * slope]);
+    const round = x > c.frontX ? .88 : x < c.rearX ? .64 : .38;
+    sections.push([Math.min(x, front - .015), wide, top, low, round, .12 * slope]);
   }
   // Close the thin back face under the fin instead of leaving a hole at the tailpost.
   sections.push([d.tailX, .0001, .041, .040, 1, 0]);
@@ -46,11 +56,11 @@ function fuselage(d: AirframeDimensions): BufferGeometry {
   });
 }
 
-/** Balloon tyres and recessed pressed-metal hubs turn on the existing wheel pivots. */
+/** Tundra tyres with dished sides, a white outer cap and a bare inboard axle. */
 function wheels(model: AirframeModel): void {
   const g = model.dimensions.gear;
   const r = g.wheelRadius, w = g.wheelWidth / 2;
-  const rubber = standard(0x25262a, .93);
+  const rubber = standard(0x202026, .63);
   rubber.customProgramCacheKey = () => 'cub-balloon';
   rubber.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec3 tyre;\n' + shader.vertexShader.replace(
@@ -59,45 +69,32 @@ function wheels(model: AirframeModel): void {
       '#include <color_fragment>', `
         float r = length(tyre.xy);
         float w = max(.00011,fwidth(r));
-        float ring = min(abs(r-.040),abs(r-.0505));
-        float seam = 1.-smoothstep(.00025,.00035+w,ring);
-        float tread = sin(64.*atan(tyre.x,tyre.y)+190.*abs(tyre.z));
-        diffuseColor.rgb *= 1.+.5*seam+.094*tread*smoothstep(.07,.078,r)*(1.-smoothstep(.001,.005,w));
+        float seam = 1.-smoothstep(.00015,.00035+w,abs(r-.067));
+        float parting = 1.-smoothstep(.00028,.0006+fwidth(tyre.z),abs(tyre.z));
+        float grain = sin(1600.*tyre.x)*sin(1190.*tyre.y);
+        diffuseColor.rgb *= 1.+.34*seam+.19*parting+.08*grain*(1.-smoothstep(.001,.003,w));
       `);
   };
   const steel = standard(0xacb1b3, .35, .65);
-  const graphite = standard(0x32373d, .45, .44);
+  const white = standard(0xf5f5f1,.4,.05);
   const tyre = turn([
-    [.35,-.87],[.413,-.926],[.439,-.927],[.447,-.943],[.47,-.948],[.51,-.935],
-    [.60,-.98],[.74,-1],[.85,-.926],[.924,-.77],[.977,-.53],[.99,-.35],
-    [.982,-.32],[.993,-.29],[1,0],[.993,.29],[.982,.32],[.99,.35],
-    [.977,.53],[.924,.77],[.85,.926],[.74,1],[.60,.98],[.51,.935],[.47,.948],
-    [.447,.943],[.439,.927],[.413,.926],[.35,.87],[.35,-.87],
+    [.196,-.748],[.216,-.76],[.222,-.79],[.31,-.847],[.51,-.956],[.65,-.998],
+    [.76,-.989],[.838,-.94],[.86,-.90],[.93,-.757],[.977,-.53],[.993,-.29],
+    [1,-.03],[.994,0],[1,.03],[.993,.29],[.977,.53],[.93,.757],[.86,.90],
+    [.838,.94],[.76,.989],[.65,.998],[.51,.956],[.31,.847],[.222,.79],
+    [.216,.76],[.196,.748],[.196,-.748],
   ], r, w);
-  const hub = turn([
-    [0,-1],[.077,-.998],[.1,-.93],[.13,-.87],[.29,-.75],[.34,-.91],[.366,-.96],
-    [.391,-.95],[.39,.95],[.366,.96],[.34,.91],[.29,.75],[.13,.87],[.1,.93],
-    [.077,.998],[0,1],
-  ], r, w);
-  const bolts: BufferGeometry[] = [], recesses: BufferGeometry[] = [];
-  for (const side of [-1, 1]) {
-    bolts.push(rod([0,0,side*w],[0,0,side*(w+.004)],.0048,.0046,6));
-    recesses.push(rod([0,0,side*(w+.004)],[0,0,side*(w+.005)],.0027,.0027,8));
-    for (let j = 0; j < 6; j++) {
-      const x = .016 * Math.cos(TAU * j / 6), y = .016 * Math.sin(TAU * j / 6);
-      recesses.push(rod([x,y,side*.028],[x,y,side*.0306],.0039,.0038,12));
-      bolts.push(rod([x,y,side*.0306],[x,y,side*.0319],.0024,.0024,6));
-    }
-  }
-  const boltsGeometry = mergeGeometries(bolts), holes = mergeGeometries(recesses);
+  const hub = turn([[0,-.75],[.101,-.75],[.169,-.73],[.207,-.77],[.207,.77],
+    [.169,.73],[.101,.75],[0,.75]],r,w);
   for (const id of ['mainLeft', 'mainRight'] as const) {
     const wheel = model.wheels[id], rim = model.wheelHubs[id];
+    const s = id === 'mainLeft' ? -1 : 1;
     wheel.geometry = tyre;
     wheel.material = rubber;
     rim.geometry = hub;
     rim.material = steel;
-    mount(rim, 'axle-inserts', holes, graphite);
-    mount(rim, 'wheel-nuts', boltsGeometry, steel);
+    mount(rim,'outer-cap',rod([0,0,s*w*.74],[0,0,s*w*.82],.0161,.0151,36),white);
+    mount(rim,'axle-nut',rod([0,0,-s*w*.74],[0,0,-s*w],.006,.0057,6),steel);
   }
   // The tail fork belongs to the steering pivot. Its axle doesn't move with the springs.
   const leg = model.steer.getObjectByName('tailLeg') as Mesh;
@@ -108,7 +105,7 @@ function wheels(model: AirframeModel): void {
       rod([0,g.thirdAxleY,s*.009],[0,g.thirdAxleY,s*.015],.0027,.0027,6));
   }
   leg.geometry = mergeGeometries(fork);
-  leg.material = graphite;
+  leg.material = steel;
   model.thirdWheel.material = rubber;
   model.thirdWheelHub.material = steel;
 }
@@ -141,30 +138,24 @@ function structure(model: AirframeModel): void {
   const bars: BufferGeometry[] = [], hardware: BufferGeometry[] = [], struts: BufferGeometry[] = [];
   for (const s of [-1,1]) {
     const axle: Point = [g.mainStationX, g.axleY, s*(g.halfTrack - g.wheelWidth * .55)];
-    bars.push(rod([.115,-.068,s*.049], axle,.006,.0044), rod([-.045,-.069,s*.054],axle,.0055,.004));
+    struts.push(rod([.115,-.068,s*.049], axle,.005,.0044), rod([-.045,-.069,s*.054],axle,.0045,.004));
     hardware.push(rod(axle,[g.mainStationX,g.axleY,s*g.halfTrack],.006),
       rod([.092,-.069,s*.055],[.13,-.068,s*.055],.006,.006,8));
     const springA = new Vector3(.082,-.098,s*.016), springB = new Vector3(...axle);
     shock(springA,springB,bars,hardware);
     bars.push(rod([.106,-.071,s*.046],[.082,-.098,s*.016],.0035));
     const tipY = d.wing.midPlaneY - .001;
-    for (const [foot, tip] of [[.021,.041],[-.026,-.061]] as const) {
+    for (const [foot, tip] of [[.018,.041],[-.015,-.067]] as const) {
       const end: Point = [tip,tipY,s*.517];
       const lower: Point = [foot,-.054,s*.063];
       const mid = new Vector3(...lower).lerp(new Vector3(...end),.5);
-      struts.push(rod(lower,end,.0047,.0039),rod(mid.toArray(),[tip,tipY,mid.z],.0021));
+      struts.push(rod(lower,end,.0044,.0038),rod(mid.toArray(),[tip,tipY,mid.z],.0021));
       hardware.push(rod([tip-.012,tipY-.006,s*.517],[tip+.012,tipY-.006,s*.517],.005),
         rod([foot,-.054,s*.054],[foot,-.054,s*.073],.006),
         rod([mid.x,mid.y,mid.z-.006],[mid.x,mid.y,mid.z+.006],.0052));
     }
-    struts.push(rod([-.0435,.040,s*.29],[.031,.040,s*.29],.002));
-    // Cabin step, flush latch and hinged door hardware.
-    bars.push(rod([-.074,-.062,s*.052],[-.073,-.083,s*.090],.002),
-      rod([-.128,-.057,s*.052],[-.13,-.083,s*.090],.002),
-      new BoxGeometry(.068,.004,.013).translate(-.101,-.083,s*.089));
-    hardware.push(rod([-.031,.026,s*.067],[-.031,.026,s*.074],.0028),
-      rod([-.031,.026,s*.073],[-.012,.026,s*.073],.002),
-      new BoxGeometry(.017,.009,.013).translate(-.682,.127,s*.003));
+    struts.push(rod([-.041,.040,s*.29],[.0295,.040,s*.29],.002));
+    hardware.push(new BoxGeometry(.012,.006,.009).translate(-.669,.093,s*.003));
     // Two short horizontal baffles behind the spinner on each intake.
     for (const y of [-.013,-.005]) {
       hardware.push(rod([.2857,y,s*.027],[.2851,y,s*.049],.0008,.0008,6));
@@ -174,13 +165,10 @@ function structure(model: AirframeModel): void {
       hardware.push(rod([x,top-.004,s*.063],[x,top+.001,s*.063],.0029,.0029,8));
     }
     // Tension wires meet the fixed part of the horizontal stabilizer, ahead of the hinge.
-    for (const x of [-.621,-.673]) {
-      hardware.push(rod([-.682,.127,0],[x,.005,s*.163],.0008,.0008,6),
-        rod([-.666,-.012,0],[x,-.005,s*.163],.00066,.00066,6));
-    }
-    // Exhaust pipes and wing landing light surrounds.
-    bars.push(rod([.195,-.055,s*.032],[.174,-.091,s*.043],.0068,.0061),
-      rod([.073,d.wing.midPlaneY,s*.59],[.083,d.wing.midPlaneY,s*.59],.0066));
+    hardware.push(rod([-.668,.093,0],[-.649,.005,s*.163],.0007,.0007,6),
+      rod([-.658,-.006,0],[-.649,-.005,s*.163],.00065,.00065,6));
+    // Recessed lamps in the black leading edge.
+    bars.push(rod([.073,d.wing.midPlaneY,s*.59],[.083,d.wing.midPlaneY,s*.59],.0066));
     const lens = standard(0xfff9dd,.24,.12);
     lens.emissive.setHex(0xfff5c5);
     lens.emissiveIntensity = 1.8;
@@ -190,7 +178,7 @@ function structure(model: AirframeModel): void {
   parts.mainGear.geometry = mergeGeometries(bars);
   parts.mainGear.material = black;
   parts.wingStruts.geometry = mergeGeometries(struts);
-  parts.wingStruts.material = black;
+  parts.wingStruts.material = standard(0xf4f3f1, .49, .13);
   parts.externalHardware.geometry = mergeGeometries(hardware);
   parts.externalHardware.material = mill;
 }

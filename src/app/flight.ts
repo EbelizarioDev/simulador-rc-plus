@@ -28,6 +28,7 @@
  * 360/000, the same strip the terminal demo uses.
  */
 
+import { applyFault, cutAt, type Fault } from './emergencies';
 import type { Checkpoint } from './history';
 import { originalWeather, weatherAir, type Weather } from './weather';
 import { STILL_AIR, type Atmosphere } from '../core/atmosphere';
@@ -102,7 +103,30 @@ export class AppFlight {
   private recorder: TelemetryRecorder;
   private thresholdScale: number;
 
-  controls: ControlInputs = NEUTRAL_CONTROLS;
+  private fault: Fault = 'normal';
+  private lever: ControlInputs = NEUTRAL_CONTROLS;
+  private effective: ControlInputs = NEUTRAL_CONTROLS;
+
+  get emergency(): Fault { return this.fault; }
+  get commanded(): ControlInputs { return this.lever; }
+  get controls(): ControlInputs { return this.effective; }
+  set controls(lever: ControlInputs) {
+    this.lever = lever;
+    this.effective = applyFault(this.fault,lever);
+  }
+
+  setEmergency(fault: Exclude<Fault,'armed'>): void {
+    this.fault = fault;
+    this.effective = applyFault(fault,this.lever);
+  }
+
+  /** A repeatable, ungraded approach. In still air both stock models can
+   * reach the near end of the field from the same gate with a neutral stick. */
+  startGlide(): void {
+    const { speedMs, throttle, alphaRad } = trimPoint(this.aircraft);
+    this.place({ northM:-205, eastM:0, heightM:21, headingDeg:0, airspeedMs:speedMs, throttle },
+      alphaRad,'armed');
+  }
 
   brakes = 0;
 
@@ -174,7 +198,7 @@ export class AppFlight {
     this.profile = sample.weather;
     this.setWind(sample.windOn);
     this.wingAboveCg = sample.wingAboveCg;
-    this.begin(sample.state, sample.controls, sample.damage, sample.brakes);
+    this.begin(sample.state, sample.commanded, sample.damage, sample.brakes, sample.emergency);
   }
 
   /** Back to the strip, at rest, sticks centred: what `R` does. */
@@ -212,7 +236,7 @@ export class AppFlight {
     this.place(start, 0);
   }
 
-  private place(start: LessonStartPlacement, pitch: number): void {
+  private place(start: Omit<LessonStartPlacement,'tolerance'>, pitch: number, fault: Fault = 'normal'): void {
     const heading = start.headingDeg * Math.PI / 180;
     const yaw = quatFromAxisAngle(DOWN, heading);
     const throttle = start.throttle ?? 0;
@@ -224,7 +248,7 @@ export class AppFlight {
         attitude: pitch ? quatMultiply(yaw, quatFromAxisAngle(RIGHT, pitch)) : yaw,
         thrust: thrustAvailableNewtons(this.aircraft, throttle, start.airspeedMs),
       }),
-      controls,
+      controls, createDamageState(), 0, fault,
     );
   }
 
@@ -235,9 +259,10 @@ export class AppFlight {
    */
   private begin(
     state: FlightState, controls: ControlInputs = NEUTRAL_CONTROLS,
-    damage = createDamageState(), brakes = 0,
+    damage = createDamageState(), brakes = 0, fault: Fault = 'normal',
   ): void {
     this.state = state;
+    this.fault = fault;
     this.controls = controls;
     this.brakes = brakes;
     this.zoneDamage = damage;
@@ -271,6 +296,9 @@ export class AppFlight {
     this.state = state;
     this.zoneDamage = damage;
     this.stepImpacts = impacts;
+    // Change the command at the exact boundary. Thrust decays through the
+    // motor model on the subsequent steps, including after a rewind.
+    if (this.fault === 'armed' && state.time >= cutAt - 1e-8) this.setEmergency('cut');
     this.recorder.observe(state, this.controls, { damage, impacts, terminal: this.crashed, wingAboveCg: this.wingAboveCg });
   }
 

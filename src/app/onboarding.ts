@@ -362,23 +362,30 @@ export class OnboardingOverlay {
    * False once the screen is closed: nothing is swallowed after it.
    */
   handleKey(key: string, shift = false): boolean {
-    // The optional practice link is outside the three device choices. Keep
-    // the device model unchanged when tabbing to it and back.
+    // The tutorial and the scene selectors can be tabbed through without
+    // answering the device question. The arrows still cycle the three devices.
     if (this.screen.isOpen) {
-      const intro = this.root.querySelector<HTMLButtonElement>('#learn-controls');
-      if (intro && document.activeElement === intro) {
+      const extra = Array.from(this.root.querySelectorAll<HTMLButtonElement>(
+        '#learn-controls, #preview-aircraft, #preview-field',
+      ));
+      const active = extra.findIndex(button => button === document.activeElement);
+      if (active >= 0) {
         if (key === 'Enter' || key === ' ') {
-          intro.click();
+          extra[active]!.click();
           return true;
         }
         if (key === 'Tab' || key.startsWith('Arrow')) {
           const back = key === 'Tab' ? shift : key === 'ArrowLeft' || key === 'ArrowUp';
-          this.screen.focusOn(back ? 'radio' : 'keyboard');
-          this.focusCurrent();
+          const next = extra[active + (back ? -1 : 1)];
+          if (next) next.focus();
+          else {
+            this.screen.focusOn(back ? 'radio' : 'keyboard');
+            this.focusCurrent();
+          }
           return true;
         }
-      } else if (intro && key === 'Tab' && this.screen.focusedChoice === (shift ? 'keyboard' : 'radio')) {
-        intro.focus();
+      } else if (extra.length && key === 'Tab' && this.screen.focusedChoice === (shift ? 'keyboard' : 'radio')) {
+        extra.at(shift ? -1 : 0)!.focus();
         return true;
       }
     }

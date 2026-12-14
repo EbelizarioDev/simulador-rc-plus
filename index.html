@@ -754,6 +754,8 @@
           <b>B / F</b> Frenos / flaps si hay
           <b>G / M</b> Viento / cambiar avión
           <b>C / J</b> Cámara / puesto de piloto
+          <b>K</b> Mover al piloto
+          <b>Y</b> Cortar motor / quitar fallo
           <b>O</b> Visor ampliado desde tierra
           <b>V / U</b> Teclado suave / silencio
           <b>R</b> Volver a la pista
@@ -800,10 +802,18 @@
       <span id="observer-label"></span>
     </aside>
     <div id="radar">
-      <svg viewBox="-100 -100 200 200" role="img" aria-label="Trayectoria reciente y pista con el norte arriba">
+      <svg viewBox="-100 -100 200 200" role="img" aria-label="Campo, piloto y trayectoria reciente con el norte arriba">
         <circle r="72"/><circle r="36"/><path d="M0 -76V80M-88 0H88"/>
         <text x="0" y="-83">N</text>
-        <g id="map-world"><rect id="strip"/><polyline id="trail"/></g>
+        <g id="map-world">
+          <rect id="strip"/>
+          <g id="map-school" display="none">
+            <rect id="map-oval"/><rect id="map-pitch"/>
+            <line id="map-half"/><circle id="map-centre"/>
+          </g>
+          <polyline id="trail"/>
+        </g>
+        <circle id="map-pilot" r="5"/>
         <path id="plane" d="M0 -10L7 8L0 5L-7 8Z"/>
       </svg>
       <div id="range"></div>
@@ -816,6 +826,10 @@
       <div>Ascenso <strong id="climb"></strong>m/s</div>
       <div>Rumbo <strong id="heading"></strong></div>
       <div>Motor <strong id="power"></strong>%<i id="power-bar"></i></div>
+      <aside id="emergency-alert" hidden>
+        <div><b id="fault-label" role="status"></b><span id="fault-detail"></span></div>
+        <button id="fault-clear" title="Desactivar el fallo simulado (Y)">Quitar fallo</button>
+      </aside>
       <span id="key-status" hidden></span>
     </div>
     <div id="practice">
@@ -829,6 +843,7 @@
           <button data-practice="fly" aria-pressed="true">Volar</button>
           <button data-practice="school" aria-pressed="false">Escuela</button>
           <button data-practice="field" aria-pressed="false">Campo</button>
+          <button data-practice="failures" aria-pressed="false">Fallos</button>
           <button data-practice="setup" aria-pressed="false">Ajustes</button>
         </div>
         <p id="practice-locked" hidden>En una lección se bloquean las ayudas y los cambios de escenario.</p>
@@ -858,6 +873,7 @@
           <label>Campo de vuelo
             <select id="field-site" data-free>
               <option value="club">Club del Valle · Bosque</option>
+              <option value="guamuchil">Guamúchil · COBAES 21</option>
               <option value="mesa">Mesa Colorada · Semidesierto</option>
             </select>
           </label>
@@ -869,7 +885,7 @@
                 <option value="cloudy">Nublado</option>
               </select>
             </label>
-            <label>Aspecto de pista
+            <label id="surface-picker">Aspecto de pista
               <select id="surface" data-free aria-describedby="surface-note">
                 <option value="mownGrass">Pasto corto</option>
                 <option value="asphalt">Asfalto</option>
@@ -877,6 +893,8 @@
             </label>
           </div>
           <p id="surface-note">Ambas pistas miden 180 × 12 m y tienen la misma fricción. El relieve, los edificios y la vegetación son referencias visuales.</p>
+          <p id="school-note" hidden>Cancha de 96 × 58 m en Guamúchil, Sinaloa. Recreación aproximada con suelo plano. Las porterías y los demás objetos son referencias visuales.</p>
+          <button id="pilot-open" class="mission" data-free><strong>Mover al piloto · K</strong><span>Elige desde dónde volar y prueba la vista</span></button>
           <button id="parking-open" class="mission" data-free><strong>Ver estacionamiento</strong><span>Accord Coupé 1999 · Vento 2016</span></button>
           <button id="wind" aria-pressed="false">Viento</button>
           <div id="weather-controls">
@@ -893,6 +911,19 @@
             <p>Ajustar un valor activa el viento. La flecha marca hacia dónde sopla. G alterna entre el perfil y la calma.</p>
           </div>
         </section>
+        <section data-practice-pane="failures" hidden>
+          <small>Emergencias simuladas</small>
+          <button class="mission" id="glide" data-free><strong>Planeo de emergencia</strong>
+            <span>Nuevo vuelo a 21 m de altura. El motor se corta a los 3 s de reanudar.</span></button>
+          <small>Aplicar al vuelo actual</small>
+          <button class="mission" data-free id="fault-cut" aria-pressed="false"><strong>Corte de motor · Y</strong>
+            <span>El motor deja de responder al acelerador.</span></button>
+          <button class="mission" data-free id="fault-limited" aria-pressed="false"><strong>Motor al 35 % como máximo</strong>
+            <span>Puedes reducir el gas por debajo de ese límite.</span></button>
+          <button class="mission" data-free id="fault-ailerons" aria-pressed="false"><strong>Alerones bloqueados</strong>
+            <span>Quedan en neutro. El timón y el elevador siguen respondiendo.</span></button>
+          <p>Y quita el fallo y devuelve el control a las palancas en su posición actual. R reinicia el vuelo. La repetición marca el momento de cada cambio.</p>
+        </section>
         <section data-practice-pane="setup" hidden>
           <small>Cámara de vuelo</small>
           <select id="view-mode" data-free aria-label="Cámara de vuelo">
@@ -903,6 +934,7 @@
             <option value="free">Libre</option>
           </select>
           <button id="auto-frame" data-free aria-pressed="true">Zoom en vistas de tierra</button>
+          <button id="ground-frame" data-free aria-pressed="false">Conservar suelo en vista J</button>
           <button id="scope-toggle" data-free aria-pressed="true">Visor ampliado · O</button>
           <p>Desde tierra, el visor aparece al superar 26 m. Requiere al menos 700 × 420, gráficos normales y palancas táctiles ocultas.</p>
           <small>Ayudas y controles</small>
@@ -1055,6 +1087,41 @@
         <div class="intro-hand"><div id="intro-right"><i></i></div><strong>Derecha</strong></div>
       </div>
     </section>
+    <section id="pilot-view" hidden role="dialog" aria-modal="true" aria-labelledby="pilot-title" aria-describedby="pilot-hint">
+      <header>
+        <div id="pilot-location">
+          <strong id="pilot-title">Puesto del piloto</strong>
+          <span id="pilot-field"></span>
+        </div>
+        <div class="pilot-tabs" role="group" aria-label="Vista de posición">
+          <button data-pilot-view="map" aria-pressed="true">Mapa</button>
+          <button data-pilot-view="walk" aria-pressed="false">A pie</button>
+          <button data-pilot-view="eye" aria-pressed="false">Vista RC</button>
+        </div>
+        <button id="pilot-cancel" title="Cancelar y regresar (Esc)">Cancelar</button>
+      </header>
+      <div id="pilot-marks" aria-hidden="true">
+        <span id="pilot-north">N ↑</span>
+        <span id="pilot-pin">Piloto</span>
+        <span id="aircraft-pin">Avión</span>
+      </div>
+      <div id="pilot-walk" hidden>
+        <div id="walk-stick" aria-label="Arrastra para caminar"><i></i></div>
+        <button id="walk-face">Mirar al avión</button>
+      </div>
+      <footer>
+        <div id="pilot-readout">
+          <span id="pilot-hint"></span>
+          <output id="pilot-distance" aria-live="off"></output>
+        </div>
+        <div class="pilot-choices">
+          <div id="pilot-landmarks" role="group" aria-label="Posiciones de partida">
+            <button></button><button></button><button></button><button></button>
+          </div>
+          <button id="pilot-fly">Volar desde aquí</button>
+        </div>
+      </footer>
+    </section>
     <section id="parking-view" hidden role="dialog" aria-modal="true" aria-label="Estacionamiento">
       <header>
         <div><small>ESTACIONAMIENTO</small><p>Arrastra para girar la cámara</p></div>
@@ -1075,7 +1142,7 @@
       <div id="measurements" aria-label="Cotas del modelo" hidden></div>
       <section id="servos" hidden aria-label="Prueba de controles en el hangar">
         <strong>Prueba de mandos</strong>
-        <p>Motor apagado · Ángulos del modelo</p>
+        <p>Motor apagado · Recorrido en el borde de salida y ángulo estimado.</p>
         <label>Alerones <output id="out-aileron" for="test-aileron"></output>
           <input id="test-aileron" type="range" min="-100" max="100" value="0"></label>
         <label>Elevador <output id="out-elevator" for="test-elevator"></output>
@@ -1092,7 +1159,7 @@
           <button data-view="three">3D</button><button data-view="side">Perfil</button>
           <button data-view="front">Frente</button><button data-view="top">Planta</button>
           <button data-view="nose">Morro</button><button data-view="gear">Tren</button>
-          <button data-view="rear">Cola</button>
+          <button data-view="rear">Cola</button><button data-view="below">Vientre</button>
           <button id="projection" aria-pressed="false" title="Medidas en perfil, frente y planta">Cotas</button>
           <button id="test-controls" aria-pressed="false" aria-controls="servos">Mandos</button>
           <button id="closer" aria-label="Acercar">+</button><button id="further" aria-label="Alejar">−</button>
@@ -1262,7 +1329,10 @@
         <small>4 ejercicios sin despegar</small><kbd>E</kbd>
       </button>
       <p class="onboarding__escape">Esc · Volar con el teclado</p>
-      <div class="aircraft-tag">01 &nbsp; / &nbsp; RANGER V2 &nbsp; · &nbsp; 1220 mm</div>
+      <div class="preview-choices" role="group" aria-label="Elige tu avión y campo antes de volar">
+        <button id="preview-aircraft" type="button" title="Cambiar avión"><small>Avión</small><strong id="preview-name">Ranger V2 · 1220 mm</strong></button>
+        <button id="preview-field" type="button" title="Cambiar campo"><small>Campo</small><strong id="preview-site">Club del Valle</strong></button>
+      </div>
     </section>
     <!--
       The host page owns the three things src/ is forbidden to own: the clock, the

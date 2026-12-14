@@ -88,31 +88,22 @@ export function rotor(model: AirframeModel): void {
   const { propeller, parts, dimensions: { propeller: p } } = model;
   const cub = model.dimensions.profile.textureStem === 'cub';
   const length = cub ? model.dimensions.noseX - p.stationX : p.hubLength * 2;
-  const radius = cub ? .027 : p.hubRadius * 1.53;
+  const radius = cub ? .023 : p.hubRadius * 1.53;
   const rotor = propeller.getObjectByName('propellerBlades') as Mesh;
   rotor.geometry = blades(p);
-  // Both use black blades. The Cub tips are painted on the blades themselves.
+  // Both references have solid black blades all the way out to the tips.
   parts.propellerTips.visible = false;
   const black = rotor.material as MeshStandardMaterial;
   black.color.setHex(0x24252a);
-  if (cub) {
-    black.customProgramCacheKey = () => 'cub-prop-tips';
-    black.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying float bladeRadius;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\n bladeRadius = length(position.yz);');
-      shader.fragmentShader = 'varying float bladeRadius;\n' + shader.fragmentShader.replace(
-        '#include <color_fragment>', 'if(bladeRadius>.143) diffuseColor.rgb=vec3(.92);');
-    };
-  }
   black.roughness = .44;
   black.side = DoubleSide;
   black.forceSinglePass = true;
-  mount(propeller,'spinner',spinner(length,radius),standard(cub ? 0xadb5c1 : 0xf4f5f7,.32,cub ? .58 : .07));
+  mount(propeller,'spinner',spinner(length,radius),standard(cub ? 0x191a22 : 0xf4f5f7,.32,cub ? .23 : .07));
   mount(propeller,'backplate',rod([-.013,0,0],[-.003,0,0],.023,.022,40),standard(0x2e3034,.39,.35));
   const screws: BufferGeometry[]=[];
   for(const s of [-1,1]){
     const x = cub ? length * .6 : .032;
-    screws.push(rod([x,0,s*.015],[x,0,s*(cub ? .0208 : .0191)],.0019,.0019,8));
+    screws.push(rod([x,0,s*.015],[x,0,s*(cub ? .0176 : .0191)],.0019,.0019,8));
   }
   mount(propeller,'spinner-bolts',mergeGeometries(screws),standard(0x343b40,.45,.4));
   const disc = parts.propellerDisc.material as MeshStandardMaterial;

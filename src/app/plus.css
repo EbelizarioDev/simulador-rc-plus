@@ -1,4 +1,5 @@
 @import "./intro.css";
+@import "./field.css";
 :root {
   --glass: rgb(9 24 35 / 94%);
   --ice: #b3c9d6;
@@ -34,7 +35,6 @@
 #onboarding .onboarding__choice:hover .onboarding__hint { color:#17403f }
 #onboarding .onboarding__icon { width:46px; margin-bottom:8px }
 #onboarding .onboarding__escape { font-size:13px }
-.aircraft-tag { position:absolute; right:5vw; bottom:7vh; background:var(--glass); padding:10px 14px; font:12px monospace; letter-spacing:1px; border-left:3px solid var(--mint) }
 #inflight { font:14px var(--ui); color:white }
 #stack { top:var(--edge); left:var(--edge); max-width:calc(100vw - 2 * var(--edge)); max-height:calc(100dvh - 2 * var(--edge)); z-index:4; pointer-events:none }
 #stack > * { pointer-events:auto }
@@ -182,7 +182,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media(max-width:640px) and (orientation:portrait) {
   #onboarding { place-content:end center; justify-items:center; text-align:center; padding-bottom:8vh; background:linear-gradient(0deg,#061725 10%,#061725ed 40%,transparent 72%) }
   #onboarding h2 { max-width:100% }
-  .aircraft-tag { top:3vh; bottom:auto; right:auto }
   body:has(#sticks:not([hidden])) #deck { bottom:calc(85px + var(--size)) }
 }
 @media(orientation:landscape) and (max-width:960px) {
@@ -217,7 +216,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media(max-height:370px) {
   #onboarding { padding:8px 5vw; gap:5px; place-content:safe center start }
   #onboarding .onboarding__choice { padding:6px; gap:2px }
-  .aircraft-tag { display:none }
 }
 #calibration { z-index:6; font-family:var(--ui); font-size:14px; background:#0b1b28; border-radius:15px }
 #calibration .axis-meter:not([hidden]) { display:grid; grid-template-columns:50px 1fr 66px; gap:10px; align-items:center; font:13px/1.9 monospace }
@@ -292,7 +290,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #replay header { margin:6px }
 }
 @media(max-width:760px) and (orientation:landscape) {
-  .aircraft-tag { display:none }
   #onboarding .onboarding__choice { width:14vw }
   #onboarding .onboarding__question,#onboarding .onboarding__escape { max-width:42vw }
   #onboarding h2 { font-size:29px }
@@ -321,8 +318,13 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #measurements div::after { right:0 }
 #measurements span { flex-shrink:0; padding:2px 7px; border-radius:4px; background:#0b212f;
   font:600 12px var(--ui); white-space:nowrap }
+.cg-marker { position:absolute; transform:translate(-50%,12px); color:#ffe091; font:600 12px var(--ui);
+  background:#0b212f; padding:3px 7px; border-radius:4px; white-space:nowrap }
+.cg-marker::before { content:''; position:absolute; top:-12px; left:50%; transform:translate(-50%,-50%);
+  width:11px; height:11px; border:2px solid #ffdf89; border-radius:50%; box-shadow:0 0 0 1px #10202c;
+  background:conic-gradient(#ffdf89 25%,#10202c 25% 50%,#ffdf89 50% 75%,#10202c 75%) }
 #servos { position:absolute; top:84px; right:var(--edge); pointer-events:auto; font:13px var(--ui);
-  background:var(--glass); width:min(232px,88vw); padding:14px; border:var(--line); border-radius:12px;
+  background:var(--glass); width:min(266px,88vw); padding:14px; border:var(--line); border-radius:12px;
   max-height:calc(100dvh - 200px); overflow:auto }
 #servos p { font-size:12px; color:var(--ice); margin:5px 0 12px }
 #servos output { float:right; color:var(--mint); font-variant-numeric:tabular-nums }
@@ -333,6 +335,8 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #servos { top:100px; width:calc(100vw - var(--edge) * 2); max-height:23dvh }
   #servos:not([hidden]) { display:grid; gap:6px 16px; grid-template-columns:1fr 1fr; font-size:11px }
   #servos strong,#servos p { display:none }
+  #servos output { float:none; display:block; font-size:10px }
+  #servos input { min-width:0; margin:3px 0 }
 }
 @media(max-width:720px),(max-height:480px){
   #hangar-info { font-size:11px }
@@ -482,4 +486,30 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media (max-width:680px),(max-height:430px) {
   #parking-view button { padding:9px; font-size:12px }
   #parking-view header { font-size:12px }
+}
+
+#starts #glide { background:#433529; border:1px solid #ffbd7273; color:#ffcf94 }
+#starts #glide:hover { background:#604732 }
+#starts [data-practice-pane="failures"] button[aria-pressed=true] { color:#ffcf94; background:#583d25 }
+#emergency-alert[hidden] { display:none }
+#emergency-alert {
+  position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:16px; white-space:nowrap; text-align:left;
+  padding:7px 8px 7px 12px; line-height:1.32; font-size:13px; border-radius:12px;
+  background:#2b211cf2; color:#ffca85; border:1px solid #ffbd7273;
+}
+#emergency-alert span { display:block; font-size:12px; color:#ffe8d8 }
+#emergency-alert button {
+  border:0; padding:10px; border-radius:8px; font:700 12px var(--ui);
+  color:#361f15; background:#ffcf94; cursor:pointer; pointer-events:auto;
+}
+#emergency-alert button:hover { background:#ffe7bf }
+#deck:has(#emergency-alert:not([hidden])) #key-status { bottom:calc(100% + 68px) }
+#inflight.in-cockpit #emergency-alert { bottom:auto; top:calc(100% + 8px) }
+#inflight.in-cockpit #deck:has(#emergency-alert:not([hidden])) #key-status { bottom:auto; top:calc(100% + 68px) }
+@media(max-width:735px), (max-height:500px) {
+  #emergency-alert { padding:5px 6px 5px 9px; gap:10px; font-size:12px }
+  #emergency-alert span { font-size:10px }
+  #emergency-alert button { font-size:11px; padding:9px }
+  #deck:has(#emergency-alert:not([hidden])) #key-status { bottom:calc(100% + 55px) }
 }

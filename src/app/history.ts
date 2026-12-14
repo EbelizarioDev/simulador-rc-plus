@@ -1,3 +1,4 @@
+import type { Fault } from './emergencies';
 import type { Weather } from './weather';
 import type { Readings } from './readings';
 import type { AppFlight } from './flight';
@@ -9,6 +10,8 @@ export interface Checkpoint {
   readonly state: FlightState;
   readonly damage: DamageState;
   readonly controls: ControlInputs;
+  readonly commanded: ControlInputs;
+  readonly emergency: Fault;
   readonly brakes: number;
   readonly brakesOn: boolean;
   readonly windOn: boolean;
@@ -23,6 +26,7 @@ export function snapshot(flight: AppFlight, brakesOn: boolean): Checkpoint {
   const { state, controls, damage, brakes, windOn, wingAboveCg, weather } = flight;
   const { altitude, airspeed, wind, bank, pitch, heading, airborne, angleOfAttack, stalled } = flight.readings();
   return { state, controls, damage, brakes, windOn, wingAboveCg, weather, brakesOn,
+    commanded: flight.commanded, emergency: flight.emergency,
     heightM: Math.max(0, altitude), speedKmh: airspeed * 3.6,
     instruments: { wind, bank, pitch, heading, airborne, angleOfAttack, stalled } };
 }
@@ -47,10 +51,16 @@ export class FlightHistory {
       this.recording = flight.telemetry;
     }
     const last = this.samples.at(-1);
-    if (flight.crashed || last?.state === flight.state) return;
+    if (flight.crashed) return;
+    // A button may change the active fault during a pause. Replace the
+    // current sample instead of inserting a duplicate timestamp.
+    if (last?.state === flight.state) {
+      if (last.emergency !== flight.emergency) this.samples[this.samples.length-1] = snapshot(flight,brakesOn);
+      return;
+    }
     const time = flight.state.time;
     if (last && time <= last.state.time) return;
-    if (!event && last && time - last.state.time < INTERVAL - 1e-8) {
+    if (!event && last && last.emergency === flight.emergency && time - last.state.time < INTERVAL - 1e-8) {
       // No wheel of either airframe reaches a metre below its CG. Near the
       // surface retain the exact transition, even on a short bounce between samples.
       if (last.instruments.airborne && flight.state.position.z < -1) return;

@@ -49,5 +49,12 @@ export function planView(model: AirframeModel, view: Elevation, width: number, h
     if (view === 'front') mark('Vía del tren', d.gear.track, width / 2, lower);
     else mark('Largo', d.length, (width + scale * across) / 2 + 18, height / 2, true);
   }
-  return { camera, marks };
+  // Flight models pivot about their CG. Project its true origin through the
+  // same lens as the rulers, including the resting pitch of a taildragger.
+  const centreOfGravity = new Vector3().project(camera);
+  const cg = {
+    x: (1+centreOfGravity.x)*width/2, y: (1-centreOfGravity.y)*height/2,
+    aftMm: d.wing.leadingEdgeX*1000,
+  };
+  return { camera, marks, cg };
 }

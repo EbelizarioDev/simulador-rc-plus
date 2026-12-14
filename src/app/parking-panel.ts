@@ -95,6 +95,9 @@ export class ParkingPanel {
 
   draw(viewer: Viewer, flight: AppFlight): void {
     frameParking(this.camera, this.view, viewer.cameras.camera.aspect, this.yaw, this.rise);
+    const offset = viewer.fields.parkingOffset;
+    this.camera.position.x += offset.x;
+    this.camera.position.z += offset.z;
     viewer.render(flight.state, 0, flight.controls, flight.damage, undefined, this.camera);
   }
 }

@@ -10,6 +10,7 @@ import { aircraftById, PA18_ID } from '../../src/data/aircraft/registry';
 import { disposeAirframe } from '../../src/render/airframe';
 import { CameraRig } from '../../src/render/cameras';
 import { buildFlightModel } from '../../src/render/ranger';
+import { cubBays } from '../../src/render/cub-wing';
 import { groundEffectFactor } from '../../src/core/ground-effect';
 
 const neutral = NEUTRAL_CONTROLS;
@@ -25,15 +26,20 @@ describe('the flyable airframes', () => {
         const z = Math.abs(p.getZ(i));
         if (panel === m.parts.wing && (z < .068 || z > .74)) continue;
         const hinge = panel === m.parts.tailplane ? m.dimensions.elevator.hingeX
-          : z <= .511 ? m.dimensions.flaps!.hingeX : m.dimensions.aileron.hingeX;
-        if (panel === m.parts.wing && Math.abs(z-.51) < .001) continue;
+          : z <= cubBays.split ? m.dimensions.flaps!.hingeX : m.dimensions.aileron.hingeX;
+        if (panel === m.parts.wing && Math.abs(z-cubBays.split) < .001) continue;
         expect(p.getX(i)).toBeGreaterThanOrEqual(hinge-.00002);
       }
     }
     const flap = m.flaps!.left;
     const local = new Box3().setFromObject(flap);
     expect(local.max.z).toBeLessThan(-.065);
-    expect(local.min.z).toBeGreaterThan(-.51);
+    const outer = new Box3().setFromObject(m.parts.aileronLeft);
+    expect(local.min.z).toBeCloseTo(-.331, 2);
+    expect(outer.max.z).toBeCloseTo(-.331, 2);
+    expect(local.min.z - outer.max.z).toBeCloseTo(.00104, 6);
+    expect(local.containsPoint(new Vector3(-.11,.135,-cubBays.flapServo))).toBe(true);
+    expect(outer.containsPoint(new Vector3(-.11,.135,-cubBays.aileronServo))).toBe(true);
     disposeAirframe(m);
   });
 

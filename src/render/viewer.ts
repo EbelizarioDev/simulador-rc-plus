@@ -52,6 +52,10 @@ import { Studio } from './studio';
 import { Sky, type Daylight } from './sky';
 import { FieldSurface } from './surface';
 import { Fields } from './fields';
+import { RcPilot } from './rc-pilot';
+import type { Spot } from './pilot-position';
+import { frameObserver } from './observer-framing';
+export { observerZoom } from './observer-framing';
 import { CameraRig, type CameraMode } from './cameras';
 import {
   TONE_MAPPING_EXPOSURE,
@@ -66,12 +70,6 @@ const WIND_SOCK_PERIOD_SECONDS = 0.5;
 /** The air a viewer flies in when nobody has handed it one: still air, always. */
 const STILL_AIR_AT_ALL_TIMES = (): Atmosphere => STILL_AIR;
 
-/** Bound magnification in fixed observer views to keep both aircraft legible at a distance. */
-export function observerZoom(distance: number, aspect: number, span: number, fov: number): number {
-  const visibleHeight = 2 * distance * Math.tan(fov * Math.PI / 360);
-  return Math.max(1, Math.min(16, .17 * visibleHeight * Math.min(aspect, 1) / span));
-}
-
 /** The whole view, ready to be called once per animation frame. */
 export class Viewer {
   preview = false;
@@ -82,6 +80,8 @@ export class Viewer {
     this.airframe.setClassicPaint?.(enabled);
   }
   autoFrame = false;
+  keepGround = false;
+  readonly pilot = new RcPilot();
   studio?: Studio;
   inspecting = false;
 
@@ -184,7 +184,7 @@ export class Viewer {
     this.sun = world.sun;
     this.sky = new Sky(world);
     this.surface = new FieldSurface(world.scene);
-    this.scene.add(this.cockpit.group, this.shade.mesh);
+    this.scene.add(this.cockpit.group, this.shade.mesh, this.pilot.group);
     this.aircraft = aircraft;
     this.fields = new Fields(world.scene, this.sky, this.surface);
     this.windSock = world.windSock;
@@ -266,6 +266,7 @@ export class Viewer {
     damage?: DamageState,
     recordedWind?: Vec3,
     overview?: PerspectiveCamera,
+    placement?: { spot: Spot; close: boolean; walk: {heading: number; phase: number} | undefined },
   ): void {
     if (this.inspecting && this.studio) {
       this.studio.draw(this.renderer);
@@ -285,6 +286,7 @@ export class Viewer {
     }
     this.airframe.setDamage(damage);
     this.airframe.update(state, damage !== undefined && hasCriticalDamage(damage) ? 0 : dt, controls);
+    this.cameras.pilotSpot = this.fields.pilotSpot;
     // A zero delta normally snaps the chase rig to its station. On pause
     // keep its actual framing, including any lag accumulated in fast flight.
     if (dt > 0 || state !== this.chaseState || this.cameras.mode !== 'chase') {
@@ -303,20 +305,18 @@ export class Viewer {
     }
 
     const { position } = this.airframe.group;
-    this.sun.position.set(
-      position.x + this.sky.offset.x,
-      position.y + this.sky.offset.y,
-      position.z + this.sky.offset.z,
-    );
-    this.sun.target.position.copy(position);
+    // The close walk view borrows the small shadow camera while paused.
+    if (placement?.close) this.sun.target.position.set(placement.spot.north,.9,placement.spot.east);
+    else this.sun.target.position.copy(position);
+    this.sun.position.copy(this.sun.target.position).add(this.sky.offset);
     this.sun.target.updateMatrixWorld();
 
     const camera = this.cameras.camera;
     // Keep both wingtips inside narrow portrait screens in chase view.
     let zoom = !this.preview && this.cameras.mode === 'chase' ? Math.min(1, camera.aspect / 0.84) : 1;
-    if (this.autoFrame && (this.cameras.mode === 'side' || this.cameras.mode === 'pilot-station')) {
-      zoom = observerZoom(camera.position.distanceTo(position), camera.aspect,
-        this.airframe.dimensions.wing.span, camera.fov);
+    if (this.cameras.mode === 'side' || this.cameras.mode === 'pilot-station') {
+      zoom = frameObserver(camera, position, this.airframe.dimensions.wing.span, this.autoFrame,
+        this.keepGround && this.cameras.mode === 'pilot-station' && !this.fields.spots.lesson);
     }
     if (zoom !== camera.zoom) {
       camera.zoom = zoom;
@@ -326,11 +326,15 @@ export class Viewer {
       // Photograph the actual model in place. Offset the optical centre to
       // reserve the left (or lower) part of the frame for the device choice.
       const portrait = camera.aspect < 1 && this.renderer.domElement.clientWidth <= 640;
-      const distance = portrait ? 1.6 / camera.aspect : 2.55 / camera.aspect;
-      camera.position.set(0.72, 0.38, 0.72).normalize().multiplyScalar(Math.max(1.1, distance)).add(position);
+      const compact = this.renderer.domElement.clientWidth <= 740;
+      const short = portrait && this.renderer.domElement.clientHeight < 750;
+      const distance = (portrait ? 1.6 : compact ? 2.84 : 2.55) / camera.aspect;
+      camera.position.set(0.72, 0.38, 0.72).normalize().multiplyScalar(
+        Math.max(1.1, distance) * this.airframe.dimensions.wing.span / 1.22,
+      ).add(position);
       camera.lookAt(position);
-      camera.setViewOffset(camera.aspect, 1, portrait ? 0 : -0.225 * camera.aspect,
-        portrait ? 0.21 : 0, camera.aspect, 1);
+      camera.setViewOffset(camera.aspect, 1, portrait ? 0 : -(compact ? .25 : .225) * camera.aspect,
+        portrait ? (short ? .26 : .21) : 0, camera.aspect, 1);
     } else if (camera.view?.enabled) {
       camera.clearViewOffset();
     }
@@ -344,6 +348,12 @@ export class Viewer {
     }
     this.cockpit.group.visible = inside;
     this.airframe.group.visible = !inside;
+    const spot = placement?.spot ?? this.fields.pilotSpot;
+    const eye = (overview ?? camera).position;
+    const distance = Math.hypot(eye.x-spot.north,eye.z-spot.east);
+    this.pilot.group.visible = !this.preview && !this.fields.spots.lesson &&
+      (distance > 1.1 || eye.y > 2.8) && distance < 500;
+    if (this.pilot.group.visible) this.pilot.pose(spot,position,this.sky.offset,placement?.walk,placement?.close);
     this.shade.place(this.airframe);
     this.renderer.render(this.scene, overview ?? camera);
     this.airframe.group.visible = true;

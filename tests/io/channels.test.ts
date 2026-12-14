@@ -38,7 +38,7 @@ function ranger(): Aircraft {
   return validateAircraft(JSON.parse(RAW));
 }
 
-/** The PA-18: placeholder throws scaled from that same table, same flown rates. */
+/** The PA-18 has its own travel table in the FMM110PF manual, page 9. */
 function cub(): Aircraft {
   return validateAircraft(JSON.parse(TAILDRAGGER_RAW));
 }
@@ -111,11 +111,16 @@ describe('dual rate from the airframe throws', () => {
     expect(dualRateFactor(aircraft, 'rudder', 'low')).toBeCloseTo(0.7977362748145124, 12);
   });
 
-  it('reads the PA-18 throws the same way', () => {
+  it('uses the PA-18 manual travels and converts each pair to angles on its own chord', () => {
     const aircraft = cub();
-    expect(dualRateFactor(aircraft, 'aileron', 'high')).toBeCloseTo(1.2766056146233824, 12);
-    expect(dualRateFactor(aircraft, 'elevator', 'high')).toBeCloseTo(1.5131893139315178, 12);
-    expect(dualRateFactor(aircraft, 'rudder', 'low')).toBeCloseTo(0.8061855732900939, 12);
+    expect(aircraft.control.maxDeflectionMm).toEqual({
+      aileron: { low: 12, high: 16 },
+      elevator: { low: 14, high: 18 },
+      rudder: { low: 20, high: 28 },
+    });
+    expect(dualRateFactor(aircraft, 'aileron', 'high')).toBeCloseTo(Math.asin(16/65) / Math.asin(12/65), 12);
+    expect(dualRateFactor(aircraft, 'elevator', 'high')).toBeCloseTo(Math.asin(18/70) / Math.asin(14/70), 12);
+    expect(dualRateFactor(aircraft, 'rudder', 'low')).toBeCloseTo(Math.asin(20/80) / Math.asin(28/80), 12);
   });
 
   it('is the ratio the core derives, not the ratio of the millimetres', () => {

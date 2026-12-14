@@ -597,7 +597,7 @@ export class Pilot {
   /** Restore latched levers only. A stick held five seconds ago is no longer held. */
   restore(sample: import('./history').Checkpoint): void {
     this.centre();
-    this.setThrottle(sample.controls.throttle);
+    this.setThrottle(sample.commanded.throttle);
     this.flap = sample.controls.flap ?? 0;
     this.brakes = sample.brakes;
     this.brakeTarget = sample.brakesOn ? 1 : 0;

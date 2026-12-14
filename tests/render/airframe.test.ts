@@ -2456,7 +2456,7 @@ describe('the finished detail the photographs show', () => {
     // them, so a later round sees how much of the headroom its geometry spent.
     for (const [label, assembled, baseline, ceiling, measured] of [
       ['Ranger', model, 7990, 14400, 8198],
-      ['Cub', buildAirframe(PA18), 9318, 16800, 9594],
+      ['Cub', buildAirframe(PA18), 9318, 16800, 9596],
     ] as const) {
       const triangles = trianglesOf(assembled);
       expect(triangles, `${label} triangle count`).toBe(measured);
@@ -2856,9 +2856,9 @@ describe('both airframes are assembled from their own shapes', () => {
       (ranger.dimensions.fuselageWidth / AIRCRAFT.geometry.wingspan) * PA18.geometry.wingspan,
       3,
     );
-    // 0.343: the greenhouse's rise over the hull, lower than the 0.469 the taller crown had, because
-    // `L13` set the crown by the wing's top line (the drawing's own 0.1416 m).
-    expect(cub.dimensions.cabin.height / cub.dimensions.fuselageHeight).toBeCloseTo(0.343, 4);
+    // 0.322: the greenhouse's rise over the hull. The FMS kit's crown is about 120 mm above the
+    // thrust line, 8 mm under the blueprint's (docs/supercub-referencias.md).
+    expect(cub.dimensions.cabin.height / cub.dimensions.fuselageHeight).toBeCloseTo(0.322, 4);
     expect(ranger.dimensions.cabin.height / ranger.dimensions.fuselageHeight).toBeCloseTo(0.42, 9);
     expect(cub.dimensions.wing.midPlaneY).toBeGreaterThan(cub.dimensions.cabin.roofY);
     expect(ranger.dimensions.wing.midPlaneY).toBeLessThan(ranger.dimensions.cabin.roofY);
@@ -2930,9 +2930,9 @@ describe('the Cub\'s greenhouse is seated on the hull its own crown draws (F6)',
       // the mesh's attribute is float32: 1.5e-9 is its own rounding, not a gap.
       expect(y).toBeCloseTo(fuselageTopAt(dimensions, x), 6);
     }
-    // The crown over it is still the wing's seat: one 0.0148 m section under the drawing's peak.
+    // The crown over it is still the wing's seat, at the FMS kit's 120 mm.
     expect(localBox(cub.parts.cabin).max.y).toBeCloseTo(cabin.roofY, 4);
-    expect(cabin.roofY).toBeCloseTo(0.12779, 5);
+    expect(cabin.roofY).toBeCloseTo(0.12001, 5);
   });
 
   it('seats the glazing and its frame above the crown, never in it', () => {

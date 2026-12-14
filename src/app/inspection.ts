@@ -61,7 +61,7 @@ export class Inspection {
     if (!studio) return;
     if (this.plan && (view === 'side' || view === 'front' || view === 'top')) {
       const { clientWidth, clientHeight } = this.viewer.renderer.domElement;
-      const { camera, marks } = planView(this.viewer.airframe, view, clientWidth, clientHeight);
+      const { camera, marks, cg } = planView(this.viewer.airframe, view, clientWidth, clientHeight);
       studio.projection = camera;
       this.drawing.hidden = false;
       this.projection.setAttribute('aria-pressed', 'true');
@@ -76,6 +76,13 @@ export class Inspection {
         ruler.append(text);
         this.drawing.append(ruler);
       }
+      const dot = document.createElement('i');
+      dot.className = 'cg-marker';
+      dot.style.left = cg.x + 'px';
+      dot.style.top = cg.y + 'px';
+      dot.textContent = 'CG · ' + Number(cg.aftMm.toFixed(1)) + ' mm';
+      dot.title = 'Centro de gravedad del modelo, medido desde el borde de ataque';
+      this.drawing.append(dot);
     } else this.exitPlan();
   }
 
@@ -104,7 +111,11 @@ export class Inspection {
         : controls[channel] * flownDeflectionRad(aircraft, channel);
       const amount = channel === 'flap' ? ['Arriba', 'Despegue', 'Aterrizaje'][Number(axis(channel).value)]
         : Math.round(controls[channel] * 100) + '%';
-      byId('out-' + channel).textContent = amount + ' · ' + (angle * 180 / Math.PI).toFixed(1) + '°';
+      const chord = channel === 'flap' ? aircraft.control.flaps?.controlSurfaceChordM ?? 0
+        : aircraft.control.controlSurfaceChordM[channel];
+      const mm = 1000 * chord * Math.sin(angle);
+      byId('out-' + channel).textContent = amount + ' · ' + Number(mm.toFixed(1)) + ' mm · '
+        + (angle * 180 / Math.PI).toFixed(1) + '°';
     }
     this.viewer.studio?.controls(this.viewer.airframe, controls);
     this.redraw();

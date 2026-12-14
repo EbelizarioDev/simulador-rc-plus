@@ -43,7 +43,15 @@ for (const { aircraft, id } of [defaultAircraft(), nextAircraft(defaultAircraft(
       const d = model.dimensions;
       for (const view of ['side', 'front', 'top'] as const) {
         for (const [w, h] of [[1366,768],[390,844],[780,420]] as const) {
-          const { camera, marks } = planView(model, view, w, h);
+          const { camera, marks, cg } = planView(model, view, w, h);
+          const projected = new Vector3().project(camera);
+          expect(cg.x).toBeCloseTo((projected.x+1)*w/2,6);
+          expect(cg.y).toBeCloseTo((1-projected.y)*h/2,6);
+          expect(cg.aftMm).toBeCloseTo(d.wing.leadingEdgeX*1000,6);
+          expect(cg.x).toBeGreaterThan(0);
+          expect(cg.y).toBeGreaterThan(0);
+          expect(cg.x).toBeLessThan(w);
+          expect(cg.y).toBeLessThan(h);
           const screen = (point: Vector3) => point.applyQuaternion(model.group.quaternion).project(camera);
           const x = screen(new Vector3(d.noseX, 0, 0)).sub(screen(new Vector3(d.tailX, 0, 0)));
           const z = screen(new Vector3(0, 0, d.wing.span / 2)).sub(screen(new Vector3(0, 0, -d.wing.span / 2)));

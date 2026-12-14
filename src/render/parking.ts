@@ -28,18 +28,18 @@ function pose(car: Car, [x,y,z]: Point): Point {
 }
 
 /** Each site already owns an instanced layer of contact shadows. */
-export function parkingShadows(props: FieldProps): void {
+export function parkingShadows(props: FieldProps, offset = { x: 0, z: 0 }): void {
   for (const car of parking) {
     for (const end of [car.front,car.front-car.wheelbase]) {
       for (const side of [-1,1]) {
         const [x,,z] = pose(car,[end,0,side*(car.width/2-.107)]);
-        props.addShade(x,z,.67,.73);
+        props.addShade(x+offset.x,z+offset.z,.67,.73);
       }
     }
     for (const along of [-1.46,0,1.46]) {
       const [x,,z] = pose(car,[along,0,0]);
-      props.addShade(x,z,3.32,3.91);
-      props.addShade(x,z,3.45,3.92,.98);
+      props.addShade(x+offset.x,z+offset.z,3.32,3.91);
+      props.addShade(x+offset.x,z+offset.z,3.45,3.92,.98);
     }
   }
 }

@@ -4,6 +4,7 @@ import {
 } from 'three';
 import type { AirframeModel } from './airframe';
 import { standard, type Point } from './model-parts';
+import { cubBays } from './cub-wing';
 
 const gray = 0x5d666c, nylon = 0x272d34, steel = 0xc3c9ce;
 const segments = 9;
@@ -72,7 +73,7 @@ export function cubLinkage(model: AirframeModel): () => void {
   for (const s of [-1,1]) {
     const aileron = s === -1 ? model.surfaces.aileronLeft : model.surfaces.aileronRight;
     const flapMesh = s === -1 ? flap.left : flap.right;
-    for (const [part,z] of [[aileron,.601],[flapMesh,.334]] as const) {
+    for (const [part,z] of [[aileron,cubBays.aileronServo],[flapMesh,cubBays.flapServo]] as const) {
       run(part,[part.parent!.position.x,y,s*z],[-.018,y-.005,s*z],[0,-.022,0]);
     }
   }

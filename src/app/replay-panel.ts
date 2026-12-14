@@ -1,3 +1,4 @@
+import { faultLabel } from './emergencies';
 import { ReplayRoute } from '../render/replay-route';
 import { RingGuide } from '../render/ring-guide';
 import type { RingReview } from '../sim/rings';
@@ -253,6 +254,9 @@ export class ReplayPanel {
     if (this.demo) {
       const cue = this.demo.cues.filter(c => c.at <= t.time).at(-1);
       byId('replay-cue').textContent = cue?.message ?? '';
+    } else {
+      byId('replay-cue').hidden = f.emergency === 'normal';
+      byId('replay-cue').textContent = faultLabel(f.emergency,f.state.time);
     }
     byId('trace-height').textContent = 'Altura ' + f.heightM.toFixed(1) + ' m';
     byId('trace-speed').textContent = 'Aire ' + f.speedKmh.toFixed(1) + ' km/h';
@@ -261,7 +265,7 @@ export class ReplayPanel {
     byId('trace-throttle').textContent = 'Motor ' + Math.round(100 * f.controls.throttle) + '%';
     this.restore.disabled = t.atEnd;
     button('replay-forward').disabled = t.atEnd;
-    const sticks = f.controls;
+    const sticks = f.commanded;
     for (const [id, x, y] of [
       ['trace-left', sticks.rudder, 1 - 2 * sticks.throttle],
       ['trace-right', sticks.aileron, sticks.elevator],

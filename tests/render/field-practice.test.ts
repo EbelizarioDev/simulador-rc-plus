@@ -4,6 +4,7 @@ import { buildWorld, sceneBudget, STRIP_WIDTH_M } from '../../src/render/world';
 import { Club } from '../../src/render/club';
 import { FieldSurface } from '../../src/render/surface';
 import { Fields } from '../../src/render/fields';
+import { schoolParking } from '../../src/render/guamuchil-layout';
 import { Sky } from '../../src/render/sky';
 import { layeredNoise } from '../../src/render/noise';
 
@@ -45,6 +46,56 @@ describe('the complete flying field', () => {
       expect(bounds.min.z > STRIP_WIDTH_M / 2 || bounds.max.z < -STRIP_WIDTH_M / 2).toBe(true);
     }
   });
+  it('fits the sports field across the whole ground and restores both airfields in place', () => {
+    const world = buildWorld(), { scene } = world;
+    const fields = new Fields(scene,new Sky(world),new FieldSurface(scene));
+    const get = (name: string) => scene.getObjectByName(name)!;
+    const ground = get('ground') as Mesh, strip = get('strip') as Mesh;
+    fields.setSurface('asphalt');
+    const paved = strip.material, valley = ground.material;
+    fields.select('mesa');
+    fields.setSurface('mownGrass');
+    const grass = strip.material, desert = ground.material;
+    fields.select('guamuchil');
+    const school = get('guamuchil'), earth = ground.material;
+    const count = scene.children.length;
+    for (const sky of ['day','evening','cloudy'] as const) {
+      fields.light(sky);
+      fields.select('guamuchil');
+      expect(get('guamuchil')).toBe(school);
+      expect(school.visible).toBe(true);
+      expect(school.getObjectByName('footballNets')).toBeTruthy();
+      expect(school.getObjectByName('guamuchilPalms')).toBeTruthy();
+      expect(scene.children).toHaveLength(count);
+      fields.setSurface('asphalt');
+      expect(strip.material).toBe(earth);
+      expect(ground.material).toBe(earth);
+      expect((earth as MeshStandardMaterial).customProgramCacheKey()).toContain('guamuchil');
+      expect(get('clubParking').position).toEqual(new Vector3(schoolParking.x,0,schoolParking.z));
+      expect(get('windSockPole').position.z).toBe(-30);
+      expect(get('windSockPivot').position.z).toBe(-30);
+      for (const name of ['stripMarkings','pilotStations','mesaColorada','club','treeCanopies']) {
+        expect(get(name).visible).toBe(false);
+      }
+      const budget = sceneBudget(scene);
+      expect(budget.drawCalls).toBeLessThanOrEqual(16);
+      expect(budget.triangles).toBeLessThanOrEqual(40_000);
+      fields.select('club');
+      expect(school.visible).toBe(false);
+      expect(strip.material).toBe(paved);
+      expect(ground.material).toBe(valley);
+      expect(get('stripMarkings').visible).toBe(true);
+      expect(get('pilotStations').visible).toBe(true);
+      expect(get('windSockPole').position.z).toBe(-22);
+      expect(get('clubParking').position).toEqual(new Vector3());
+      fields.select('mesa');
+      expect(strip.material).toBe(grass);
+      expect(ground.material).toBe(desert);
+      expect(get('mesaColorada').visible).toBe(true);
+      expect(get('clubParking').position).toEqual(new Vector3());
+    }
+  });
+
   it('seeds seamless textures, including negative coordinates', () => {
     const a = layeredNoise(7827, 6, 5);
     const b = layeredNoise(7827, 6, 5);

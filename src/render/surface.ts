@@ -3,6 +3,7 @@ import {
   RepeatWrapping, type Scene,
 } from 'three';
 import { layeredNoise, variation } from './noise';
+import { sportsGround } from './guamuchil-ground';
 import { STRIP_SURFACES, type StripSurface } from './world';
 
 /** One packed map feeds the pasture, the runway, its paint and the distant terrain.
@@ -121,6 +122,7 @@ export class FieldSurface {
   private readonly ground: Mesh;
   private readonly meadow: MeshStandardMaterial;
   private readonly sand = new MeshStandardMaterial({ color: 0xb69774, roughness: 1 });
+  private readonly field = new MeshStandardMaterial({ roughness: 1 });
   readonly rock = new MeshStandardMaterial({ vertexColors: true, roughness: .96 });
   private readonly strip: Mesh;
   private readonly grass: MeshStandardMaterial;
@@ -139,6 +141,7 @@ export class FieldSurface {
     this.meadow = this.ground.material as MeshStandardMaterial;
     decorate(this.meadow, map, 'pasture', pasture);
     decorate(this.sand, map, 'desert', basin);
+    decorate(this.field, map, 'guamuchil', sportsGround);
     decorate(this.rock, map, 'sandstone', sandstone);
     decorate(surface('stripMarkings').material as MeshStandardMaterial, map, 'paint', paint);
     decorate(surface('ridge').material as MeshStandardMaterial, map, 'ridge', ridge);
@@ -148,7 +151,11 @@ export class FieldSurface {
     this.strip.material = surface === 'asphalt' ? this.paved : this.grass;
   }
 
-  arid(on: boolean): void {
-    this.ground.material = on ? this.sand : this.meadow;
+  terrain(kind: 'valley' | 'desert' | 'pitch', finish: StripSurface): void {
+    this.ground.material = kind === 'pitch' ? this.field : kind === 'desert' ? this.sand : this.meadow;
+    // There is a strip-shaped hole in the ground mesh. Fill it with the same
+    // continuous turf shader when the football field replaces the runway.
+    if (kind === 'pitch') this.strip.material = this.field;
+    else this.set(finish);
   }
 }

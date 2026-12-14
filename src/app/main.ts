@@ -137,10 +137,13 @@
  * presses `Reemplazar`. Importing is refused while an attempt is running.
  */
 
+import { FieldPanel } from './field-panel';
+import type { Fault } from './emergencies';
 import { PracticePanel } from './practice-panel';
 import { flyExample, type Example } from './instructor';
 import { DEFAULT_CONFIGURATION_ID } from '../data/config';
 import { Hangar } from './hangar';
+import { PilotPanel } from './pilot-panel';
 import { ParkingPanel } from './parking-panel';
 import { IntroPanel } from './intro-panel';
 import { ReplayPanel } from './replay-panel';
@@ -356,7 +359,7 @@ export function startViewer(host: FrameHost): void {
   // the keys, the overlay owns the DOM, and `answered` is the only thing that reaches the
   // page — and nothing is stored: the question is asked again on every page load. The page
   // behind it is already the default configuration in free flight.
-  const deck = new FlightDeck(() => pilot);
+  const deck = new FlightDeck(() => pilot, viewer.fields);
   const observer = new ObserverPanel(viewer);
   const keyboard = new KeyboardPanel();
   pilot.touch = deck.sticks;
@@ -370,6 +373,7 @@ export function startViewer(host: FrameHost): void {
     (outcome) => {
       menuElement('#inflight').hidden = false;
       viewer.preview = false;
+      lastDraw = -Infinity;
       viewer.cameras.setMode('chase');
       previous = host.now();
       answered(outcome, {
@@ -390,7 +394,9 @@ export function startViewer(host: FrameHost): void {
   }
   if (deck.touch) menuElement('[data-onboarding-choice="keyboard"] .onboarding__label').textContent = 'Táctil';
 
+  let lastDraw = Number.NEGATIVE_INFINITY;
   const resize = (): void => {
+    lastDraw = -Infinity;
     viewer.resize(window.innerWidth, window.innerHeight);
     // The frame size just changed under a run in flight: its numbers would be a
     // mixture of two sizes, so the run is dropped rather than averaged across them.
@@ -429,6 +435,7 @@ export function startViewer(host: FrameHost): void {
       deck.sticks.release();
       deck.practice(false);
       selected = aircraftById(state.aircraftId);
+      menuElement('#preview-name').textContent = selected.id === PA18_ID ? 'Super Cub · 1700 mm' : 'Ranger V2 · 1220 mm';
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -455,6 +462,12 @@ export function startViewer(host: FrameHost): void {
       lastDraw = -Infinity;
     });
   }
+  const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; });
+  menuElement('#preview-aircraft').addEventListener('click', () => {
+    if (!onboarding.isOpen) return;
+    selector.chooseAircraft(nextAircraft(selected).id);
+    lastDraw = -Infinity;
+  });
   const lessonTitle = menuElement('#lesson-title');
   const lessonSummary = menuElement('#lesson-summary');
   const lessonLines = menuElement('#lesson-lines');
@@ -463,6 +476,7 @@ export function startViewer(host: FrameHost): void {
   const lessonAbort = menuElement('#lesson-abort');
   const lessonBrief = menuElement('#lesson-brief');
   const renderLesson = (): void => {
+    fields.lesson(lesson.active);
     menuElement('#attempt').hidden = !lesson.active;
     menuElement('#attempt-title').textContent = lesson.selectedLesson?.title ?? '';
     lessonTitle.textContent = lesson.selectedLesson?.title ?? 'Práctica libre';
@@ -591,6 +605,24 @@ export function startViewer(host: FrameHost): void {
     lastDraw = -Infinity;
     lastHud = -Infinity;
   });
+  let wasPaused = false;
+  const station = new PilotPanel(viewer,flight,() => {
+    menuElement('#inflight').hidden = false;
+    pause(wasPaused || document.hidden);
+    lastDraw = -Infinity;
+  });
+  const movePilot = (): void => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming || viewer.inspecting ||
+        replay.active || onboarding.isOpen || station.active) return;
+    wasPaused = paused;
+    pause(true);
+    deck.practice(false);
+    for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name,false);
+    menuElement('#inflight').hidden = true;
+    station.open();
+  };
+  deck.bind('pilot-open',movePilot);
+  window.addEventListener('resize', () => station.invalidate());
   const parking = new ParkingPanel(() => { lastDraw = -Infinity; }, () => {
     menuElement('#inflight').hidden = false;
     pause(true);
@@ -664,6 +696,29 @@ export function startViewer(host: FrameHost): void {
   deck.bind('guided-final', startTraining);
   deck.bind('landing-again', startTraining);
   deck.bind('landing-close', () => landing.close());
+
+  const changeFault = (mode: Exclude<Fault,'armed'>): void => {
+    if (lesson.active || calibration.isOpen || flight.crashed) return;
+    flight.setEmergency(mode === flight.emergency ? 'normal' : mode);
+    history.observe(flight,pilot.brakesOn,true);
+    deck.practice(false);
+    lastHud = lastDraw = -Infinity;
+  };
+  for (const mode of ['cut','limited','ailerons'] as const) {
+    deck.bind('fault-' + mode, () => changeFault(mode));
+  }
+  deck.bind('fault-clear', () => changeFault('normal'));
+  deck.bind('glide', () => {
+    if (lesson.active || calibration.isOpen) return;
+    landing.close();
+    rings.close();
+    pilot.centre();
+    flight.startGlide();
+    pilot.setThrottle(flight.commanded.throttle);
+    viewer.cameras.setMode('chase');
+    reposition();
+    lastDraw = -Infinity;
+  });
 
   const rewind = (point?: Checkpoint): void => {
     if (lesson.active) return;
@@ -755,29 +810,6 @@ export function startViewer(host: FrameHost): void {
     viewer.cameras.setMode(mode);
     lastDraw = -Infinity;
   }, () => lesson.active);
-  const daylight = menuElement('#daylight') as HTMLSelectElement;
-  const site = menuElement('#field-site') as HTMLSelectElement;
-  const surface = menuElement('#surface') as HTMLSelectElement;
-  site.addEventListener('change', () => {
-    if (!lesson.active) viewer.fields.select(site.value === 'mesa' ? 'mesa' : 'club');
-    site.value = viewer.fields.current;
-    surface.value = viewer.fields.finish;
-    site.blur();
-    lastDraw = -Infinity;
-  });
-  daylight.addEventListener('change', () => {
-    if (lesson.active) return;
-    const mode = daylight.value;
-    if (mode === 'day' || mode === 'evening' || mode === 'cloudy') viewer.setDaylight(mode);
-    daylight.blur();
-    lastDraw = -Infinity;
-  });
-  surface.addEventListener('change', () => {
-    if (lesson.active) return;
-    viewer.fields.setSurface(surface.value === 'asphalt' ? 'asphalt' : 'mownGrass');
-    surface.blur();
-    lastDraw = -Infinity;
-  });
   let autoFrame = true;
   const toggleScope = (): void => {
     if (lesson.active) return;
@@ -787,6 +819,12 @@ export function startViewer(host: FrameHost): void {
   };
   deck.bind('scope-toggle', toggleScope);
   deck.bind('practice-dismiss', () => deck.practice(false));
+  deck.bind('ground-frame', () => {
+    if (lesson.active) return;
+    viewer.keepGround = !viewer.keepGround;
+    menuElement('#ground-frame').setAttribute('aria-pressed', String(viewer.keepGround));
+    lastDraw = -Infinity;
+  });
   deck.bind('auto-frame', () => {
     if (lesson.active) return;
     autoFrame = !autoFrame;
@@ -820,9 +858,14 @@ export function startViewer(host: FrameHost): void {
   window.addEventListener('blur', () => {
     releaseKeys();
     if (intro.active) intro.release();
+    if (station.active) station.release();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && intro.active) intro.release();
+    if (document.hidden && station.active) {
+      station.release();
+      wasPaused = true;
+    }
     if (document.hidden && !onboarding.isOpen) {
       pause(true);
       replay.pause();
@@ -835,6 +878,10 @@ export function startViewer(host: FrameHost): void {
     audio.unlock();
     if (intro.active) {
       intro.key(event);
+      return;
+    }
+    if (station.active) {
+      station.key(event);
       return;
     }
     if (event.repeat) {
@@ -900,6 +947,8 @@ export function startViewer(host: FrameHost): void {
       if (!flight.crashed) pause(!paused);
       return;
     }
+    if (event.code === 'KeyY') return changeFault(flight.emergency === 'normal' ? 'cut' : 'normal');
+    if (event.code === 'KeyK') return movePilot();
     if (event.code === 'KeyL') return review();
     if (event.code === 'KeyO') return toggleScope();
     if (event.code === 'KeyJ' && !lesson.active) {
@@ -960,6 +1009,7 @@ export function startViewer(host: FrameHost): void {
   });
   window.addEventListener('keyup', (event) => {
     if (intro.active) return intro.release(event.code);
+    if (station.active) return station.release(event.code);
     pilot.release(event.code);
   });
 
@@ -1040,7 +1090,6 @@ export function startViewer(host: FrameHost): void {
   const clock = new FixedStepClock();
   let previous = host.now();
   let lastHud = Number.NEGATIVE_INFINITY;
-  let lastDraw = Number.NEGATIVE_INFINITY;
   let lastDiagnosis = Number.NEGATIVE_INFINITY;
   // The findings of the last evaluation, kept between HUD ticks so the rows do not change
   // between two readings of a buffer that has not moved.
@@ -1055,6 +1104,8 @@ export function startViewer(host: FrameHost): void {
 
     if (intro.active) {
       if (!document.hidden) intro.draw(Math.min(MAX_FRAME_SECONDS,Math.max(0,wallSeconds)));
+    } else if (station.active) {
+      if (!document.hidden) station.draw(Math.min(.1,Math.max(0,wallSeconds)));
     } else if (parking.active) {
       if (!document.hidden && now - lastDraw >= 150) {
         parking.draw(viewer, flight);

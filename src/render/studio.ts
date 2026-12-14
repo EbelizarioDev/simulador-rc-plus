@@ -9,7 +9,7 @@ import { NEUTRAL_CONTROLS, type ControlInputs } from '../core/forces';
 import { ContactShade } from './contact-shade';
 import type { AirframeModel } from './airframe';
 
-export type Viewpoint = 'three' | 'side' | 'front' | 'top' | 'nose' | 'gear' | 'rear';
+export type Viewpoint = 'three' | 'side' | 'front' | 'top' | 'nose' | 'gear' | 'rear' | 'below';
 type Axis = Exclude<keyof ControlInputs, 'flap'>;
 type Area = { left: number; top: number; width: number; height: number };
 // View angles and projected envelope in spans. Viewed from behind, positive
@@ -22,6 +22,7 @@ const teachingViews: Record<Axis | 'ready', readonly [number,number,number,numbe
 const views: Record<Viewpoint, readonly [number, number, number]> = {
   three: [140, 18, 1.09], side: [180, 0, 1.32], front: [90, 0, 1],
   top: [-90, 89.99, 1], nose: [145, 8, 2.55], gear: [163, 1, 3], rear: [-42, 19, 1],
+  below: [25, -32, 1.06],
 };
 
 /** One inspection stage. The same aircraft is moved here while the simulation is paused. */

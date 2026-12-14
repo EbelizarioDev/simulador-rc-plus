@@ -1,9 +1,10 @@
 import { quatNormalize, type Quat, type Vec3 } from '../core/frames';
 import { hasCriticalDamage } from '../core/damage';
 import type { FlightState } from '../core/simulation';
+import { faultNames } from './emergencies';
 import type { Checkpoint } from './history';
 
-export type Mark = { index: number; label: 'Despegue' | 'Toma' | 'Impacto' | 'Pérdida' };
+export type Mark = { index: number; label: 'Despegue' | 'Toma' | 'Impacto' | 'Pérdida' | typeof faultNames[keyof typeof faultNames] };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 function vector(a: Vec3, b: Vec3, t: number): Vec3 {
   return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), z: mix(a.z, b.z, t) };
@@ -34,6 +35,9 @@ export class ReplayTimeline {
     for (let index = 1; index < frames.length; index++) {
       const previous = frames[index - 1]!.instruments;
       const frame = frames[index]!;
+      if (frame.emergency !== frames[index-1]!.emergency) {
+        this.marks.push({ index, label:faultNames[frame.emergency] });
+      }
       if (hasCriticalDamage(frame.damage)) this.marks.push({ index, label: 'Impacto' });
       else if (previous.airborne !== frame.instruments.airborne) {
         this.marks.push({ index, label: previous.airborne ? 'Toma' : 'Despegue' });
@@ -110,7 +114,7 @@ export function telemetryCsv(frames: readonly Checkpoint[], aircraftId: string, 
     'aire_kmh','suelo_kmh','ascenso_ms','rumbo_deg','alabeo_deg','cabeceo_deg','ataque_deg',
     'motor','aleron','profundidad','timon','flaps','freno','viento_norte_ms','viento_este_ms',
     'viento_abajo_ms','efecto_suelo','en_vuelo','perdida','dano_ala','dano_tren','dano_helice',
-    'dano_bancada','dano_cola',
+    'dano_bancada','dano_cola','gas_solicitado','aleron_solicitado','emergencia',
   ];
   const lines = [headings.join(',')];
   for (const frame of frames) {
@@ -120,8 +124,8 @@ export function telemetryCsv(frames: readonly Checkpoint[], aircraftId: string, 
       i.bank * degrees, i.pitch * degrees, i.angleOfAttack * degrees, c.throttle, c.aileron,
       c.elevator, c.rudder, c.flap ?? 0, frame.brakes, i.wind.x, i.wind.y, i.wind.z,
       Number(frame.wingAboveCg !== undefined), Number(i.airborne), Number(i.stalled),
-      d.wing, d.gear, d.propeller, d.motorMount, d.tail];
-    lines.push([aircraftId, configuration, ...values.map(n => Number(n.toFixed(5)))].join(','));
+      d.wing, d.gear, d.propeller, d.motorMount, d.tail, frame.commanded.throttle, frame.commanded.aileron];
+    lines.push([aircraftId, configuration, ...values.map(n => Number(n.toFixed(5))),frame.emergency].join(','));
   }
   return lines.join('\r\n') + '\r\n';
 }

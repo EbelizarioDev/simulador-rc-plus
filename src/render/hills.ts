@@ -3,8 +3,7 @@ import { noiseTile } from './noise';
 
 /** Three ridges at different distances. Each slope is a strip of irregular terraces,
  * shaded by the scene lights and by the atmospheric perspective of the field. */
-export function hills(centre: number, near: number, far: number, elevation: number): BufferGeometry {
-  const n = 448;
+export function hills(centre: number, near: number, far: number, elevation: number, n = 448): BufferGeometry {
   const positions: number[] = [], colors: number[] = [], triangles: number[] = [];
   const noise = noiseTile(8316);
   const valley = new Color(), high = new Color();
