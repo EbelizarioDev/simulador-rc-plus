@@ -71,6 +71,20 @@ El piloto eligió conservar los 159 mm con una llanta más delgada y corregir el
 - **Capturas** antes y después en `build/supercub-ref/antes/` y `build/supercub-ref/despues/`. El script de capturas es `build/guamuchil/browser/cub.mjs`: `node build/guamuchil/browser/browse.mjs cub ../supercub-ref/despues`, con `HTML=` para otra compilación.
 - **Entrega**: `dist/Simulador-RC-Plus.html`, respaldada en `build/revision/Plus-Cub-FMS.html`.
 
+### Ventanas según las fotos del piloto (14 de diciembre de 2026)
+
+El piloto compartió dos fotos de producto del FMS 1700 (lateral y tres cuartos). Coinciden con las ventanas del dibujo del kit, que se midieron sobre una ampliación de la figura A, alineadas por el ala del modelo (29 mm hacia delante):
+
+| Detalle | Kit | Modelo antes | Modelo ahora |
+| --- | --- | --- | --- |
+| Alféizar sobre el eje del motor | 14 mm | 38–45 mm, inclinado | 14,5 mm |
+| Cabecero | 81 mm, bajo el asiento del ala | hasta el techo (119 mm) | 80,5 mm |
+| Final de la ventana trasera | «D» a 130 mm tras el CG | cápsula a 194 mm, pasado el borde de salida | «D» a 130 mm |
+| Paneles laterales | triángulo, dos puertas, «D» | cuatro y cuarto trasero | como el kit |
+| Parabrisas | baja hasta el capó | empezaba 28 mm sobre él | baja hasta el capó |
+
+Solo cambia la pintura de `src/render/cub-skin.ts`. El águila lateral baja 22 mm bajo la cabina; detrás, el estampado queda igual.
+
 ### Pendiente
 
 - **La cabina del kit está unos 60 mm más atrás respecto al capó**, y el morro es más largo. Corregirlo exige mover el ala y el CG respecto al morro, o acortar la cola. Eso cambia brazos físicos, así que no se hizo. Consultar con el piloto si el morro le sigue pareciendo corto.

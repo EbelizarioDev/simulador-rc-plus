@@ -71,7 +71,9 @@ const body = /* glsl */ `
     paint = mix(yellow,blue,stroke(band,width)*spanMask(x,-.71,.237)*edge(z-.009));
     paint = mix(paint,ink,.85*stroke(band+width+.003,.001)*spanMask(x,-.675,.15)*edge(z-.015));
   } else {
-    vec2 sidePrint = vec2(.160-x,.040-y)*1000.;
+    // The eagle under the cabin is drawn 22 mm lower so its head clears the deeper glazing, as in
+    // the photos; behind the cabin the mountains and stripe keep their height beside the registration.
+    vec2 sidePrint = vec2(.160-x,.040-.022*smoothstep(-.07,.0,x)-y)*1000.;
     float sideMask = spanMask(x,-.705,.167)*edge(z-.009)
       * smoothstep(.004,.018,z-.018*smoothstep(-.56,-.10,x));
     paint = mix(foam,emblem(sidePrint),sideMask);
@@ -81,26 +83,29 @@ const body = /* glsl */ `
     paint = mix(paint,graphite,stroke(sweep+.0005,.0079)*dash*edge(z-.041));
     paint = mix(paint,ink,stroke(sweep,.0066)*dash*edge(z-.038));
   }
-  // The windscreen wraps around the front corners, but the side windows have
-  // a common sill and a round rear quarter. Keep the top spine white.
+  // Side glazing traced from the FMS kit side view (manual p. 3, fig. A) and the
+  // pilot's product photos, shifted 29 mm forward so it sits under this wing:
+  // sill 14 mm and head 81 mm above the thrust line, a slanted A-pillar, two
+  // door posts and a D-shaped rear window ending 130 mm aft of the CG, ahead of
+  // the trailing edge. The windscreen runs down to the hood. Above the head the
+  // wing saddle stays white.
   float sideX = x - .065*(y-.048);
-  float belt = .041 + .035*x;
-  float side = min(y-belt,.119-y+.010*x);
-  float bow = .133 - x - .97*(y-.047);
-  float quarter = .041-length(vec2(max(0.,-x-.142)*.79,y-.075));
+  float side = min(y-.0145,.0805-y);
+  float bow = .130 - x + 2.14*(y-.015);
+  float quarter = .033-length(vec2(min(0.,x+.083)*.70,y-.0475));
   float pane = min(min(side,bow),quarter);
   float post = min(abs(sideX-.063),min(abs(sideX+.001),abs(sideX+.064)));
-  float backPost = abs(sideX+.122);
-  pane = min(pane,min(post-.0034,backPost-.0028));
+  float aPillar = abs((x-.127)+.79*(y-.015))*.78;
+  pane = min(pane,min(post-.0034,aPillar-.0034));
   pane = min(pane,z-.036);
-  float fwd = min(min(x-.077,.152-x),min(y-.068,.128-y));
+  float fwd = min(min(x-.077,.172-x),min(y-.044,.128-y));
   float windscreen = min(fwd,.058-z-.127*(y-.067));
   float panes = max(pane,windscreen);
   glass = edge(panes);
-  vec3 glazing = mix(vec3(.003,.003,.005),vec3(.017,.021,.028),smoothstep(.056,.13,y));
+  vec3 glazing = mix(vec3(.003,.003,.005),vec3(.017,.021,.028),smoothstep(.02,.09,y));
   glazing += vec3(.006,.006,.009)*stroke(x+.54*y+.066,.014);
   glazing *= 1.-.47*stroke(panes-.0027,.001);
-  paint = mix(paint,foam,edge(panes+.0033)*spanMask(x,-.24,.159));
+  paint = mix(paint,foam,edge(panes+.0033)*spanMask(x,-.24,.2));
   paint = mix(paint,ink,edge(panes+.0008));
   paint = mix(paint,glazing,glass);
 

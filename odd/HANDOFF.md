@@ -4,13 +4,21 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**Cabina de la Super Cub según las fotos, 14 de diciembre de 2026, 3 a. m. (Claude Code).** El piloto mandó dos fotos de producto del FMS 1700 (lateral y tres cuartos; no quedaron en disco) porque la cabina no se parecía.
+
+- **Qué cambió**. Solo pintura, en el sombreador de `src/render/cub-skin.ts`: ventanas laterales calcadas del dibujo del kit (manual p. 3, fig. A), corridas 29 mm hacia delante para quedar bajo el ala actual. Alféizar a 14 mm y cabecero a 81 mm sobre el eje del motor, poste A inclinado, dos postes de puerta y ventana trasera en «D» que termina 130 mm detrás del CG, antes del borde de salida (antes llegaba a 194 mm, con un panel de más). El parabrisas baja hasta el capó. El águila lateral baja 22 mm para que su cabeza asome bajo el cristal; montañas, franja y matrícula siguen igual. Geometría y física sin cambios.
+- **Verificación**. `tsc` sin errores, 1684 pruebas aprobadas, tres omitidas. Capturas ortográficas (vista Cotas) y 3D en `build/supercub-ref/cabina/` con `node build/guamuchil/browser/browse.mjs cubortho ../supercub-ref/cabina` (y `cubside`, `VIEWS=three`).
+- **Entrega**. `dist/Simulador-RC-Plus.html`, respaldo `build/revision/Plus-Cub-cabina.html`. Apertura pedida a Windows; falta la confirmación visual del piloto.
+- **Git**. Commits `a53e585` (Guamúchil, K, Y, Super Cub FMS y README) y el de la cabina, con la identidad del piloto. El push falla desde la sesión sin credenciales: el piloto debe correr `git push origin main` en su terminal.
+- **Siguiente**. Que el piloto compare con sus fotos. Pendiente posible: en las fotos la llanta se ve más chica respecto al fuselaje que 159 mm, y la franja sobre las ventanas (asiento del ala, 38 mm) se ve gris en la foto.
+
 **Super Cub corregida, 14 de diciembre de 2026, 3 a. m. (Claude Code).** El piloto alterna Claude Code y Codex según los límites de uso. Esta memoria y los documentos enlazados son el punto de relevo.
 
 - **Pedido y estado**. El piloto pidió llantas de 159 mm pero más delgadas y un fuselaje corregido. Hecho y entregado en `dist/Simulador-RC-Plus.html` (respaldo `build/revision/Plus-Cub-FMS.html`; la versión previa, con Guamúchil y sin este cambio, en `build/revision/Plus-Guamuchil.html`).
 - **Qué cambió**. Ancho de llanta de 71,5 a 50,8 mm. Parte superior del fuselaje según la silueta del kit FMS: capó bajo, techo a 120 mm, lomo trasero que baja justo detrás del ala. Sin cambios físicos. Detalle, cifras y pendientes en [referencias del Super Cub](../docs/supercub-referencias.md).
 - **Verificación**. `tsc` sin errores y 1684 pruebas aprobadas, tres omitidas. Se reajustaron cifras de forma fijadas; los comentarios explican cada una.
 - **Apertura**. Se pidió a Windows con `WSL_DISTRO_NAME=Ubuntu npm run abrir`. Falta la confirmación visual del piloto.
-- **Siguiente**. README actualizado (K, Y, Fallos, Guamúchil, «Conservar suelo») y todo en commit. El piloto envió dos fotos del FMS 1700 (lateral y tres cuartos) porque la cabina no se parece: ajustar la cabina a esas fotos.
+- **Siguiente**. Resuelto: README actualizado y cabina ajustada (ver arriba).
 
 **Entrega del 14 de diciembre de 2026, madrugada, Chihuahua.** Sesión retomada con Claude Code tras el trabajo de Codex de la noche del 13. Sin commit todavía: todo está en el árbol de trabajo sobre `01916dd`, que tampoco está en `origin/main` (última consulta: `ccb57eb`).
 
