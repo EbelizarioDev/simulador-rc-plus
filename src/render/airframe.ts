@@ -56,6 +56,7 @@ import {
   DataTexture,
   DoubleSide,
   Group,
+  InstancedMesh,
   LinearFilter,
   Matrix4,
   Mesh,
@@ -176,6 +177,8 @@ export interface FlapAssembly {
 export interface AirframeModel {
   /** Optional seat inside a fully modelled cabin, in local metres. */
   readonly cockpitSeat?: Vector3;
+  /** Change a cosmetic finish without resetting or switching the aircraft. */
+  readonly setClassicPaint?: (enabled: boolean) => void;
   readonly group: Group;
   readonly dimensions: AirframeDimensions;
   readonly parts: Readonly<Record<AirframePartName, Mesh>>;
@@ -284,20 +287,20 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
  * with a runtime string it cannot rewrite. The three images are the airframe's only binary files and
  * they live under `src/assets/airframe/`, the one place the architecture guard admits them.
  */
-const TEXTURE_URLS: Readonly<
-  Record<AirframeTextureStem, Readonly<Record<AirframeTextureKind, string>>>
-> = {
-  ranger: {
-    livery: new URL('../assets/airframe/ranger-livery.png', import.meta.url).href,
-    roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
-    bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
-  },
-  cub: {
-    livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
-    roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
-    bump: new URL('../assets/airframe/cub-bump.png', import.meta.url).href,
-  },
-};
+function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<AirframeTextureKind, string>>>> {
+  return {
+    ranger: {
+      livery: new URL('../assets/airframe/ranger-livery.png', import.meta.url).href,
+      roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
+      bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
+    },
+    cub: {
+      livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
+      roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
+      bump: new URL('../assets/airframe/cub-bump.png', import.meta.url).href,
+    },
+  };
+}
 
 /**
  * A 5x7 bitmap font, upper case and digits: the registration is the only lettering the livery needs.
@@ -750,7 +753,7 @@ function textureFor(profile: ShapeProfile, kind: AirframeTextureKind): Texture {
     }
     texture = new DataTexture(rgba, raster.width, raster.height, RGBAFormat, UnsignedByteType);
   } else {
-    texture = new TextureLoader().load(TEXTURE_URLS[profile.textureStem][kind]);
+    texture = new TextureLoader().load(textureUrls()[profile.textureStem][kind]);
   }
   texture.colorSpace = kind === 'livery' ? SRGBColorSpace : NoColorSpace;
   texture.wrapS = ClampToEdgeWrapping;
@@ -803,12 +806,14 @@ interface Livery {
   readonly navLightTail: Material;
 }
 
-function livery(profile: ShapeProfile): Livery {
+function livery(profile: ShapeProfile, atlas?: typeof textureFor): Livery {
   const palette = profile.livery;
   const matte = (color: number, roughness: number, metalness = 0): Material =>
     new MeshStandardMaterial({ color, roughness, metalness });
-  const liveryMap = textureFor(profile, 'livery');
-  const roughnessMap = textureFor(profile, 'roughness');
+  // The live models use their own continuous paint. Don't decode two unused 1k maps
+  // every time the pilot switches aircraft. The measured reference keeps the atlas.
+  const liveryMap = atlas?.(profile, 'livery') ?? null;
+  const roughnessMap = atlas?.(profile, 'roughness') ?? null;
   // Foam is matte and grainy, fabric is a little satin: the scalar is the material family's, the map
   // is the grain and the wear, and three multiplies the two.
   const surfaceRoughness = profile.textureStem === 'cub' ? 0.8 : 1;
@@ -974,8 +979,13 @@ function angle(value: number): number {
 
 /** Build the whole airframe from its own data file and its own shape profile. */
 export function buildAirframe(aircraft: Aircraft): AirframeModel {
+  return buildRig(aircraft, textureFor);
+}
+
+/** Shared geometry and linkages. Only the reference renderer requests the baked textures. */
+export function buildRig(aircraft: Aircraft, atlas?: typeof textureFor): AirframeModel {
   const dimensions = airframeDimensions(aircraft);
-  const materials = livery(dimensions.profile);
+  const materials = livery(dimensions.profile, atlas);
   const group = new Group();
   group.name = 'airframe';
 
@@ -1380,6 +1390,7 @@ export function disposeAirframe(model: AirframeModel): void {
     if (!(object instanceof Mesh)) {
       return;
     }
+    if (object instanceof InstancedMesh) object.dispose();
     geometries.add(object.geometry);
     const material = object.material;
     for (const one of Array.isArray(material) ? material : [material]) {

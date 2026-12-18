@@ -16,7 +16,7 @@
  * 3. **`adoptedPilot`** — how a validated registration reaches the flight: a
  *    `Pilot` built with it, carrying the state the previous pilot had.
  *
- * ## Nothing is guessed, and nothing is saved
+ * ## Calibration is explicit
  *
  * An axis index, an inversion and three endpoints are **that device's** numbers.
  * They are captured from the device in front of the owner (`capture`), never
@@ -28,10 +28,8 @@
  * reads here is the message a broken registration would throw, and the rules
  * (ordering, inversion, duplicate indices, unknown keys) are not written twice.
  *
- * The registration is **session-only**: it lives in the page's memory (`main.ts`
- * owns one variable) and is replaced by a new one at the next calibration. Nothing
- * is written to `localStorage`, `sessionStorage`, the Cache API or a file — saving
- * device profiles is not in this milestone (S4).
+ * The active registration lives in the page's memory. The optional profile shelf
+ * can keep a copy when the user saves. Loading it only fills the review step.
  *
  * ## Re-entering starts from what the device already is
  *
@@ -80,6 +78,8 @@ import {
 } from '../io/gamepad';
 import { normaliseLeverAxis, normaliseStickAxis } from '../io/reports';
 import { Pilot } from './input';
+import { matchesPad } from './device-profiles';
+import { ProfileControls } from './profile-controls';
 
 /** The key that opens and closes the calibration screen. It is not a flight key. */
 export const CALIBRATION_KEY = 'KeyI';
@@ -439,6 +439,58 @@ export class CalibrationScreen {
     return this.step;
   }
 
+  connectedDevice(): GamepadLike | undefined {
+    return this.pad();
+  }
+
+  deviceIds(): string[] {
+    return [...new Set(this.pads.flatMap(pad => pad?.connected && pad.id ? [pad.id] : []))];
+  }
+
+  /** Selecting another pad only changes the draft, never the active pilot. */
+  chooseDevice(id: string): boolean {
+    if (!this.openFlag || !id || !livePad(this.pads, id) || id === this.padId) return false;
+    const active = this.host.current();
+    this.padId = id;
+    this.seen = true;
+    this.lost = false;
+    if (active?.padId === id) {
+      this.kind = active.kind;
+      this.draft = seedDraft(active);
+    } else this.draft = emptyDraft();
+    this.step = 'device';
+    this.refresh();
+    return true;
+  }
+
+  /** A saved mapping is always reviewed against live axes before applying. */
+  reviewProfile(registration: GamepadRegistration): boolean {
+    const pad = this.pad();
+    if (!this.openFlag || !pad || !matchesPad(registration, pad, this.kind)) return false;
+    this.draft = seedDraft(registration);
+    this.refresh();
+    this.step = 'review';
+    return this.canApply;
+  }
+
+  /** Saving must reflect exactly what the pilot accepted, including any later edits. */
+  activeProfile(): GamepadRegistration | undefined {
+    const active = this.host.current();
+    if (!this.openFlag || this.problems.length || !active || active.padId !== this.padId || active.kind !== this.kind) return;
+    const axes = seedDraft(active);
+    return CALIBRATION_CHANNELS.every(name => {
+      const a = axes[name], b = this.draft[name];
+      return a.index === b.index && a.invert === b.invert && a.low === b.low &&
+        a.high === b.high && a.center === b.center;
+    }) ? active : undefined;
+  }
+
+  useKeyboard(): void {
+    if (!this.openFlag || !this.host.current()) return;
+    this.host.adopt(undefined);
+    this.applied = true;
+  }
+
   /** All assignable live axes, including those the pilot has yet to identify. */
   rawAxes(): readonly (number | undefined)[] {
     const pad = this.pad();
@@ -448,7 +500,12 @@ export class CalibrationScreen {
 
   /** True when the draft validates and there is a device to register it for. */
   get canApply(): boolean {
-    return this.openFlag && this.padId !== '' && this.problems.length === 0;
+    const pad = this.pad();
+    // An unchanged active registration may be re-applied after a disconnect.
+    // Any new mapping needs a fresh reading on every assigned axis.
+    if (!pad) return !!this.activeProfile();
+    return this.openFlag && this.problems.length === 0 &&
+      CALIBRATION_CHANNELS.every(channel => rawSample(pad, this.draft[channel].index) !== undefined);
   }
 
   /**
@@ -1057,9 +1114,12 @@ export class CalibrationOverlay {
 
   private readonly review: Readonly<Record<CalibrationChannel, ReviewRow>>;
 
+  private readonly profiles: ProfileControls;
+
   constructor(root: HTMLElement, screen: CalibrationScreen) {
     this.root = root;
     this.screen = screen;
+    this.profiles = new ProfileControls(screen, () => this.render());
 
     this.status = required(root, '[data-cal-status]');
     this.banner = required(root, '[data-cal-banner]');
@@ -1154,8 +1214,7 @@ export class CalibrationOverlay {
         // registration back, from anywhere inside it.
         event.preventDefault();
         event.stopPropagation();
-        this.screen.cancel();
-        this.render();
+        this.cancel();
         return;
       }
       if (isEditingTarget(event.target)) {
@@ -1163,6 +1222,11 @@ export class CalibrationOverlay {
         event.stopPropagation();
       }
     });
+  }
+
+  cancel(): void {
+    this.screen.cancel();
+    this.render();
   }
 
   /** Open or close the panel: `I`, from anywhere on the page. */
@@ -1198,6 +1262,7 @@ export class CalibrationOverlay {
    */
   render(): void {
     if (!this.screen.isOpen) {
+      this.profiles.close();
       if (!this.root.hidden) {
         this.root.hidden = true;
         if (this.root.contains(document.activeElement)) {
@@ -1209,6 +1274,7 @@ export class CalibrationOverlay {
 
     this.root.hidden = false;
     const view = this.screen.view();
+    this.profiles.render(view);
 
     this.meters.hidden = view.step !== 'device' && view.step !== 'assign';
     const axes = this.screen.rawAxes();
@@ -1270,7 +1336,7 @@ export class CalibrationOverlay {
     );
     setText(
       this.actions.apply,
-      view.applied ? 'Aplicado · Volver a aplicar' : 'Usar dispositivo',
+      this.screen.activeProfile() ? 'Aplicado · Volver a aplicar' : 'Usar dispositivo',
     );
     this.actions.close.textContent = view.applied ? 'Listo' : 'Cerrar';
   }

@@ -14,7 +14,7 @@
  * remembered while the Cub is flown, so going back finds the variant just left.
  */
 
-import type { Aircraft } from '../core/aircraft';
+import { stallSpeed, wingLoading, type Aircraft } from '../core/aircraft';
 import {
   AIRCRAFT_REGISTRY,
   RANGER_ID,
@@ -119,6 +119,19 @@ export function unmodelledNotes(state: SelectorState): readonly string[] {
   );
 }
 
+const axisNames: Record<AxisId, string> = {
+  structure: 'Estructura', power: 'Motor', gear: 'Tren',
+};
+
+const itemText: Record<Selection[AxisId], [label: string, detail: string]> = {
+  foam: ['Espuma EPO', 'El material del Ranger de serie.'],
+  balsa: ['Balsa', 'Menos masa y resistencia aerodinámica. Tolera menos daño.'],
+  electric: ['Eléctrico', 'Respuesta rápida al acelerador.'],
+  nitro: ['Nitro', 'Dos tiempos con una respuesta más lenta al acelerador.'],
+  tricycle: ['Triciclo', 'Rueda de dirección en el morro.'],
+  conventional: ['Rueda de cola', 'Tren principal adelantado y rueda de dirección en la cola.'],
+};
+
 /** The DOM half: draws the state and reports one choice at a time. */
 export class SelectorPanel {
   private state: SelectorState;
@@ -128,6 +141,7 @@ export class SelectorPanel {
     private readonly root: HTMLElement,
     initial: SelectorState,
     private readonly onChange: (state: SelectorState, aircraft: Aircraft) => void,
+    private readonly language: 'en' | 'es' = 'en',
   ) {
     this.state = initial;
     this.render();
@@ -175,7 +189,7 @@ export class SelectorPanel {
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', () => {
       button.blur();
-      pick();
+      if (!pressed) pick();
     });
     return button;
   }
@@ -198,7 +212,8 @@ export class SelectorPanel {
   }
 
   private render(): void {
-    const parts: HTMLElement[] = [this.text('selector__title', 'Aircraft')];
+    const es = this.language === 'es';
+    const parts: HTMLElement[] = [this.text('selector__title', es ? 'Elige un avión' : 'Aircraft')];
     const models = document.createElement('span');
     models.className = 'selector__choices';
     for (const entry of AIRCRAFT_REGISTRY) {
@@ -208,36 +223,61 @@ export class SelectorPanel {
         ),
       );
     }
-    parts.push(this.line('Model', models));
+    parts.push(this.line(es ? 'Modelo' : 'Model', models));
 
     const configuration = configurationOf(this.state);
     if (configuration === undefined) {
-      parts.push(this.text('selector__note', 'A fixed airframe: no variants to choose.'));
+      parts.push(this.text('selector__note', es
+        ? 'Configuración fija con rueda de cola y flaps de tres posiciones.'
+        : 'A fixed airframe: no variants to choose.'));
     } else {
       for (const axis of AXES) {
         const choices = document.createElement('span');
         choices.className = 'selector__choices';
         for (const item of axis.items) {
+          const [label, summary] = es ? itemText[item.id as Selection[AxisId]] : [item.label, item.summary];
           choices.append(
             this.button(
-              item.label,
+              label,
               item.id === this.state.selection[axis.id],
-              item.summary,
+              summary,
               () => this.choose(withAxisItem(this.state, axis.id, item.id)),
             ),
           );
         }
-        parts.push(this.line(axis.label, choices));
+        parts.push(this.line(es ? axisNames[axis.id] : axis.label, choices));
       }
       const { wingLoading, stallSpeed } = configuration.derived;
-      parts.push(
+      if (!es) parts.push(
         this.text(
           'selector__derived',
           `${wingLoading.toFixed(1)} kg/m\u00b2   stall ${stallSpeed.toFixed(1)} m/s`,
         ),
       );
-      for (const note of unmodelledNotes(this.state)) {
+      if (!es) for (const note of unmodelledNotes(this.state)) {
         parts.push(this.text('selector__note', `not modelled \u2014 ${note}`));
+      }
+    }
+    if (es) {
+      const aircraft = aircraftFor(this.state);
+      const mass = Math.round(1000 * aircraft.mass.allUpMass);
+      const span = Math.round(1000 * aircraft.geometry.wingspan);
+      const speed = Math.round(stallSpeed(aircraft) * 3.6);
+      parts.push(this.text('selector__derived',
+        `${span} mm · ${mass} g · ${wingLoading(aircraft).toFixed(1)} kg/m² · Pérdida ≈ ${speed} km/h`));
+      const { structure, power } = this.state.selection;
+      if (configuration && structure === 'balsa') {
+        parts.push(this.text('selector__note', 'La balsa conserva la rigidez del ala de espuma en la simulación.'));
+      }
+      if (configuration && power === 'nitro') {
+        parts.push(this.text('selector__note', 'El nitro conserva la masa y el centro de gravedad durante el vuelo.'));
+      }
+      parts.push(this.text('selector__note', this.locked
+        ? 'La lección usa el Ranger de serie.'
+        : 'Cada cambio reinicia el vuelo en la pista.'));
+      if (configuration?.configuration !== DEFAULT_CONFIGURATION) {
+        parts.push(this.button('Volver al Ranger de serie', false, 'Espuma EPO, motor eléctrico y tren triciclo',
+          () => this.choose(DEFAULT_SELECTOR_STATE)));
       }
     }
     this.root.replaceChildren(...parts);

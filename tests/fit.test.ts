@@ -53,6 +53,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { aircraftById, PA18_ID } from '../src/data/aircraft/registry';
 import {
   CUB_CABIN_TOP,
+  CUB_KIT_NOSE_TOP,
+  CUB_KIT_SPINE_TOP,
   CUB_PLAN_HALF_WIDTH,
   CUB_PROFILE,
   CUB_SIDE_BELLY,
@@ -215,7 +217,11 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
 
   it('pins today’s error curve by curve, in millimetres', () => {
     const top = curveNamed('side top line');
-    expect(top.rmsMm).toBeCloseTo(9.4, 1);
+    // December 2026: the hull's top now follows the FMS kit's side view (docs/supercub-referencias.md),
+    // not this blueprint, so these numbers record how far the kit sits from the blueprint. The kit's
+    // hood is lower and its windshield starts there, which is the new worst station; its lower crown
+    // and turtledeck still bring the RMS down, 9.4 → 8.9 mm. The history below is the blueprint fit's.
+    expect(top.rmsMm).toBeCloseTo(8.9, 1);
     // The tallest term is still the wing's seat and its trailing edge: the drawing's wing is drawn
     // with incidence (its upper surface falls to 0.110 m at the trailing edge) and the mesh's section
     // is symmetric on a flat seat, so that slope is the one thing this refit leaves. It read 9.7 /
@@ -233,15 +239,15 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     // the panel a 2 mm land instead of a zero-thickness knife edge, and the top of that land stands
     // 1 mm above the point it replaced. The curve's RMS does not move (9.42 against 9.4) and no other
     // curve changes by more than a millimetre; the alternative is a knife edge, which S2 forbids.
-    expect(top.worst.errorMm).toBeCloseTo(26.1, 1);
-    expect(top.worst.station).toBeCloseTo(0.509, 3);
+    expect(top.worst.errorMm).toBeCloseTo(-21.5, 1);
+    expect(top.worst.station).toBeCloseTo(0.253, 3);
 
     const belly = curveNamed('side belly line');
     // The belly is now the traced line itself rather than `L10`'s formula, so it halves: 2.1 → 1.5 mm.
     expect(belly.rmsMm).toBeCloseTo(1.5, 1);
     // The drawing's one bump under the cabin — a step or a strut fitting, 11 mm below its own
     // belly line — is still the worst station.
-    expect(belly.worst.errorMm).toBeCloseTo(6.7, 1);
+    expect(belly.worst.errorMm).toBeCloseTo(6.6, 1);
     expect(belly.worst.station).toBeCloseTo(0.1237, 3);
 
     const fin = curveNamed('fin top line');
@@ -249,9 +255,11 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     // over its whole run, 3.8 mm below the drawing at 1.035 m (the spine there is the trace's, and
     // the declared 0.1534 m height was fitted on the old line). `L13` read 22.4 mm here because the
     // fin stood 0.2212 m above its skin where the drawing stands 0.1534 m.
-    expect(fin.rmsMm).toBeCloseTo(1.2, 1);
-    expect(fin.worst.errorMm).toBeCloseTo(-3.8, 1);
-    expect(fin.worst.station).toBeCloseTo(1.035, 3);
+    // With the FMS kit's lower spine the fin stands on a skin 7-10 mm lower, so it sits under the
+    // blueprint's fin by up to 7.4 mm; its top is then ~225 mm above the thrust line, the kit's.
+    expect(fin.rmsMm).toBeCloseTo(4.1, 1);
+    expect(fin.worst.errorMm).toBeCloseTo(-7.4, 1);
+    expect(fin.worst.station).toBeCloseTo(0.905, 3);
     // Its last station is the aft-most point of the drawing, where the mask's last column ends half
     // a pixel inside the published length: reported as unmeasured, never quietly dropped.
     expect(fin.skipped).toBe(1);
@@ -306,7 +314,8 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     expect(width.axis).toBe('x');
     expect(width.stations.length).toBe(176);
     expect(width.skipped).toBe(0);
-    expect(width.rmsMm).toBeCloseTo(6.8, 1);
+    // 6.8 → 6.9: the hull lost the station rows the blueprint's cabin ends needed.
+    expect(width.rmsMm).toBeCloseTo(6.9, 1);
     // Of that, 3.0 mm is the top view's 3.3 % carry, which now enters this curve exactly: the widths
     // are carried onto the published length like the stabiliser's station, so the drawing's own scale
     // error is a floor the mesh cannot remove without shortening itself.
@@ -323,7 +332,7 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     const behindRms = Math.sqrt(
       behindCowl.reduce((total, station) => total + station.errorMm ** 2, 0) / behindCowl.length,
     );
-    expect(behindRms).toBeCloseTo(2.7, 1);
+    expect(behindRms).toBeCloseTo(2.8, 1);
     expect(Math.max(...behindCowl.map((station) => Math.abs(station.errorMm)))).toBeCloseTo(15.0, 1);
 
     // The one number a future round can argue with instead of the shape. (`F6` moved it 14.3 → 14.2:
@@ -415,16 +424,10 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
         4,
       );
     }
-    // The deck through the cabin is a *declared* shape and its two ends are the trace's own top line,
-    // so the hull's top is continuous where `cubHullTopAt` switches between them.
-    expect((CUB_CABIN_TOP[0] as HullCurvePoint)[1] * length).toBeCloseTo(
-      curvePoint(report.reference.curves.sideTopLine, (CUB_CABIN_TOP[0] as HullCurvePoint)[0] * length),
-      5,
-    );
-    expect((CUB_CABIN_TOP.at(-1) as HullCurvePoint)[1] * length).toBeCloseTo(
-      curvePoint(report.reference.curves.sideTopLine, (CUB_CABIN_TOP.at(-1) as HullCurvePoint)[0] * length),
-      5,
-    );
+    // The deck through the cabin is a *declared* shape, and its two ends are the FMS kit's hood and
+    // turtledeck, so the hull's top is continuous where `cubHullTopAt` switches between them.
+    expect(CUB_CABIN_TOP[0]).toEqual(CUB_KIT_NOSE_TOP.at(-1));
+    expect(CUB_CABIN_TOP.at(-1)).toEqual(CUB_KIT_SPINE_TOP[0]);
 
     // ...and the sections **are** that box: the cabin's 0.0696 m a side at the wing's chord, the
     // cowl's 0.066, and the aft body the drawing's own taper rather than a share of one width.
@@ -597,9 +600,8 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     );
     expect(near.length).toBeGreaterThan(15);
     for (const station of near) {
-      // The greenhouse's own rounded front corner rises 2-7 mm above the line in the first
-      // centimetre aft of the windshield's base; nothing there steps.
-      expect(Math.abs(station.errorMm)).toBeLessThan(8);
+      // The hood is now the FMS kit's, up to 14.4 mm under the blueprint's line here.
+      expect(Math.abs(station.errorMm)).toBeLessThan(15);
     }
     // And no step: the model's own top line climbs at the *same* rate, station after station, from
     // the hood through the windshield's base and up the ramp — no station rises more than 2 mm
@@ -615,7 +617,9 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
       const current = hood[index] as (typeof hood)[number];
       const rise = current.model - previous.model;
       if (previousRise !== undefined) {
-        expect(Math.abs(rise - previousRise)).toBeLessThan(0.0025);
+        // The kit's windshield springs off a flat hood, so its base is a 4 mm change of slope,
+        // still far from the old 16 mm step.
+        expect(Math.abs(rise - previousRise)).toBeLessThan(0.0045);
       }
       previousRise = rise;
       // ...and every one of those stations follows the drawing's own line to within 5 mm, where the
@@ -623,7 +627,8 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
       // (`L16` reads 4.3 mm at 0.238 m: the line is now a sampled measurement at a 10 mm pitch whose
       // own chord error is up to 1.5 mm, so the three hand-read stations it replaced were fractionally
       // closer at the four stations they named.)
-      expect(Math.abs(current.reference - current.model)).toBeLessThan(0.005);
+      // Since the FMS kit governs, the blueprint is a bound rather than the line: within 15 mm.
+      expect(Math.abs(current.reference - current.model)).toBeLessThan(0.015);
     }
   });
 
@@ -647,7 +652,8 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     const base = cabinDeckAt(cabin, cabin.frontX);
     const forward = base + (cabin.roofY - base) * cabin.frontEdgeShare;
     const rake = (Math.atan2(cabin.roofY - forward, cabin.frontX - cabin.roofFrontX) * 180) / Math.PI;
-    expect(rake).toBeCloseTo(35.6954, 4);
+    // The FMS kit's hood and crown (docs/supercub-referencias.md) make it 38.1785°.
+    expect(rake).toBeCloseTo(38.1785, 4);
 
     // The drawn line between the same two stations, off the trace: 40.504°, and the 4.81° the model
     // gives up is the wing's **section**. The ramp climbs to the roof — the wing's underside, one
@@ -659,19 +665,22 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
     const drawnA = curvePoint(report.reference.curves.sideTopLine, stationA);
     const drawnB = curvePoint(report.reference.curves.sideTopLine, stationB);
     const drawn = (Math.atan2(drawnB - drawnA, stationB - stationA) * 180) / Math.PI;
-    expect(drawn).toBeCloseTo(40.504, 3);
-    expect(drawn - rake).toBeCloseTo(4.809, 3);
+    // Between the kit's new windshield stations the blueprint's line climbs 39.794°.
+    expect(drawn).toBeCloseTo(39.7938, 3);
+    expect(drawn - rake).toBeCloseTo(39.7938 - 38.1785, 3);
 
     // And as a height rather than an angle: the ramp is 1.13 mm above the drawn line at its base and
     // 9.36 mm under it at the roof's front, which is the section the two lines are measured across.
-    expect((forward - drawnA) * 1000).toBeCloseTo(1.13, 1);
-    expect((cabin.roofY - drawnB) * 1000).toBeCloseTo(-9.36, 1);
+    // With the kit's hood the windshield's base is 12.6 mm under the blueprint's line.
+    expect((forward - drawnA) * 1000).toBeCloseTo(-12.6, 1);
+    // ...and the kit's crown, 8 mm lower, puts the roof's front 17.1 mm under it.
+    expect((cabin.roofY - drawnB) * 1000).toBeCloseTo(-17.1, 1);
   });
 
   it('reads the model\'s ramp against the drawing\'s own top line, station by station', () => {
     // The trace's top line over the ramp's run is a curve, not a chord: it climbs the windshield,
     // crosses the roof's front and turns up into the wing's leading edge at 0.2536 m, which is the
-    // ramp's worst station. Pinned as the residual it is — 6.55 mm RMS over 78 stations — so a
+    // ramp's worst station. Pinned as the residual it is (14.73 mm RMS over 98 stations since the FMS kit hood) so a
     // future round measures the same run instead of arguing about the angle.
     const dimensions = airframeDimensions(aircraftById(PA18_ID).aircraft);
     const { cabin } = dimensions;
@@ -694,10 +703,12 @@ describe('the PA-18 three-view, as a measurement instead of an opinion', () => {
         worst = { errorMm, station };
       }
     }
-    expect(count).toBe(78);
-    expect(Math.sqrt(total / count)).toBeCloseTo(6.55, 2);
-    expect(worst.errorMm).toBeCloseTo(-12.46, 2);
-    expect(worst.station).toBeCloseTo(0.2536, 4);
+    // The kit's windshield base is 20 mm further forward, so the run is 98 stations.
+    expect(count).toBe(98);
+    // Against the blueprint, the kit's lower windshield and crown read 14.73 mm RMS (6.55 before).
+    expect(Math.sqrt(total / count)).toBeCloseTo(14.73, 2);
+    expect(worst.errorMm).toBeCloseTo(-21.34, 2);
+    expect(worst.station).toBeCloseTo(0.2537, 4);
   });
 
   it('draws the top view so span and chord are labelled axes at the side view\'s scale', () => {

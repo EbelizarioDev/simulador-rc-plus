@@ -860,7 +860,8 @@ describe('each airframe is drawn from its own shape profile', () => {
     const cubCabin = fuselageShapeAt(cubDimensions, 0.35);
     expect(cubCabin.halfWidth).toBeCloseTo(0.069569, 5);
     expect(cubCabin.halfWidth / (cubDimensions.fuselageWidth / 2)).toBeCloseTo(1.0395, 3);
-    expect(fuselageShapeAt(cubDimensions, 0.5).halfWidth).toBeCloseTo(0.051984, 5);
+    // 0.5 L now falls between the 0.47 L row and the kit's rear ramp at 0.53 L.
+    expect(fuselageShapeAt(cubDimensions, 0.5).halfWidth).toBeCloseTo(0.052243, 5);
     const rangerCabin = fuselageShapeAt(airframeDimensions(AIRCRAFT), 0.5);
     expect(cub.fuselage.stations).not.toBe(ranger.fuselage.stations);
     // The Cub's hull is narrower in proportion than the Ranger's, and the Ranger's is
@@ -884,14 +885,17 @@ describe('each airframe is drawn from its own shape profile', () => {
     // the roof runs 0.2126 L from the roof's front corner (0.23755 L) to the wing's trailing edge
     // (0.45012 L). `L13` moved the roof's rear from the DWG's handle `4DB` (0.6073 m) to the wing's
     // own trailing edge (0.5114 m) because the three-view's top line starts down there.
-    expect((cabin.frontX - cabin.roofRearX) / length).toBeCloseTo(0.28057, 4);
-    expect(cabin.frontX - cabin.roofRearX).toBeCloseTo(0.31873, 4);
+    // The FMS kit's low hood moved the windshield's base forward to 0.152 L (docs/supercub-referencias.md):
+    // the greenhouse is now 29.8 % of the length, 0.3387 m, and the roof itself is unchanged.
+    expect((cabin.frontX - cabin.roofRearX) / length).toBeCloseTo(0.29812, 4);
+    expect(cabin.frontX - cabin.roofRearX).toBeCloseTo(0.33866, 4);
     expect((cabin.roofFrontX - cabin.roofRearX) / length).toBeCloseTo(0.21257, 4);
     // The roof is the wing's seat by rule: its rear *is* the wing's trailing edge.
     expect(cabin.roofRearX).toBeCloseTo(cubDimensions.wing.leadingEdgeX - cubDimensions.wing.rootChord, 9);
-    // The windshield's base is 169.79 units behind the spinner, the roof's front corner
+    // The blueprint put the windshield's base 169.79 units behind the spinner, the roof's front corner
     // 232.96, and the wing's leading edge is that same corner (232.97).
-    expect((cubDimensions.noseX - cabin.frontX) / length).toBeCloseTo(0.16955, 4);
+    // The FMS kit's hood: the windshield's base moved forward to 0.152 L (see CUB_KIT_NOSE_TOP).
+    expect((cubDimensions.noseX - cabin.frontX) / length).toBeCloseTo(0.152, 4);
     expect((cubDimensions.noseX - cabin.roofFrontX) / length).toBeCloseTo(0.2375, 3);
     expect((cubDimensions.noseX - cubDimensions.wing.leadingEdgeX) / length).toBeCloseTo(
       0.23266,
@@ -957,7 +961,9 @@ describe('the windshield rake is the profile\'s, measured on the cabin', () => {
     // `F6` re-read this pin on the **skin** instead of on the straight deck line, and it did not
     // move: both of the ramp's two points were already off that line (see the F6 suite below), so
     // the rake is re-derived here to four decimals rather than inherited at one.
-    expect(rake).toBeCloseTo(35.6954, 3);
+    // With the FMS kit's hood (42 mm at the windshield's base) and the kit's 120 mm crown the
+    // ramp is 38.2°, against the kit drawing's ~32° over a longer nose the wing stations keep out.
+    expect(rake).toBeCloseTo(38.1785, 3);
     // ...and the glazing sits on that plane rather than tilting off it: the pane stands proud
     // of the section it follows, which flattens its own measured rise by a whisker.
     const paneStations = [
@@ -972,7 +978,7 @@ describe('the windshield rake is the profile\'s, measured on the cabin', () => {
     const aft = Math.min(...paneStations);
     const paneRake =
       (Math.atan2(paneCrown(aft) - paneCrown(forward), forward - aft) * 180) / Math.PI;
-    expect(Math.abs(paneRake - 35.7)).toBeLessThan(0.3);
+    expect(Math.abs(paneRake - rake)).toBeLessThan(0.3);
   });
 
   it('is not the Cub\'s rake on the Ranger, whose ramp is its own', () => {
@@ -1046,12 +1052,13 @@ describe('the greenhouse is seated on the hull\'s own skin (F6)', () => {
     // drawing's own 0.1416 m peak — and its rise above the deck under it *is* the declared 0.0589 m
     // now, where the straight line lifted the base 11.47 mm off the skin there and shrank the drawn
     // greenhouse. At the dip's bottom the base drops the full 16.79 mm and the drawn rise grows by it.
-    expect(cub.cabin.roofY).toBeCloseTo(0.12779, 5);
+    // The FMS kit's crown, 8 mm under the blueprint's 0.12779 m (docs/supercub-referencias.md).
+    expect(cub.cabin.roofY).toBeCloseTo(0.12001, 5);
     expect(cub.cabin.roofY - cabinDeckAt(cub.cabin, cub.cabin.stationX)).toBeCloseTo(
       cub.cabin.height,
       9,
     );
-    expect(cub.cabin.height).toBeCloseTo(0.0588931, 7);
+    expect(cub.cabin.height).toBeCloseTo(0.0552874, 7);
   });
 
   it('keeps the glazing\'s sill clear of the hull at every station', () => {
@@ -1469,7 +1476,8 @@ describe('the Cub\'s outlines are curves, not boxes', () => {
 
   it('tapers the rear fuselage to the tailpost along the drawing\'s spine', () => {
     const samples = 600;
-    const from = 0.625;
+    // From the cabin's rear ramp, which the FMS kit's turtledeck moved forward to 0.53 L.
+    const from = 0.53;
     const top: number[] = [];
     const bottom: number[] = [];
     for (let index = 0; index <= samples; index += 1) {
@@ -1489,7 +1497,7 @@ describe('the Cub\'s outlines are curves, not boxes', () => {
       expect(top[index] as number).toBeLessThanOrEqual(top[index - 1] as number);
       expect(bottom[index] as number).toBeGreaterThanOrEqual(bottom[index - 1] as number);
     }
-    // ...and it does fall, by the drawing's own 10.9 mm over that run. The staircase is the trace's:
+    // ...and it does fall, by the kit's 10.3 mm over that run. The staircase is the trace's:
     // its lines are 1-3 px thick, so three consecutive stations read the same height.
     expect((top[0] as number) - (top[samples] as number)).toBeGreaterThan(0.008);
     expect(bottom[samples] as number).toBeGreaterThan(-1e-6);
@@ -1528,7 +1536,10 @@ describe('the Cub\'s outlines are curves, not boxes', () => {
       return worst;
     };
     expect(depart(bottom)).toBeGreaterThan(0.001);
-    expect(depart(top)).toBeLessThan(0.0015);
+    // The FMS kit's turtledeck falls fast behind the ramp and then flattens, so the top line now
+    // departs its chord by 6.6 mm: a curve, but no hump above it.
+    expect(depart(top)).toBeGreaterThan(0.004);
+    expect(depart(top)).toBeLessThan(0.008);
   });
 
   it('gets the sections rounder toward the tailpost', () => {
@@ -1847,7 +1858,8 @@ describe('the refitted Cub keeps the shapes the drawing demands', () => {
     // The wing's lowest skin *is* that level, and its top is the drawing's own line: 0.1416 m above
     // the thrust line at its thickest, the peak `L12` measured on the three-view.
     expect(bounds(wingGeometry(cub)).min.y).toBeCloseTo(cabin.roofY, 6);
-    expect(bounds(wingGeometry(cub)).max.y).toBeCloseTo(0.142, 3);
+    // The wing stands on the FMS kit's lower crown, so its top came down with it from 0.142 m.
+    expect(bounds(wingGeometry(cub)).max.y).toBeCloseTo(0.1342, 3);
     expect(cub.wing.thickness).toBeCloseTo(0.0148, 4);
   });
 

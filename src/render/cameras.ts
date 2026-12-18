@@ -35,6 +35,7 @@ import { FORWARD, rotateBodyToWorld } from '../core/frames';
 import type { FlightState } from '../core/simulation';
 import type { AirframeDimensions } from './geometry';
 import { attitudeToThree, nedToThree } from './frame';
+import { eyeHeight, homeSpot, type Spot } from './pilot-position';
 
 export type CameraMode = 'chase' | 'cockpit' | 'side' | 'free' | 'pilot-station';
 
@@ -61,9 +62,6 @@ export const CHASE_LAG_SECONDS = 0.12;
 
 /** The fixed side view: mid-strip, eight metres east of the centreline. */
 export const SIDE_VIEW_POSITION: readonly [number, number, number] = [20, 1.2, 8];
-
-/** Standing eye height, just behind the central marked pilot station. */
-const PILOT_STATION_POSITION = [10, 1.65, -11] as const;
 
 /** Vertical field of view, degrees. Wide enough to keep the strip in frame. */
 export const CAMERA_FIELD_OF_VIEW_DEGREES = 55;
@@ -259,6 +257,7 @@ const EYE_ROTATION = new Quaternion().setFromAxisAngle(
 
 /** A camera rig over an airframe: one camera, four ways of placing it. */
 export class CameraRig {
+  pilotSpot: Spot = homeSpot;
   readonly camera: PerspectiveCamera;
 
   private currentMode: CameraMode = 'chase';
@@ -386,7 +385,8 @@ export class CameraRig {
     if (this.mode === 'cockpit') {
       this.placeCockpit(state);
     } else if (this.mode === 'side' || this.mode === 'pilot-station') {
-      this.placeObserver(state, this.mode === 'side' ? SIDE_VIEW_POSITION : PILOT_STATION_POSITION);
+      this.placeObserver(state, this.mode === 'side' ? SIDE_VIEW_POSITION :
+        [this.pilotSpot.north, eyeHeight, this.pilotSpot.east]);
     } else if (this.mode === 'free') {
       this.placeFree(state);
     } else {

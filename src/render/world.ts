@@ -51,7 +51,6 @@ import {
   EquirectangularReflectionMapping,
   Float32BufferAttribute,
   Fog,
-  IcosahedronGeometry,
   InstancedMesh,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -67,6 +66,8 @@ import {
   type Texture,
 } from 'three';
 
+import { crown, leaves } from './foliage';
+import { hills as hillGeometry } from './hills';
 import type { Vec3 } from '../core/frames';
 
 /** The strip: it runs north from the origin, as in `tools/demo/flight.ts`. */
@@ -173,14 +174,14 @@ export const RIDGE_HEIGHT_M = 70;
 export const RIDGE_INNER_RADIUS_M = 420;
 export const RIDGE_CREST_RADIUS_M = 760;
 /** Enough segments for a skyline, few enough that the ring is 192 triangles. */
-const RIDGE_SEGMENTS = 96;
+
 
 /** The seed the whole field is drawn from. No `Math.random` anywhere below. */
 export const TREE_SEED = 0x5eedf13d;
 
 /** A tree's height above the ground, in metres: a model field's tree line. */
-const TREE_HEIGHT_MIN_M = 7;
-const TREE_HEIGHT_MAX_M = 13;
+const TREE_HEIGHT_MIN_M = 4;
+const TREE_HEIGHT_MAX_M = 15;
 
 /** The perimeter fence, just outside the cleared infield. */
 const FENCE_NEAR_X = STRIP_NEAR_X - 60;
@@ -762,6 +763,25 @@ function strip(): { ground: BufferGeometry; markings: BufferGeometry } {
       }
     }
   }
+  // Northbound 36, southbound 18. Strokes in the same plane as the other markings.
+  const digits = {
+    1: ['010', '110', '010', '010', '111'],
+    3: ['111', '001', '111', '001', '111'],
+    6: ['111', '100', '111', '101', '111'],
+    8: ['111', '101', '111', '101', '111'],
+  };
+  for (const direction of [1, -1]) {
+    const x = direction === 1 ? STRIP_NEAR_X + 6.8 : far - 6.8;
+    const number = direction === 1 ? [digits[3], digits[6]] : [digits[1], digits[8]];
+    number.forEach((digit, side) => digit.forEach((row, i) => {
+      for (let k = 0; k < 3; k++) {
+        if (row[k] !== '1') continue;
+        const h = x + direction * (2 - i) * .6;
+        const z = direction * ((side - .5) * 1.92 + (k - 1) * .45);
+        paint.push({ x0: h - .3, x1: h + .3, z0: z - .225, z1: z + .225, y: 0 });
+      }
+    }));
+  }
 
   return { ground, markings: flatRects(paint) };
 }
@@ -813,17 +833,17 @@ function fieldTrees(): Tree[] {
       x,
       z,
       height,
-      trunk: height * (0.32 + random() * 0.12),
-      crown: height * (0.3 + random() * 0.1),
+      trunk: height * (0.24 + random() * 0.17),
+      crown: height * (0.33 + random() * 0.13),
       turn: random() * Math.PI * 2,
       tint: random(),
     });
   };
 
   // The tree line: two rows behind the fence, on both sides and round both ends.
-  const jitter = 3;
+  const jitter = 5;
   for (let row = 0; row < 2; row += 1) {
-    const offset = FENCE_HALF_WIDTH_M + 8 + row * 16;
+    const offset = FENCE_HALF_WIDTH_M + 8 + row * 22;
     for (let x = FENCE_NEAR_X - 40; x <= FENCE_FAR_X + 40; x += 8) {
       for (const side of [-1, 1]) {
         plant(x + (random() - 0.5) * jitter * 2, side * offset + (random() - 0.5) * jitter * 2);
@@ -839,7 +859,7 @@ function fieldTrees(): Tree[] {
   // Scattered clumps on a ring beyond the infield: woods, not a wall of trees.
   for (let clump = 0; clump < 26; clump += 1) {
     const angle = random() * Math.PI * 2;
-    const radius = 190 + random() * 170;
+    const radius = 170 + random() * 77;
     const centreX = FIELD_CENTRE_X + Math.cos(angle) * radius;
     const centreZ = Math.sin(angle) * radius;
     const count = 3 + Math.floor(random() * 5);
@@ -860,19 +880,15 @@ function treeMeshes(trees: readonly Tree[]): { trunks: InstancedMesh; canopies: 
     new MeshStandardMaterial({ color: 0x5b4632, roughness: 1, metalness: 0 }),
     trees.length,
   );
-  const canopies = new InstancedMesh(
-    new IcosahedronGeometry(1, 0),
-    new MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }),
-    trees.length,
-  );
+  const canopies = new InstancedMesh(crown(), leaves(), trees.length);
 
   const matrix = new Matrix4();
   const position = new Vector3();
   const turn = new Quaternion();
   const scale = new Vector3();
   const axis = new Vector3(0, 1, 0);
-  const dark = new Color(0x486433);
-  const light = new Color(0x6c8a45);
+  const dark = new Color(0x304729);
+  const light = new Color(0x6b8740);
   const tint = new Color();
 
   for (let index = 0; index < trees.length; index += 1) {
@@ -884,7 +900,7 @@ function treeMeshes(trees: readonly Tree[]): { trunks: InstancedMesh; canopies: 
     matrix.compose(position, turn, scale);
     trunks.setMatrixAt(index, matrix);
 
-    // The crown: a low-poly ball, its base inside the trunk's top.
+    // The crown sits over the end of the trunk.
     position.set(tree.x, tree.trunk + tree.crown * 0.75, tree.z);
     scale.set(tree.crown, tree.crown * 1.15, tree.crown);
     matrix.compose(position, turn, scale);
@@ -901,54 +917,7 @@ function treeMeshes(trees: readonly Tree[]): { trunks: InstancedMesh; canopies: 
   return { trunks, canopies };
 }
 
-/** The height of the ridge at an angle round the field, metres. Deterministic. */
-function ridgeHeight(angle: number): number {
-  const wave =
-    0.62 +
-    0.22 * Math.sin(2 * angle + 1.1) +
-    0.13 * Math.sin(5 * angle + 0.4) +
-    0.09 * Math.sin(9 * angle + 2.2);
-  // Never a notch down to nothing: a ridge line, not a saw blade.
-  return RIDGE_HEIGHT_M * Math.max(0.4, wave);
-}
-
-/**
- * The distant relief: a ring of low hills from the plain up to an undulating crest.
- *
- * Its farthest vertex is inside `FOG_FAR_M` by construction (`RIDGE_CREST_RADIUS_M`),
- * so the ridge can never draw a hard edge past the fog: its crest is already more
- * than four fifths sky colour, and the ground behind it is gone entirely.
- */
-function ridge(): BufferGeometry {
-  const positions: number[] = [];
-  for (let segment = 0; segment < RIDGE_SEGMENTS; segment += 1) {
-    const a0 = (segment / RIDGE_SEGMENTS) * Math.PI * 2;
-    const a1 = ((segment + 1) / RIDGE_SEGMENTS) * Math.PI * 2;
-    const inner = (angle: number): [number, number, number] => [
-      FIELD_CENTRE_X + Math.cos(angle) * RIDGE_INNER_RADIUS_M,
-      0,
-      Math.sin(angle) * RIDGE_INNER_RADIUS_M,
-    ];
-    const crest = (angle: number): [number, number, number] => [
-      FIELD_CENTRE_X + Math.cos(angle) * RIDGE_CREST_RADIUS_M,
-      ridgeHeight(angle),
-      Math.sin(angle) * RIDGE_CREST_RADIUS_M,
-    ];
-    const p0 = inner(a0);
-    const p1 = inner(a1);
-    const c0 = crest(a0);
-    const c1 = crest(a1);
-    // Wound so the slope faces the field (the normal points inward and up).
-    positions.push(...p0, ...c1, ...c0, ...p0, ...p1, ...c1);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.computeVertexNormals();
-  geometry.computeBoundingBox();
-  return geometry;
-}
-
-/** The perimeter fence: its posts as instances, its rails as one merged mesh. */
+/** The perimeter fence, batched into posts and rails. */
 function fence(): { posts: InstancedMesh; rails: BufferGeometry } {
   const places: { x: number; z: number }[] = [];
   for (let x = FENCE_NEAR_X; x <= FENCE_FAR_X; x += FENCE_POST_SPACING_M) {
@@ -1062,13 +1031,20 @@ function windSock(): { pole: Mesh; sock: WindSock } {
   pivot.position.set(poleAt.x, WIND_SOCK_POLE_M, poleAt.z);
 
   // A tapered, open tube along +X: the mouth at the pivot, the tip outboard.
-  const sockGeometry = new CylinderGeometry(0.12, 0.32, WIND_SOCK_LENGTH_M, 8, 1, true);
+  const sockGeometry = new CylinderGeometry(0.12, 0.32, WIND_SOCK_LENGTH_M, 12, 1, true);
   sockGeometry.rotateZ(-Math.PI / 2);
   sockGeometry.translate(WIND_SOCK_LENGTH_M / 2, 0, 0);
+  const fabric = new Uint8Array(4 * 5);
+  for (let i = 0; i < 5; i++) {
+    fabric.set(i % 2 ? [255, 251, 240, 255] : [255, 82, 8, 255], 4 * i);
+  }
+  const bands = new DataTexture(fabric, 1, 5);
+  bands.colorSpace = SRGBColorSpace;
+  bands.needsUpdate = true;
   const sock = new Mesh(
     sockGeometry,
     new MeshStandardMaterial({
-      color: 0xdd6a2c,
+      map: bands,
       roughness: 0.95,
       metalness: 0,
       side: DoubleSide, // an open tube seen from the mouth is still a sock
@@ -1179,8 +1155,8 @@ export function buildWorld(options: WorldOptions = {}): World {
   scene.add(trunks, canopies);
 
   const hills = new Mesh(
-    ridge(),
-    new MeshStandardMaterial({ color: 0x6d7f66, roughness: 1, metalness: 0 }),
+    hillGeometry(FIELD_CENTRE_X, RIDGE_INNER_RADIUS_M, RIDGE_CREST_RADIUS_M, RIDGE_HEIGHT_M),
+    new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }),
   );
   hills.name = 'ridge';
   scene.add(hills);

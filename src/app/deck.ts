@@ -1,9 +1,12 @@
 import { hasFlaps } from '../core/aircraft';
+import type { Fields } from '../render/fields';
+import { pitch } from '../render/guamuchil-layout';
 import { STRIP_NEAR_X, STRIP_LENGTH_M, STRIP_WIDTH_M } from '../render/world';
 import type { AppFlight } from './flight';
 import type { Readings } from './readings';
 import type { Pilot } from './input';
 import type { Checkpoint, FlightHistory } from './history';
+import { appliedThrottle, faultLabel } from './emergencies';
 import { TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
@@ -32,60 +35,26 @@ export class FlightDeck {
   readonly sticks: TouchSticks;
   touch = matchMedia('(pointer: coarse)').matches;
   private lastPoint: Checkpoint | undefined;
-  private reviewEnd: Checkpoint | undefined;
-  private reviewTrack: readonly Checkpoint[] = [];
-  private readonly seek = element('seek') as HTMLInputElement;
+  private school: boolean | undefined;
 
-  get selected(): Checkpoint | undefined {
-    return this.reviewTrack[this.seek.valueAsNumber];
-  }
-
-  private highlight(): void {
-    const selected = this.selected;
-    const end = this.reviewEnd;
-    if (!selected || !end) return;
-    const offset = (end.state.time - selected.state.time).toFixed(1);
-    const height = selected.heightM.toFixed(1) + ' m';
-    const speed = selected.speedKmh.toFixed(1) + ' km/h';
-    write('trace-height', 'Altura ' + height);
-    write('trace-speed', 'Aire ' + speed);
-    write('trace-time', '−' + offset + ' s');
-    this.seek.setAttribute('aria-valuetext', offset + ' s antes, ' + height + ', ' + speed);
-    element('cursor').setAttribute('transform', 'translate(' + this.seek.valueAsNumber * 300 / Number(this.seek.max) + ' 0)');
-    button('restore').disabled = selected === end;
-  }
-
-  private review(history: FlightHistory, visible: boolean): void {
-    const panel = element('review') as HTMLDetailsElement;
-    panel.hidden = !visible || history.track.length < 2;
-    if (panel.hidden) {
-      panel.open = false;
-      this.reviewEnd = undefined;
-      if (this.reviewTrack.length) this.reviewTrack = [];
-      return;
-    }
-    if (history.track.at(-1) === this.reviewEnd) return;
-    this.reviewTrack = history.track.slice();
-    this.reviewEnd = this.reviewTrack.at(-1);
-    const last = this.reviewTrack.length - 1;
-    this.seek.max = String(last);
-    this.seek.value = String(Math.max(0, last - 50));
-    for (const [id, field] of [['trace-alt', 'heightM'], ['trace-vel', 'speedKmh']] as const) {
-      const max = Math.max(1, ...this.reviewTrack.map(sample => sample[field]));
-      element(id).setAttribute('points', this.reviewTrack.map((sample, i) =>
-        (i * 300 / last).toFixed(1) + ',' + (62 - 60 * sample[field] / max).toFixed(1)).join(' '));
-    }
-    this.highlight();
-  }
-
-  constructor(pilot: () => Pilot) {
-    this.seek.addEventListener('input', () => this.highlight());
+  constructor(pilot: () => Pilot, private fields: Fields) {
     this.sticks = new TouchSticks(element('sticks'), pilot);
     const strip = document.getElementById('strip')!;
     strip.setAttribute('x', String(-STRIP_WIDTH_M / 2));
     strip.setAttribute('y', String(-STRIP_NEAR_X - STRIP_LENGTH_M));
     strip.setAttribute('width', String(STRIP_WIDTH_M));
     strip.setAttribute('height', String(STRIP_LENGTH_M));
+    // The SVG shares its dimensions with the 3D pitch, in metres.
+    const shape = (id: string, values: Record<string,number>) => {
+      for (const [key, value] of Object.entries(values)) element(id).setAttribute(key, String(value));
+    };
+    const radius = pitch.radius + pitch.trackWidth/2;
+    element('map-school').setAttribute('transform', 'translate(' + pitch.z + ' ' + -pitch.x + ')');
+    shape('map-oval', { x: -radius, y: -pitch.straight/2-radius, width: 2*radius,
+      height: pitch.straight+2*radius, rx: radius });
+    shape('map-pitch', { x: -pitch.width/2, y: -pitch.length/2, width: pitch.width, height: pitch.length });
+    shape('map-half', { x1: -pitch.width/2, x2: pitch.width/2 });
+    shape('map-centre', { r: pitch.circle });
     this.bind('map-toggle', () => {
       const map = element('radar');
       map.hidden = !map.hidden;
@@ -105,17 +74,30 @@ export class FlightDeck {
 
   practice(open: boolean): void {
     element('starts').hidden = !open;
+    if (!open && element('starts').contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
     button('practice-toggle').setAttribute('aria-expanded', String(open));
   }
 
   private map(flight: AppFlight, r: Readings, history: FlightHistory): void {
     if (element('radar').hidden) return;
     const { x, y } = flight.state.position;
-    const centre = STRIP_NEAR_X + STRIP_LENGTH_M / 2;
-    const scale = 78 / Math.max(110, Math.hypot(x - centre, y));
-    element('map-world').setAttribute('transform', 'scale(' + scale + ') translate(0 ' + centre + ')');
+    const school = this.fields.current === 'guamuchil';
+    if (school !== this.school) {
+      this.school = school;
+      element('strip').setAttribute('display', school ? 'none' : 'inline');
+      element('map-school').setAttribute('display', school ? 'inline' : 'none');
+    }
+    const centre = school ? pitch.x : STRIP_NEAR_X + STRIP_LENGTH_M / 2;
+    const offset = school ? pitch.z : 0;
+    const scale = 78 / Math.max(105, Math.hypot(x - centre, y - offset));
+    const { north, east } = this.fields.pilotSpot;
+    element('map-world').setAttribute('transform', 'scale(' + scale + ') translate(' + -offset + ' ' + centre + ')');
+    element('map-pilot').setAttribute('transform',
+      'translate(' + (east - offset) * scale + ' ' + (centre - north) * scale + ')');
     element('plane').setAttribute('transform',
-      'translate(' + y * scale + ' ' + (centre - x) * scale + ') rotate(' + r.heading * degrees + ')');
+      'translate(' + (y - offset) * scale + ' ' + (centre - x) * scale + ') rotate(' + r.heading * degrees + ')');
     if (this.lastPoint !== history.track.at(-1)) {
       this.lastPoint = history.track.at(-1);
       element('trail').setAttribute('points', history.track.map(({ state }) =>
@@ -126,7 +108,7 @@ export class FlightDeck {
       element('wind-arrow').style.transform = 'rotate(' + Math.atan2(r.wind.y, r.wind.x) + 'rad)';
       write('wind-speed', Math.hypot(r.wind.x, r.wind.y).toFixed(1) + ' m/s');
     }
-    write('range', Math.round(Math.hypot(x, y)) + ' m · origen');
+    write('range', Math.round(Math.hypot(x - north, y - east)) + ' m · piloto');
   }
 
   update(flight: AppFlight, r: Readings, pilot: Pilot, history: FlightHistory,
@@ -137,7 +119,19 @@ export class FlightDeck {
     write('climb', (Math.round(r.verticalSpeed * 10) / 10).toFixed(1));
     write('heading', String(Math.round(r.heading * degrees) % 360).padStart(3, '0') + '°');
     // The lever can be preset during a pause, before the next physics tick.
-    const power = Math.round((paused ? pilot.throttle : r.controls.throttle) * 100);
+    const fault = flight.emergency;
+    const power = Math.round((paused ? appliedThrottle(fault,pilot.throttle) : r.controls.throttle) * 100);
+    const showFault = fault !== 'normal' && !lesson && !flight.crashed;
+    element('emergency-alert').hidden = !showFault;
+    if (showFault) {
+      write('fault-label', faultLabel(fault,r.time));
+      write('fault-detail', fault === 'ailerons' ? 'Timón y elevador activos'
+        : 'Palanca de gas al ' + Math.round(pilot.throttle*100) + ' %');
+    }
+    for (const mode of ['cut','limited','ailerons'] as const) {
+      pressed('fault-'+mode, fault === mode);
+      button('fault-'+mode).disabled = lesson || flight.crashed;
+    }
     write('power', String(power));
     element('power-bar').style.setProperty('--gas', power + '%');
     element('sky').style.transform = 'rotate(' + -r.bank + 'rad) translateY(' + r.pitch * 24 + '%)';
@@ -147,9 +141,11 @@ export class FlightDeck {
       : paused ? 'En pausa' : '';
     element('banner').hidden = !banner;
     write('state-text', banner);
-    this.review(history, !!banner && !lesson);
+    button('review').hidden = lesson || !history.available(flight);
     button('pause').disabled = flight.crashed;
-    write('coach', this.touch && !pilot.gamepadActive
+    write('coach', showFault && fault === 'cut' && !r.airborne
+      ? 'Motor apagado. Quita el fallo para volver a acelerar.'
+      : this.touch && !pilot.gamepadActive
       ? 'Izquierda: potencia y timón. Derecha: tira para subir, empuja para bajar.'
       : guidance(r, pilot.brakesOn, pilot.gamepadActive));
     write('wind', flight.windOn ? 'Viento · ' + r.windSpeed.toFixed(1) + ' m/s' : 'Viento · sin viento');
@@ -165,9 +161,10 @@ export class FlightDeck {
     button('flap').hidden = !hasFlaps(flight.aircraft);
     button('touch-toggle').disabled = pilot.gamepadActive;
     this.sticks.draw(pilot.throttle, this.touch && !pilot.gamepadActive && !flight.crashed);
-    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','runway','map-toggle']) {
+    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','guided-final','runway','map-toggle']) {
       button(id).disabled = lesson;
     }
     button('rewind').disabled = lesson || !history.available(flight);
+    button('precision').disabled = lesson || pilot.gamepadActive || this.touch;
   }
 }

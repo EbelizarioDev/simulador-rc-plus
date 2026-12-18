@@ -66,11 +66,11 @@
   },
   "control": {
     "provenance": "estimated",
-    "assumption": "NOTHING HERE IS PUBLISHED. FMS does not print a throw table for this model in the material in hand, so the throws are placeholders scaled from the Ranger's published dual-rate table (aileron 8/10, elevator 10/15, rudder 12/15 mm) by the ratio of the two aircraft's linear size, 1.700 / 1.220 = 1.39, rounded to the millimetre: 11/14, 14/21, 17/21 mm. They are linear trailing-edge throws in millimetres, exactly as the Ranger's are, and the deflection ANGLES are derived from them and the estimated chords below, never stored. The flown rates are the owner's own habit on the Ranger (aileron and elevator low rate, rudder high rate) carried across unchanged, because that is his preference rather than the airframe's property, and he has said nothing about how he will fly this one. The flap channel this aircraft really has lives in `flaps` below, beside these three surfaces rather than as a fourth `ControlChannel`: the Ranger has none, so a fourth mandatory channel would force its data file to declare a surface that is not there. That group is typed and validated by src/core/aircraft.ts, its position rides on the pilot's inputs as `ControlInputs.flap`, and its increments are derived from its own geometry in src/core/aero.ts (F2 closed). Its throws are placeholders and its assumption says so. Settled by the FMS PA-18 manual, which the owner may be able to supply, or by measuring each surface's throw with a ruler.",
+    "assumption": "The PA-18 Super Cub 1700 mm manual (FMS FMM110PF, p. 9, Control throws) gives low/high travel at the trailing edge in millimetres: 12/16 aileron, 14/18 elevator and 20/28 rudder. They supersede the earlier estimates scaled from the Ranger. The selected low aileron, low elevator and high rudder are simulator preferences. This group remains estimated because the chords and flap travels below are estimates. Source: https://assets.horizonhobby.com/on/demandware.static/-/Sites-horizon-master/default/dw16790e29/Manuals/FMM110PF-Manual-MULTI.pdf#page=9",
     "maxDeflectionMm": {
-      "aileron": { "low": 11, "high": 14 },
-      "elevator": { "low": 14, "high": 21 },
-      "rudder": { "low": 17, "high": 21 }
+      "aileron": { "low": 12, "high": 16 },
+      "elevator": { "low": 14, "high": 18 },
+      "rudder": { "low": 20, "high": 28 }
     },
     "flownRate": {
       "aileron": "low",
@@ -79,7 +79,7 @@
     },
     "controlSurfaceChordM": {
       "provenance": "estimated",
-      "assumption": "Control-surface chords are not published. The mean wing chord is 0.420 / 1.700 = 0.247 m; a bush wing's aileron runs about 26 % of it (0.065 m) and its flap about 28 % (0.070 m, recorded under `flaps`), the three-view's tailplane has a 0.1489 m mean chord and a 0.1752 m root chord (geometry), and 0.070 m is 0.3996 of that root - the share the mesh hinges the elevator on - so the chord below is now a number the shape honours rather than a placeholder it outgrew; it is kept because the throw table it converts is a placeholder too, and moving one without the other would be a second unmeasured number, and the rudder is 0.080 m over a fin whose own chord is unmeasured. These chords convert the millimetre throws above into the angles the core uses: asin(throw / chord) gives 12.4 deg on aileron high rate, 17.5 deg on elevator high rate and 15.2 deg on rudder high rate; at the flown rates 9.7 deg, 11.5 deg and 15.2 deg. Settled by measuring the surfaces on the model.",
+      "assumption": "The chord estimates convert the published travel in mm into angles via asin(travel/chord). Aileron 0.065 m is about 26% of the 0.247 m mean chord. The elevator at 0.070 m spans 40% of the 0.1752 m root of the stabilizer. The assumed rudder chord is 0.080 m. The resulting nominal angles at the selected rates are approximately 10.6, 11.5 and 20.5 degrees. Chord measurements on the model could refine them.",
       "aileron": 0.065,
       "elevator": 0.07,
       "rudder": 0.08

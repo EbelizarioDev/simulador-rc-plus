@@ -31,6 +31,7 @@ import { defaultAircraft, nextAircraft, type AircraftEntry } from '../../src/dat
 import { DemoFlight } from './flight';
 import { renderScreen } from './hud';
 import { KEY_LEGEND, KeyParser, Pilot } from './input';
+import { writeFileSync } from 'node:fs';
 import { DEFAULT_SMOKE_SECONDS, runSmoke } from './smoke';
 
 const ENTER_ALTERNATE_SCREEN = '\u001b[?1049h';
@@ -256,7 +257,8 @@ function main(argv: readonly string[]): void {
 
   if (options.smoke) {
     const result = runSmoke(flight, options.seconds, (line) => {
-      process.stdout.write(`${line}\n`);
+      // Keep the finite smoke report readable when a parent captures stdout via spawnSync.
+      writeFileSync(1, `${line}\n`);
     });
     // A clean status means the scripted takeoff actually flew. That is the one
     // thing this mode exists to prove; anything else is worth failing over.

@@ -104,9 +104,8 @@
  * keyboard/device arbitration the page already shares, so the device starts flying on
  * the next frame. It is fed at the HUD's existing 25 Hz from the same host gamepads
  * the flight polls, so it adds no animation frame, no clock and no poll of its own; it
- * never pauses the loop, the HUD or the disconnect failsafe; and it writes nothing to
- * storage. A calibration lives in this page's memory for as long as the page is open,
- * and `Cancel` puts the previous registration back.
+ * never pauses the loop, the HUD or the disconnect failsafe. Copies saved explicitly
+ * require review and application on each visit. Cancel restores the previous pilot.
  *
  * **The free flight explains itself on the HUD** (M8, S5). At 4 Hz — a tenth of the HUD's cadence —
  * the five diagnosis rules read the flight's own five-second buffer and whatever fired becomes a
@@ -138,10 +137,27 @@
  * presses `Reemplazar`. Importing is refused while an attempt is running.
  */
 
+import { FieldPanel } from './field-panel';
+import type { Fault } from './emergencies';
+import { PracticePanel } from './practice-panel';
+import { flyExample, type Example } from './instructor';
+import { DEFAULT_CONFIGURATION_ID } from '../data/config';
 import { Hangar } from './hangar';
+import { PilotPanel } from './pilot-panel';
+import { ParkingPanel } from './parking-panel';
+import { IntroPanel } from './intro-panel';
+import { ReplayPanel } from './replay-panel';
+import { configurationEntryOf } from './configuration';
 import { FlightDeck } from './deck';
+import { ObserverPanel } from './observer-panel';
+import { KeyboardPanel } from './keyboard-practice';
 import { FlightHistory, type Checkpoint } from './history';
 import cruise from '../lessons/definitions/straight-and-level.json' with { type: 'json' };
+import { LandingPanel } from './landing-panel';
+import { RingPanel } from './ring-panel';
+import { ringStart } from './ring-practice';
+import type { Circuit } from '../sim/rings';
+import { PA18_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, nextAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -254,8 +270,7 @@ export function startViewer(host: FrameHost): void {
   // and the HUD. Nothing below reads a default of its own.
   let selected: AircraftEntry = defaultAircraft();
   const flight = new AppFlight(false, selected.aircraft);
-  // The device registrations the page flies. Session-only by design: a calibration
-  // is a value in this closure, replaced by the next one and forgotten with the page.
+  // The active pilot belongs to this page. Saving a profile never changes it.
   let registration: GamepadRegistration | undefined;
   let pilot = new Pilot(selected.aircraft, GAMEPAD_PROFILES);
   const menuElement = (id: string): HTMLElement => {
@@ -287,6 +302,14 @@ export function startViewer(host: FrameHost): void {
       registration = next;
       const precision = pilot.precision;
       pilot = adoptedPilot(pilot, flight.aircraft, next);
+      // A centred keyboard must not latch the last absolute radio position.
+      if (!next) {
+        pilot.setStick('aileron', 0);
+        pilot.setStick('elevator', 0);
+        pilot.setStick('rudder', 0);
+      }
+      keyboard.feel.release();
+      keyboard.feel.setTrim(0);
       pilot.touch = deck.sticks;
       pilot.setPrecision(precision);
     },
@@ -336,7 +359,9 @@ export function startViewer(host: FrameHost): void {
   // the keys, the overlay owns the DOM, and `answered` is the only thing that reaches the
   // page — and nothing is stored: the question is asked again on every page load. The page
   // behind it is already the default configuration in free flight.
-  const deck = new FlightDeck(() => pilot);
+  const deck = new FlightDeck(() => pilot, viewer.fields);
+  const observer = new ObserverPanel(viewer);
+  const keyboard = new KeyboardPanel();
   pilot.touch = deck.sticks;
   const history = new FlightHistory();
   let paused = false;
@@ -348,6 +373,7 @@ export function startViewer(host: FrameHost): void {
     (outcome) => {
       menuElement('#inflight').hidden = false;
       viewer.preview = false;
+      lastDraw = -Infinity;
       viewer.cameras.setMode('chase');
       previous = host.now();
       answered(outcome, {
@@ -363,12 +389,14 @@ export function startViewer(host: FrameHost): void {
   );
   viewer.preview = true;
   if (deck.touch) {
-    menuElement('.onboarding__escape').textContent = 'Palanca izquierda para acelerar · Derecha para girar';
+    menuElement('.onboarding__escape').textContent = 'Izquierda para potencia y timón · Derecha para alerones y elevador';
     menuElement('[data-onboarding-choice="keyboard"] .onboarding__hint').textContent = 'Palancas en pantalla';
   }
   if (deck.touch) menuElement('[data-onboarding-choice="keyboard"] .onboarding__label').textContent = 'Táctil';
 
+  let lastDraw = Number.NEGATIVE_INFINITY;
   const resize = (): void => {
+    lastDraw = -Infinity;
     viewer.resize(window.innerWidth, window.innerHeight);
     // The frame size just changed under a run in flight: its numbers would be a
     // mixture of two sizes, so the run is dropped rather than averaged across them.
@@ -407,7 +435,10 @@ export function startViewer(host: FrameHost): void {
       deck.sticks.release();
       deck.practice(false);
       selected = aircraftById(state.aircraftId);
+      menuElement('#preview-name').textContent = selected.id === PA18_ID ? 'Super Cub · 1700 mm' : 'Ranger V2 · 1220 mm';
       flight.selectAircraft(aircraft);
+      keyboard.feel.release();
+      keyboard.feel.setTrim(0);
       restartNoticeUntil = 0;
       pilot.useAircraft(aircraft);
       pilot.centre();
@@ -415,12 +446,28 @@ export function startViewer(host: FrameHost): void {
       audio.setAircraft(aircraft);
       perf.cancel('aircraft');
     },
+    'es',
   );
 
   const setWind = (on: boolean): void => {
     pilot.windOn = on;
     flight.setWind(on);
   };
+  for (const id of ['paint-alaska', 'paint-classic'] as const) {
+    deck.bind(id, () => {
+      const classic = id === 'paint-classic';
+      viewer.setClassicCub(classic);
+      menuElement('#paint-alaska').setAttribute('aria-pressed', String(!classic));
+      menuElement('#paint-classic').setAttribute('aria-pressed', String(classic));
+      lastDraw = -Infinity;
+    });
+  }
+  const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; });
+  menuElement('#preview-aircraft').addEventListener('click', () => {
+    if (!onboarding.isOpen) return;
+    selector.chooseAircraft(nextAircraft(selected).id);
+    lastDraw = -Infinity;
+  });
   const lessonTitle = menuElement('#lesson-title');
   const lessonSummary = menuElement('#lesson-summary');
   const lessonLines = menuElement('#lesson-lines');
@@ -429,6 +476,7 @@ export function startViewer(host: FrameHost): void {
   const lessonAbort = menuElement('#lesson-abort');
   const lessonBrief = menuElement('#lesson-brief');
   const renderLesson = (): void => {
+    fields.lesson(lesson.active);
     menuElement('#attempt').hidden = !lesson.active;
     menuElement('#attempt-title').textContent = lesson.selectedLesson?.title ?? '';
     lessonTitle.textContent = lesson.selectedLesson?.title ?? 'Práctica libre';
@@ -508,6 +556,8 @@ export function startViewer(host: FrameHost): void {
       lesson.start();
       if (lesson.active) {
         pilot.setPrecision(false);
+        keyboard.feel.release();
+        keyboard.feel.setTrim(0);
         menus.set('lesson', false);
         menus.set('controls', false);
       }
@@ -533,6 +583,7 @@ export function startViewer(host: FrameHost): void {
 
   const releaseKeys = (): void => {
     for (const code of Object.keys(KEY_ACTIONS)) pilot.release(code);
+    keyboard.feel.release();
     deck.sticks.release();
     dragButton = NO_DRAG;
   };
@@ -554,6 +605,55 @@ export function startViewer(host: FrameHost): void {
     lastDraw = -Infinity;
     lastHud = -Infinity;
   });
+  let wasPaused = false;
+  const station = new PilotPanel(viewer,flight,() => {
+    menuElement('#inflight').hidden = false;
+    pause(wasPaused || document.hidden);
+    lastDraw = -Infinity;
+  });
+  const movePilot = (): void => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming || viewer.inspecting ||
+        replay.active || onboarding.isOpen || station.active) return;
+    wasPaused = paused;
+    pause(true);
+    deck.practice(false);
+    for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name,false);
+    menuElement('#inflight').hidden = true;
+    station.open();
+  };
+  deck.bind('pilot-open',movePilot);
+  window.addEventListener('resize', () => station.invalidate());
+  const parking = new ParkingPanel(() => { lastDraw = -Infinity; }, () => {
+    menuElement('#inflight').hidden = false;
+    pause(true);
+    lastDraw = -Infinity;
+  });
+  deck.bind('parking-open', () => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming || viewer.inspecting || replay.active) return;
+    pause(true);
+    deck.practice(false);
+    menuElement('#inflight').hidden = true;
+    parking.open();
+  });
+  const intro = new IntroPanel(viewer, host.gamepads, () => {
+    if (onboarding.isOpen) {
+      onboardingPanel.render();
+      onboardingPanel.focusCurrent();
+    } else menuElement('#inflight').hidden = false;
+    pause(!onboarding.isOpen);
+    lastDraw = -Infinity;
+  });
+  const learn = (): void => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming ||
+        viewer.inspecting || replay.active || parking.active) return;
+    pause(true);
+    deck.practice(false);
+    menuElement('#inflight').hidden = true;
+    menuElement('#onboarding').hidden = true;
+    intro.open(flight.aircraft, registration, onboarding.isOpen);
+  };
+  deck.bind('learn-controls', learn);
+  deck.bind('learn-again', learn);
   const reposition = (): void => {
     pause(true);
     restartNoticeUntil = 0;
@@ -563,17 +663,78 @@ export function startViewer(host: FrameHost): void {
     deck.practice(false);
     history.observe(flight, pilot.brakesOn);
   };
+  const landing = new LandingPanel(flight, history);
+  const rings = new RingPanel(flight, history);
+  viewer.scene.add(landing.guide.group, rings.guide.group);
+  const startRings = (course: Circuit): void => {
+    if (lesson.active) return;
+    landing.close();
+    pilot.centre();
+    flight.startAt(ringStart(selected.id === PA18_ID));
+    pilot.setThrottle(flight.controls.throttle);
+    viewer.cameras.setMode('chase');
+    reposition();
+    rings.start(course);
+    lastDraw = -Infinity;
+  };
+  for (const kind of ['level', 'slalom'] as const) deck.bind('fly-' + kind, () => startRings(kind));
+  deck.bind('ring-again', () => {
+    if (rings.practice.run) startRings(rings.practice.run.course);
+  });
+  deck.bind('ring-close', () => rings.close());
+  const startTraining = (): void => {
+    if (lesson.active) return;
+    rings.close();
+    pilot.centre();
+    flight.startPractice('final', approach.start);
+    pilot.setThrottle(flight.controls.throttle);
+    viewer.cameras.setMode('chase');
+    reposition();
+    landing.start();
+    lastDraw = -Infinity;
+  };
+  deck.bind('guided-final', startTraining);
+  deck.bind('landing-again', startTraining);
+  deck.bind('landing-close', () => landing.close());
+
+  const changeFault = (mode: Exclude<Fault,'armed'>): void => {
+    if (lesson.active || calibration.isOpen || flight.crashed) return;
+    flight.setEmergency(mode === flight.emergency ? 'normal' : mode);
+    history.observe(flight,pilot.brakesOn,true);
+    deck.practice(false);
+    lastHud = lastDraw = -Infinity;
+  };
+  for (const mode of ['cut','limited','ailerons'] as const) {
+    deck.bind('fault-' + mode, () => changeFault(mode));
+  }
+  deck.bind('fault-clear', () => changeFault('normal'));
+  deck.bind('glide', () => {
+    if (lesson.active || calibration.isOpen) return;
+    landing.close();
+    rings.close();
+    pilot.centre();
+    flight.startGlide();
+    pilot.setThrottle(flight.commanded.throttle);
+    viewer.cameras.setMode('chase');
+    reposition();
+    lastDraw = -Infinity;
+  });
+
   const rewind = (point?: Checkpoint): void => {
     if (lesson.active) return;
+    const guided = landing.practice.active;
+    const racing = rings.practice.active;
     const sample = history.rewind(flight, point);
     if (!sample) return;
-    (menuElement('#review') as HTMLDetailsElement).open = false;
     pilot.restore(sample);
     reposition();
+    if (guided) landing.rewind();
+    if (racing) rings.rewind();
   };
   const changeRate = (): void => {
     if (!lesson.active) slow = !slow;
   };
+  const keyboardLocked = (): boolean => lesson.active || pilot.gamepadActive || deck.touch;
   let muted = false;
   let economy = false;
   const mute = (): void => {
@@ -582,7 +743,7 @@ export function startViewer(host: FrameHost): void {
     if (muted) audio.reset();
   };
   const precision = (): void => {
-    if (!lesson.active) pilot.setPrecision(!pilot.precision);
+    if (!keyboardLocked()) pilot.setPrecision(!pilot.precision);
   };
   deck.bind('mute', mute);
   deck.bind('precision', precision);
@@ -596,7 +757,81 @@ export function startViewer(host: FrameHost): void {
   deck.bind('pause', () => pause(!paused));
   deck.bind('slow', changeRate);
   deck.bind('rewind', rewind);
-  deck.bind('restore', () => { if (deck.selected) rewind(deck.selected); });
+  const stock = (): boolean => configurationEntryOf(flight.aircraft)?.configuration.id === DEFAULT_CONFIGURATION_ID;
+  const replay = new ReplayPanel(viewer, () => host.dateStamp(), (point, demo) => {
+    if (demo) {
+      if (point) {
+        if (!stock()) selector.choose(DEFAULT_SELECTOR_STATE);
+        landing.close();
+        rings.close();
+        flight.restore(point);
+        pilot.restore(point);
+        viewer.cameras.setMode('chase');
+        reposition();
+        if (demo.rings) rings.start(demo.rings.course, demo.rings);
+      } else if (!stock()) viewer.setAircraft(flight.aircraft);
+    } else if (point) rewind(point);
+    pause(true);
+    lastDraw = -Infinity;
+    if (demo) menuElement('#practice-toggle').blur();
+    else menuElement('#review').blur();
+  });
+  const review = (atContact = false): void => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming || viewer.inspecting) return;
+    const frames = history.replay(flight, pilot.brakesOn);
+    if (frames.length < 2) return;
+    pause(true);
+    deck.practice(false);
+    landing.guide.show(undefined);
+    rings.guide.hide();
+    perf.cancel('reset');
+    const report = landing.practice.reviewable ? landing.practice.report : undefined;
+    replay.open(frames, selected.id, configurationEntryOf(flight.aircraft)?.configuration.id ?? 'serie',
+      { report, atContact, rings: rings.practice.active ? rings.practice.run : undefined });
+  };
+  deck.bind('review', review);
+  deck.bind('landing-review', () => review(true));
+  deck.bind('ring-review', review);
+  deck.bind('open-replay', review);
+  const example = (kind: Example): void => {
+    if (lesson.active || calibration.isOpen || progressPanel.confirming || viewer.inspecting || replay.active) return;
+    pause(true);
+    deck.practice(false);
+    landing.guide.show(undefined);
+    rings.guide.hide();
+    perf.cancel('reset');
+    const demo = flyExample(kind);
+    const base = defaultAircraft();
+    if (!stock()) viewer.setAircraft(base.aircraft);
+    replay.open(demo.frames, base.id, DEFAULT_CONFIGURATION_ID, { demo });
+  };
+  for (const kind of ['landing', 'loop', 'roll', 'slalom'] as const) deck.bind('demo-' + kind, () => example(kind));
+  const practice = new PracticePanel(flight, setWind, mode => {
+    viewer.cameras.setMode(mode);
+    lastDraw = -Infinity;
+  }, () => lesson.active);
+  let autoFrame = true;
+  const toggleScope = (): void => {
+    if (lesson.active) return;
+    observer.enabled = !observer.enabled;
+    menuElement('#scope-toggle').setAttribute('aria-pressed', String(observer.enabled));
+    lastDraw = -Infinity;
+  };
+  deck.bind('scope-toggle', toggleScope);
+  deck.bind('practice-dismiss', () => deck.practice(false));
+  deck.bind('ground-frame', () => {
+    if (lesson.active) return;
+    viewer.keepGround = !viewer.keepGround;
+    menuElement('#ground-frame').setAttribute('aria-pressed', String(viewer.keepGround));
+    lastDraw = -Infinity;
+  });
+  deck.bind('auto-frame', () => {
+    if (lesson.active) return;
+    autoFrame = !autoFrame;
+    menuElement('#auto-frame').setAttribute('aria-pressed', String(autoFrame));
+    lastDraw = -Infinity;
+  });
+  window.addEventListener('resize', () => replay.invalidate());
   deck.bind('camera', () => { if (!lesson.active) viewer.cycleCamera(); });
   deck.bind('runway', () => {
     if (!lesson.active) pilot.press('KeyR');
@@ -606,7 +841,7 @@ export function startViewer(host: FrameHost): void {
     deck.bind(id, () => {
       if (lesson.active) return;
       pilot.centre();
-      flight.startAt(placement);
+      flight.startPractice(id, placement);
       pilot.setThrottle(flight.controls.throttle);
       reposition();
     });
@@ -620,16 +855,45 @@ export function startViewer(host: FrameHost): void {
   for (const [id, code] of [['brake', 'KeyB'], ['flap', 'KeyF']] as const) {
     deck.bind(id, () => { pilot.press(code); pilot.release(code); });
   }
-  window.addEventListener('blur', releaseKeys);
+  window.addEventListener('blur', () => {
+    releaseKeys();
+    if (intro.active) intro.release();
+    if (station.active) station.release();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !onboarding.isOpen) pause(true);
+    if (document.hidden && intro.active) intro.release();
+    if (document.hidden && station.active) {
+      station.release();
+      wasPaused = true;
+    }
+    if (document.hidden && !onboarding.isOpen) {
+      pause(true);
+      replay.pause();
+    }
   });
 
   window.addEventListener('keydown', (event) => {
     // Before the repeat check, because a held key is still a gesture and this is
     // idempotent: the graph is built once and only a suspended context resumes.
     audio.unlock();
+    if (intro.active) {
+      intro.key(event);
+      return;
+    }
+    if (station.active) {
+      station.key(event);
+      return;
+    }
     if (event.repeat) {
+      return;
+    }
+    if (parking.active) {
+      parking.key(event);
+      return;
+    }
+    if (event.code === 'KeyE' && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !(event.target instanceof Element && event.target.closest('input, select, textarea'))) {
+      learn();
       return;
     }
     // The device choice answers first while it is on screen (M10, T2): the arrows walk its
@@ -650,6 +914,15 @@ export function startViewer(host: FrameHost): void {
     }
     // `Esc` closes the import confirmation and changes nothing (M9, T5). With no confirmation open
     // it falls through to the flight exactly as before.
+    if (replay.active) {
+      replay.key(event);
+      return;
+    }
+    if (calibration.isOpen && event.code === 'Escape') {
+      event.preventDefault();
+      panel.cancel();
+      return;
+    }
     if (viewer.inspecting) {
       if (event.code === 'Escape' || event.code === 'KeyH') hangar.close();
       return;
@@ -664,10 +937,23 @@ export function startViewer(host: FrameHost): void {
     }
     if (event.target instanceof Element && event.target.closest('input, select, textarea')) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!keyboardLocked() && !calibration.isOpen && keyboard.feel.shortcut(event.code, value => pilot.setThrottle(value))) {
+      event.preventDefault();
+      return;
+    }
     if (event.code === 'Space') {
       if (event.target instanceof Element && event.target.closest('button, summary, input, select')) return;
       event.preventDefault();
       if (!flight.crashed) pause(!paused);
+      return;
+    }
+    if (event.code === 'KeyY') return changeFault(flight.emergency === 'normal' ? 'cut' : 'normal');
+    if (event.code === 'KeyK') return movePilot();
+    if (event.code === 'KeyL') return review();
+    if (event.code === 'KeyO') return toggleScope();
+    if (event.code === 'KeyJ' && !lesson.active) {
+      viewer.cameras.setMode(viewer.cameras.mode === 'pilot-station' ? 'chase' : 'pilot-station');
+      lastDraw = -Infinity;
       return;
     }
     if (event.code === 'KeyZ') return rewind();
@@ -722,6 +1008,8 @@ export function startViewer(host: FrameHost): void {
     }
   });
   window.addEventListener('keyup', (event) => {
+    if (intro.active) return intro.release(event.code);
+    if (station.active) return station.release(event.code);
     pilot.release(event.code);
   });
 
@@ -802,7 +1090,6 @@ export function startViewer(host: FrameHost): void {
   const clock = new FixedStepClock();
   let previous = host.now();
   let lastHud = Number.NEGATIVE_INFINITY;
-  let lastDraw = Number.NEGATIVE_INFINITY;
   let lastDiagnosis = Number.NEGATIVE_INFINITY;
   // The findings of the last evaluation, kept between HUD ticks so the rows do not change
   // between two readings of a buffer that has not moved.
@@ -810,132 +1097,171 @@ export function startViewer(host: FrameHost): void {
 
   const frame = (): void => {
     const now = host.now();
-    const running = !paused && !onboarding.isOpen && !document.hidden;
+    const running = !paused && !onboarding.isOpen && !document.hidden && !replay.active;
     const wallSeconds = (now - previous) / 1000;
     const elapsed = running ? Math.min(MAX_FRAME_SECONDS, wallSeconds) * (slow ? 0.5 : 1) : 0;
     previous = now;
 
-    // The sampler is fed the timestamp this frame already read, before the frame
-    // does any work: it measures the interval between consecutive frames, not the
-    // clamped `elapsed` the physics is handed.
-    perf.sample(now);
+    if (intro.active) {
+      if (!document.hidden) intro.draw(Math.min(MAX_FRAME_SECONDS,Math.max(0,wallSeconds)));
+    } else if (station.active) {
+      if (!document.hidden) station.draw(Math.min(.1,Math.max(0,wallSeconds)));
+    } else if (parking.active) {
+      if (!document.hidden && now - lastDraw >= 150) {
+        parking.draw(viewer, flight);
+        lastDraw = now;
+      }
+    } else {
+      // The sampler is fed the timestamp this frame already read, before the frame
+      // does any work: it measures the interval between consecutive frames, not the
+      // clamped `elapsed` the physics is handed.
+      perf.sample(now);
 
-    // One snapshot of the pads per frame, adopted before the fixed steps: every step
-    // below reads this same one, so the device cannot change halfway through a
-    // frame's worth of physics. Polling here rather than inside the step is what
-    // keeps a console's ratchet on the physics clock instead of the frame rate.
-    pilot.pollGamepads(readGamepads(host.gamepads));
+      // One snapshot of the pads per frame, adopted before the fixed steps: every step
+      // below reads this same one, so the device cannot change halfway through a
+      // frame's worth of physics. Polling here rather than inside the step is what
+      // keeps a console's ratchet on the physics clock instead of the frame rate.
+      pilot.pollGamepads(readGamepads(host.gamepads));
+      const keyboardOnly = !keyboardLocked();
+      pilot.keyboard = keyboardOnly ? keyboard.feel : undefined;
+      if (!keyboardOnly) {
+        keyboard.feel.release();
+        keyboard.feel.setTrim(0);
+      }
 
-    if (!lesson.active) history.observe(flight, pilot.brakesOn);
-    clock.advance(elapsed, () => {
-      if (flight.crashed) return;
-      pilot.tick(FIXED_STEP_SECONDS);
-      flight.controls = pilot.controls();
-      flight.brakes = pilot.brakes;
-      flight.stepOnce();
-      if (flight.crashed) audio.reset();
       if (!lesson.active) history.observe(flight, pilot.brakesOn);
-      lesson.observe();
-    });
+      clock.advance(elapsed, () => {
+        if (flight.crashed) return;
+        pilot.tick(FIXED_STEP_SECONDS);
+        flight.controls = pilot.controls();
+        flight.brakes = pilot.brakes;
+        flight.stepOnce();
+        if (flight.crashed) audio.reset();
+        if (!lesson.active) {
+          const contact = landing.practice.observe();
+          const crossing = rings.practice.observe();
+          history.observe(flight, pilot.brakesOn, contact || crossing);
+        }
+        lesson.observe();
+      });
 
-    if (pilot.takeReset()) {
-      if (!lesson.active) {
-        flight.reset();
-        pause(false);
-        viewer.cameras.setMode(viewer.cameras.mode);
-        lastDiagnosis = -Infinity;
-        history.observe(flight, false);
-        restartNoticeUntil = now + RESTART_NOTICE_MS;
-        pilot.centre();
-        // `R` is not a transient: the flight is back on the strip at rest, so the
-        // sound is at rest on this frame rather than spooling down over eighty ms.
-        audio.reset();
-        // And a measurement in flight is measuring a flight that no longer exists.
-        perf.cancel('reset');
+      if (pilot.takeReset()) {
+        if (!lesson.active) {
+          flight.reset();
+          pause(false);
+          viewer.cameras.setMode(viewer.cameras.mode);
+          lastDiagnosis = -Infinity;
+          history.observe(flight, false);
+          restartNoticeUntil = now + RESTART_NOTICE_MS;
+          pilot.centre();
+          // `R` is not a transient: the flight is back on the strip at rest, so the
+          // sound is at rest on this frame rather than spooling down over eighty ms.
+          audio.reset();
+          // And a measurement in flight is measuring a flight that no longer exists.
+          perf.cancel('reset');
+        }
       }
-    }
-    if (pilot.windOn !== flight.windOn) {
-      flight.setWind(pilot.windOn);
-    }
+      if (pilot.windOn !== flight.windOn) {
+        flight.setWind(pilot.windOn);
+      }
 
-    // One reading per frame, shared by the sound and the HUD: the airspeed the
-    // owner hears is the airspeed the instruments show, derived once.
-    const readings = flight.readings();
+      // One reading per frame, shared by the sound and the HUD: the airspeed the
+      // owner hears is the airspeed the instruments show, derived once.
+      const readings = flight.readings();
 
-    // The model is placed from the core's state every frame; real time only drives
-    // the propeller and the wheels, so it is clamped as the physics clock clamps it.
-    // Keep polling devices while idle, but avoid rendering a motionless scene
-    // at full frame rate. Free-camera drags still repaint immediately.
-    if ((running && !flight.crashed) || viewer.cameras.mode === 'free' || now - lastDraw >= 150) {
-      lastDraw = now;
-      viewer.render(
-        flight.state,
-        Math.min(Math.max(elapsed, 0), MAX_FRAME_SECONDS),
-        flight.controls,
-        flight.damage,
-      );
-    }
+      if (landing.practice.run && !replay.active) {
+        if (lesson.active || !landing.practice.active) landing.close();
+        else if (now - lastHud >= HUD_PERIOD_MS) landing.update();
+      }
+      if (rings.practice.run && !replay.active) {
+        if (lesson.active || !rings.practice.active) rings.close();
+        else if (now - lastHud >= HUD_PERIOD_MS) rings.update();
+      }
 
-    // With the propeller gone only the wind remains. Otherwise use the pilot's
-    // lever and the air-relative speed above. The adapter clamps a stalled frame itself.
-    //
-    // Its loudness follows the listener too, and the listener is the point the
-    // render above has just attributed to this view — so the distance is read
-    // *after* it, and read once into a named number. It changes no input of the
-    // flight: it is a measurement of where the picture is seen from.
-    const listenerDistance = viewer.cameras.listenerDistanceTo(flight.state);
-    if (!flight.crashed && running && !muted) {
-      audio.update(flight.propellerLost ? 0 : flight.controls.throttle, readings.airspeed, listenerDistance, elapsed);
-    }
-
-    if (now - lastHud >= HUD_PERIOD_MS) {
-      lastHud = now;
-      menuElement('#inspect').toggleAttribute('disabled', lesson.active);
-      deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
-      // The diagnosis runs on the flight's own five-second buffer at 4 Hz — never per animation
-      // frame and never on a clock of its own — and only in free flight: during a graded attempt
-      // the debrief owns the explanations, and a lesson's rules are the ones it declares. A row
-      // needs no timer to expire: it is gone as soon as its cause leaves the buffer.
-      if (lesson.active) {
-        // The debrief owns the explanation during a graded attempt, and clearing here rather than
-        // at the next evaluation means an attempt never opens under a stale free-flight row.
-        if (diagnosis.length > 0) diagnosis = [];
-      } else if (now - lastDiagnosis >= DIAGNOSIS_PERIOD_MS) {
-        lastDiagnosis = now;
-        diagnosis = diagnose(
-          flight.telemetry.frames(),
-          { aircraft: flight.aircraft, runwayHeadingRad: STRIP_HEADING_RAD },
+      // The model is placed from the core's state every frame; real time only drives
+      // the propeller and the wheels, so it is clamped as the physics clock clamps it.
+      // Keep polling devices while idle, but avoid rendering a motionless scene
+      // at full frame rate. Free-camera drags still repaint immediately.
+      if (replay.active) {
+        replay.draw(document.hidden ? 0 : Math.max(0, Math.min(wallSeconds, MAX_FRAME_SECONDS)));
+      } else if ((running && !flight.crashed) || viewer.cameras.mode === 'free' || now - lastDraw >= 150) {
+        lastDraw = now;
+        viewer.autoFrame = autoFrame && !lesson.active;
+        viewer.render(
+          flight.state,
+          Math.min(Math.max(elapsed, 0), MAX_FRAME_SECONDS),
+          flight.controls,
+          flight.damage,
         );
+        observer.draw(flight.state, !lesson.active && !economy && !deck.touch && !calibration.isOpen);
       }
-      const status = flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost);
-      hud.update([
-        ...(status === undefined ? [] : [status]),
-        // What the progress keeper has to say (M9, T3): a browser that keeps nothing, a write that
-        // failed, or a stored record this page will not write over. One flagged row when there is
-        // something to say, and no row at all otherwise.
-        ...progressRow(keeper.notice),
-        // What the rules make of the last five seconds, above the instruments because it explains
-        // them: flagged rows, at most three, in the order the causes happened.
-        ...diagnosisRows(diagnosis),
-        // The pilot's disconnect announcement (S7) is a row like any other: the
-        // failsafe has already centred the sticks and closed the lever by the time
-        // this frame's readings were taken, and the notice stays until `R` or `M`
-        // clears it, so a pad that reattaches between two ticks cannot hide it.
-        ...hudRows(readings, viewer.cameras.mode, flight.aircraft, pilot.deviceNotice),
-        // At most three rows, and none at all until a run, a result or a
-        // cancellation exists. At the HUD's cadence, never at frame rate.
-        ...perfRows(perf.snapshot()),
-      ]);
 
-      // The calibration panel draws from this same frame, at this same cadence, and
-      // only while it is open: no animation frame of its own, no second clock, and the
-      // host is not asked for pads when there is no panel to show them. It reads the
-      // same callback the flight polls, and it can only ever change its own rows — the
-      // HUD, the physics and the failsafe above are untouched by it.
-      menus.set('input', calibration.isOpen);
-      if (calibration.isOpen) {
-        calibration.observe(readGamepads(host.gamepads));
-        panel.render();
+      // With the propeller gone only the wind remains. Otherwise use the pilot's
+      // lever and the air-relative speed above. The adapter clamps a stalled frame itself.
+      //
+      // Its loudness follows the listener too, and the listener is the point the
+      // render above has just attributed to this view — so the distance is read
+      // *after* it, and read once into a named number. It changes no input of the
+      // flight: it is a measurement of where the picture is seen from.
+      const listenerDistance = viewer.cameras.listenerDistanceTo(flight.state);
+      if (!flight.crashed && running && !muted) {
+        audio.update(flight.propellerLost ? 0 : flight.controls.throttle, readings.airspeed, listenerDistance, elapsed);
+      }
+
+      if (now - lastHud >= HUD_PERIOD_MS) {
+        lastHud = now;
+        menuElement('#inspect').toggleAttribute('disabled', lesson.active);
+        menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
+        deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
+        keyboard.update(keyboardLocked(), pilot.precision);
+        practice.update(viewer.cameras.mode);
+        menuElement('#inflight').classList.toggle('in-cockpit', viewer.cameras.mode === 'cockpit');
+        menuElement('#open-replay').toggleAttribute('disabled', lesson.active || !history.available(flight));
+        // The diagnosis runs on the flight's own five-second buffer at 4 Hz — never per animation
+        // frame and never on a clock of its own — and only in free flight: during a graded attempt
+        // the debrief owns the explanations, and a lesson's rules are the ones it declares. A row
+        // needs no timer to expire: it is gone as soon as its cause leaves the buffer.
+        if (lesson.active) {
+          // The debrief owns the explanation during a graded attempt, and clearing here rather than
+          // at the next evaluation means an attempt never opens under a stale free-flight row.
+          if (diagnosis.length > 0) diagnosis = [];
+        } else if (now - lastDiagnosis >= DIAGNOSIS_PERIOD_MS) {
+          lastDiagnosis = now;
+          diagnosis = diagnose(
+            flight.telemetry.frames(),
+            { aircraft: flight.aircraft, runwayHeadingRad: STRIP_HEADING_RAD },
+          );
+        }
+        const status = flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost);
+        hud.update([
+          ...(status === undefined ? [] : [status]),
+          // What the progress keeper has to say (M9, T3): a browser that keeps nothing, a write that
+          // failed, or a stored record this page will not write over. One flagged row when there is
+          // something to say, and no row at all otherwise.
+          ...progressRow(keeper.notice),
+          // What the rules make of the last five seconds, above the instruments because it explains
+          // them: flagged rows, at most three, in the order the causes happened.
+          ...diagnosisRows(diagnosis),
+          // The pilot's disconnect announcement (S7) is a row like any other: the
+          // failsafe has already centred the sticks and closed the lever by the time
+          // this frame's readings were taken, and the notice stays until `R` or `M`
+          // clears it, so a pad that reattaches between two ticks cannot hide it.
+          ...hudRows(readings, viewer.cameras.mode, flight.aircraft, pilot.deviceNotice),
+          // At most three rows, and none at all until a run, a result or a
+          // cancellation exists. At the HUD's cadence, never at frame rate.
+          ...perfRows(perf.snapshot()),
+        ]);
+
+        // The calibration panel draws from this same frame, at this same cadence, and
+        // only while it is open: no animation frame of its own, no second clock, and the
+        // host is not asked for pads when there is no panel to show them. It reads the
+        // same callback the flight polls, and it can only ever change its own rows — the
+        // HUD, the physics and the failsafe above are untouched by it.
+        menus.set('input', calibration.isOpen);
+        if (calibration.isOpen) {
+          calibration.observe(readGamepads(host.gamepads));
+          panel.render();
+        }
       }
     }
 

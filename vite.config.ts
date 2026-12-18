@@ -4,11 +4,9 @@
  * `npm run dev` serves `index.html` from the repository root and transforms the
  * TypeScript as it is asked for it, so the viewer runs with no build step of its
  * own. `npm run build` writes `dist/`, which `.gitignore` already excludes. The
- * bundle does carry the airframe's own versioned images — `src/assets/airframe/`,
- * imported as asset URLs by `src/render/airframe.ts` — because ADR 0005 admits
- * images for the airframe and nowhere else. The airfield is still generated in
- * code at runtime: no image, mesh or external URL is loaded for it, and nothing in
- * the scene is fetched at runtime.
+ * legacy airframe's versioned images remain in `src/assets/airframe/`. Let
+ * Rollup remove their unused imports when building the procedural flight models.
+ * No external assets are needed for the field.
  *
  * GitHub Pages serves the repository's site under `/simulador-rc-plus/`, so the
  * production bundle is built with that base path; the dev server keeps `/` so
@@ -23,7 +21,7 @@ import { defineConfig } from 'vite';
 /** The path GitHub Pages serves this repository's site under. */
 export const PAGES_BASE = '/simulador-rc-plus/';
 
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig(({ command, isPreview, mode }) => ({
   base: command === 'build' || isPreview ? PAGES_BASE : '/',
   // The core's own modules import each other without file extensions (Node strips
   // the types and the demo's hook resolves them), so the bundle has to resolve
@@ -37,6 +35,16 @@ export default defineConfig(({ command, isPreview }) => ({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
+    assetsInlineLimit: path => path.includes('/src/assets/airframe/') ? true : undefined,
+    // The browser can keep Three.js cached between Pages deployments. The
+    // downloadable HTML still runs from file:// with one inline module.
+    rollupOptions: mode === 'portable' ? {} : {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'three';
+        },
+      },
+    },
     // A viewer is not a library: keep the warning threshold honest but quiet.
     chunkSizeWarningLimit: 1024,
   },

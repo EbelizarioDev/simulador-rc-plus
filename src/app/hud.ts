@@ -460,6 +460,7 @@ const SPANISH_LABELS: Record<string, string> = {
   Throttle: 'Motor', Sticks: 'Palancas', Gear: 'Tren', Brakes: 'Frenos', Wind: 'Viento',
   Camera: 'Cámara', Aircraft: 'Avión', Mesh: 'Modelo', Derived: 'Datos', Config: 'Configuración',
   Flight: 'Vuelo', INPUT: 'Dispositivo', STALL: 'Pérdida',
+  'Frame test': 'Rendimiento', 'Frame size': 'Resolución', 'Frame time': 'Fotograma',
 };
 
 function displayValue(row: HudRow): string {
@@ -482,6 +483,9 @@ function displayValue(row: HudRow): string {
   if (row.label === 'Sticks') return row.value.replace('ail', 'aler').replace('rud', 'tim');
   if (row.label === 'Wind' && row.value === 'off') return 'En calma';
   if (row.label === 'Brakes' && row.value === 'off') return 'Libres';
+  if (row.label === 'Config') return row.value.split('   [')[0]!
+    .replace('Foam', 'Espuma EPO').replace('Electric', 'Eléctrico')
+    .replace('Tricycle', 'Triciclo').replace('Conventional', 'Rueda de cola');
   if (row.flag || row.label.startsWith('Frame ')) return row.value;
   return row.value.replace('pitch', 'cabeceo')
     .replace('bank', 'alabeo').replace('thrust', 'empuje').replace('next aircraft', 'otro avión')

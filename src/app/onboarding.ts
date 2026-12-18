@@ -362,6 +362,33 @@ export class OnboardingOverlay {
    * False once the screen is closed: nothing is swallowed after it.
    */
   handleKey(key: string, shift = false): boolean {
+    // The tutorial and the scene selectors can be tabbed through without
+    // answering the device question. The arrows still cycle the three devices.
+    if (this.screen.isOpen) {
+      const extra = Array.from(this.root.querySelectorAll<HTMLButtonElement>(
+        '#learn-controls, #preview-aircraft, #preview-field',
+      ));
+      const active = extra.findIndex(button => button === document.activeElement);
+      if (active >= 0) {
+        if (key === 'Enter' || key === ' ') {
+          extra[active]!.click();
+          return true;
+        }
+        if (key === 'Tab' || key.startsWith('Arrow')) {
+          const back = key === 'Tab' ? shift : key === 'ArrowLeft' || key === 'ArrowUp';
+          const next = extra[active + (back ? -1 : 1)];
+          if (next) next.focus();
+          else {
+            this.screen.focusOn(back ? 'radio' : 'keyboard');
+            this.focusCurrent();
+          }
+          return true;
+        }
+      } else if (extra.length && key === 'Tab' && this.screen.focusedChoice === (shift ? 'keyboard' : 'radio')) {
+        extra.at(shift ? -1 : 0)!.focus();
+        return true;
+      }
+    }
     const action = this.screen.handleKey(key, shift);
     if (action === undefined) {
       return false;
