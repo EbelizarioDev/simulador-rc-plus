@@ -749,7 +749,9 @@ function textureFor(profile: ShapeProfile, kind: AirframeTextureKind): Texture {
       rgba[pixel * 4 + 3] = 255;
     }
     texture = new DataTexture(rgba, raster.width, raster.height, RGBAFormat, UnsignedByteType);
+    texture.needsUpdate = true;
   } else {
+    // TextureLoader requests the upload once the browser has decoded the image.
     texture = new TextureLoader().load(TEXTURE_URLS[profile.textureStem][kind]);
   }
   texture.colorSpace = kind === 'livery' ? SRGBColorSpace : NoColorSpace;
@@ -765,7 +767,6 @@ function textureFor(profile: ShapeProfile, kind: AirframeTextureKind): Texture {
   texture.minFilter = LinearFilter;
   texture.generateMipmaps = false;
   texture.flipY = false;
-  texture.needsUpdate = true;
   // The name is the file the browser would have loaded, so an inspector can say which asset is on
   // which material without a second table.
   texture.name = file;

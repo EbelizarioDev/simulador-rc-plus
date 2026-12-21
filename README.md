@@ -17,7 +17,7 @@ Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220 y el PA-
 | Pausar | **Espacio** o **Pausa**. Al ocultar la pestaña se pausa el vuelo. Para continuar vuelve a pulsar el botón. |
 | Repetir los últimos segundos | **Z** vuelve hasta 5 s y deja el vuelo en pausa. **X** alterna velocidad normal y media. |
 | Elegir un instante | En pausa o tras un impacto, abre **Revisar vuelo**. Explora hasta 30 s en pasos de 0,1 s. Cada curva tiene su propia escala. **Volver a este punto** recupera el estado y descarta el tramo posterior. |
-| Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna. **U** silencia el sonido. |
+| Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna, ocultar las nubes y simplificar el pasto y los árboles. Puedes cambiarlo en pleno vuelo. **U** silencia el sonido. |
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Reiniciar | **R** regresa al suelo, **M** cambia de avión y **C** cambia de vista. |
 

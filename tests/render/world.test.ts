@@ -34,10 +34,14 @@ import {
   Quaternion,
   SRGBColorSpace,
   Scene,
+  ShaderLib,
+  ShaderMaterial,
   Vector3,
   type Mesh,
   type MeshStandardMaterial,
   type Texture,
+  type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 
@@ -121,14 +125,15 @@ function fieldSignature(scene: World['scene']): string {
     }
   });
   for (const entry of meshes) {
-    const material = entry.material as MeshStandardMaterial;
+    const material = entry.material as MeshStandardMaterial | ShaderMaterial;
     const instance = entry as InstancedMesh;
-    const map = material.map as DataTexture | null;
+    const sky = material instanceof ShaderMaterial;
+    const map = (sky ? material.uniforms.cloudNoise!.value : material.map) as DataTexture | null;
     parts.push({
       name: entry.name,
       vertices: Array.from(entry.geometry.getAttribute('position').array as Float32Array),
       instanced: instance.isInstancedMesh === true ? Array.from(instance.instanceMatrix.array) : null,
-      color: material.color.getHex(),
+      color: sky ? material.uniforms.haze!.value.getHex() : material.color.getHex(),
       texture: map === null ? null : Array.from(map.image.data as Uint8Array),
       at: [entry.position.x, entry.position.y, entry.position.z],
     });
@@ -153,6 +158,65 @@ describe('the field is the same field on every run', () => {
     expect(second).toBe(first);
     // A signature of nothing would pass the comparison above, so demand a field.
     expect(first.length).toBeGreaterThan(10_000);
+  });
+});
+
+describe('daylight and lightweight graphics', () => {
+  it('shares the sky noise with the grass, keeping mowing stripes and lighting', () => {
+    const world = buildWorld();
+    const sky = mesh(world, 'daySky').material as ShaderMaterial;
+    expect(sky.depthWrite).toBe(false);
+    expect(sky.uniforms.haze!.value.getHex()).toBe(SKY_COLOR);
+    expect(sky.uniforms.sunDir!.value).toEqual(world.sun.position.clone().normalize());
+    const noise = sky.uniforms.cloudNoise!.value;
+    expect(noise).toBeInstanceOf(DataTexture);
+
+    for (const name of ['ground', 'strip']) {
+      const material = mesh(world, name).material as MeshStandardMaterial;
+      const shader = { ...ShaderLib.standard, uniforms: {} } as WebGLProgramParametersWithUniforms;
+      material.onBeforeCompile(shader, {} as WebGLRenderer);
+      expect(shader.uniforms.turfNoise!.value).toBe(noise);
+      expect(shader.uniforms.turfContrast!.value).toBe(name === 'strip' ? 0.48 : 1);
+      expect(shader.fragmentShader).toContain('#include <map_fragment>');
+      expect(shader.fragmentShader).toContain('texture2D(turfNoise');
+      // WebGL 2 rejects the reserved identifier "patch" even in a local declaration.
+      expect(shader.fragmentShader).not.toMatch(/\bfloat\s+patch\b/);
+    }
+  });
+
+  it.each(['mownGrass', 'asphalt'] as const)('switches detail in place on %s', (surface) => {
+    const world = buildWorld({ surface });
+    const sky = mesh(world, 'daySky');
+    const ground = mesh(world, 'ground');
+    const strip = mesh(world, 'strip');
+    const markings = mesh(world, 'stripMarkings').material;
+    const trees = instanced(world, 'treeCanopies');
+    const matrices = trees.instanceMatrix.array.slice();
+    const pasture = ground.material as MeshStandardMaterial;
+    const runway = strip.material as MeshStandardMaterial;
+    const leaves = trees.geometry;
+    const detailed = sceneBudget(world.scene);
+    expect(sky.visible).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      world.setEconomy(true);
+      expect(sky.visible).toBe(false);
+      expect(ground.material).not.toBe(pasture);
+      expect((ground.material as MeshStandardMaterial).map).toBe(pasture.map);
+      expect(strip.material === runway).toBe(surface === 'asphalt');
+      expect((strip.material as MeshStandardMaterial).map).toBe(runway.map);
+      expect(mesh(world, 'stripMarkings').material).toBe(markings);
+      expect(trees.geometry).not.toBe(leaves);
+      expect(trees.instanceMatrix.array).toEqual(matrices);
+      const simple = sceneBudget(world.scene);
+      expect(simple.drawCalls).toBeLessThan(detailed.drawCalls);
+      expect(simple.triangles).toBeLessThanOrEqual(40_000);
+      world.setEconomy(false);
+      expect(sky.visible).toBe(true);
+      expect(ground.material).toBe(pasture);
+      expect(strip.material).toBe(runway);
+      expect(trees.geometry).toBe(leaves);
+      expect(sceneBudget(world.scene)).toEqual(detailed);
+    }
   });
 });
 

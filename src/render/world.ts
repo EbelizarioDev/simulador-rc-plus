@@ -68,6 +68,7 @@ import {
 } from 'three';
 
 import type { Vec3 } from '../core/frames';
+import { daySky, detailedGrass, foliage, weatherNoise } from './daylight';
 
 /** The strip: it runs north from the origin, as in `tools/demo/flight.ts`. */
 export const STRIP_LENGTH_M = 180;
@@ -201,6 +202,8 @@ export interface World {
   readonly scene: Scene;
   readonly sun: DirectionalLight;
   readonly windSock: WindSock;
+  /** Switch field detail in place, keeping the same runway, landmarks and wind. */
+  setEconomy(enabled: boolean): void;
 }
 
 /** The wind sock: the field's own instrument, reading the air the core flies. */
@@ -871,8 +874,8 @@ function treeMeshes(trees: readonly Tree[]): { trunks: InstancedMesh; canopies: 
   const turn = new Quaternion();
   const scale = new Vector3();
   const axis = new Vector3(0, 1, 0);
-  const dark = new Color(0x486433);
-  const light = new Color(0x6c8a45);
+  const dark = new Color(0x4a653e);
+  const light = new Color(0x819659);
   const tint = new Color();
 
   for (let index = 0; index < trees.length; index += 1) {
@@ -884,7 +887,7 @@ function treeMeshes(trees: readonly Tree[]): { trunks: InstancedMesh; canopies: 
     matrix.compose(position, turn, scale);
     trunks.setMatrixAt(index, matrix);
 
-    // The crown: a low-poly ball, its base inside the trunk's top.
+    // Both canopy geometries use the same radius and meet the top of the trunk.
     position.set(tree.x, tree.trunk + tree.crown * 0.75, tree.z);
     scale.set(tree.crown, tree.crown * 1.15, tree.crown);
     matrix.compose(position, turn, scale);
@@ -1234,5 +1237,28 @@ export function buildWorld(options: WorldOptions = {}): World {
   scene.add(sun);
   scene.add(sun.target);
 
-  return { scene, sun, windSock: sock };
+  // Keep the original field for low-end devices. Only the surface materials and
+  // crown geometry change, so a switch never rebuilds the scene or moves a tree.
+  const noise = weatherNoise(createRandom(77849));
+  const sky = daySky(noise, SKY_COLOR, sun.position);
+  scene.add(sky);
+  const pasture = ground.material;
+  const stripMaterial = runway.material;
+  const detailedPasture = detailedGrass(pasture, noise, false);
+  const detailedStrip = style.mown ? detailedGrass(stripMaterial, noise, true) : stripMaterial;
+  const crowns = { geometry: canopies.geometry, material: canopies.material };
+  const leaves = foliage(createRandom(TREE_SEED + 1));
+  const setEconomy = (enabled: boolean): void => {
+    sky.visible = !enabled;
+    ground.material = enabled ? pasture : detailedPasture;
+    runway.material = enabled ? stripMaterial : detailedStrip;
+    const canopy = enabled ? crowns : leaves;
+    canopies.geometry = canopy.geometry;
+    canopies.material = canopy.material;
+    canopies.boundingBox = null;
+    canopies.boundingSphere = null;
+  };
+  setEconomy(false);
+
+  return { scene, sun, windSock: sock, setEconomy };
 }

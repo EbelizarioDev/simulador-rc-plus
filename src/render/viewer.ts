@@ -27,7 +27,7 @@
 
 import {
   ACESFilmicToneMapping,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PMREMGenerator,
   SRGBColorSpace,
   WebGLRenderer,
@@ -94,6 +94,7 @@ export class Viewer {
   private readonly sun: DirectionalLight;
 
   private readonly windSock: WindSock;
+  private readonly setFieldEconomy: (enabled: boolean) => void;
 
   /**
    * The air the model is flying in, so the sock can show it.
@@ -144,7 +145,7 @@ export class Viewer {
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     // **The display transform.** ACES filmic at a declared exposure, written into an sRGB buffer:
     // the curve is `toneMap` in `world.ts`, which the software instrument in `tools/fit` calls, so a
     // golden measures the picture this renderer writes and not a linear buffer nobody displays.
@@ -157,6 +158,7 @@ export class Viewer {
     this.scene = world.scene;
     this.sun = world.sun;
     this.windSock = world.windSock;
+    this.setFieldEconomy = world.setEconomy;
     this.air = air;
 
     // **The light.** A sky/ground gradient generated in code, baked into the cube map the standard
@@ -201,8 +203,9 @@ export class Viewer {
     this.cameras = cameras;
   }
 
-  /** Change only the backing resolution. Camera framing and physics stay identical. */
+  /** Reduce field detail and backing resolution without disturbing the camera or flight. */
   setEconomy(enabled: boolean): void {
+    this.setFieldEconomy(enabled);
     this.renderer.setPixelRatio(enabled ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 2));
   }
 

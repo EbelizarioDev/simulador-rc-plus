@@ -26,6 +26,8 @@ Abre `dist/Simulador-RC-Plus.html` con WebGL 2 y la red desactivada. En un perfi
 | Abrir Revisar vuelo y mover el selector al inicio | Las lecturas muestran el punto elegido. El avión permanece en el estado actual hasta confirmar. |
 | Volver a ese punto y continuar | El vuelo empieza desde el estado recuperado. La parte descartada ya no puede seleccionarse. |
 | Cambiar a crucero y luego a aterrizaje | Se inicia en pausa a 40 o 12 m de altura del centro de gravedad. El panel muestra la altura de la rueda inferior, ligeramente menor. |
+| En crucero y en pausa, activar y desactivar **Práctica → Gráficos ligeros** | En modo ligero desaparecen las nubes y se simplifican el pasto y los árboles. Al volver se recupera la misma vista con todos los detalles. El avión, la pista y los instrumentos mantienen su posición. |
+| Volver a la pista y pulsar **C** para mirar desde la cabina | El terreno se ve verde hasta los árboles y la pista conserva las franjas de corte. En vista de seguimiento se ve la sombra bajo el avión. La consola del navegador queda libre de errores de WebGL. |
 | Iniciar la primera lección | El mapa se oculta, el teclado vuelve al recorrido normal y quedan bloqueados los cambios de escenario, la cámara lenta y el retroceso. |
 | Finalizar o cancelar la lección | Se recuperan el avión y la vista de práctica. Cancelar no acredita el intento. |
 | Cambiar a la Super Cub y accionar F | El instrumento de flaps refleja las posiciones de despegue, aterrizaje y retracción. |
