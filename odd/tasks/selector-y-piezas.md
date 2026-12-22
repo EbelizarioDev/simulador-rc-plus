@@ -24,10 +24,10 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | ID | Specs | Estado | Commit |
 |---|---|---|---|
 | T1 Propuestas visuales y elección del piloto | S1–S5, S9 | hecho | 43227f3 |
-| T2 Inicio, actividades y volver al inicio | S1–S3, S9 | en curso | |
-| T3 HUD despejado y móvil | S4, S9 | en curso | |
-| T4 Taller con flechas y estadísticas | S5, S9 | pendiente | |
-| T5 Ranger de 850 y 1800 mm | S6 | pendiente | |
+| T2 Inicio, actividades y volver al inicio | S1–S3, S9 | hecho | a0f72e7 |
+| T3 HUD despejado y móvil | S4, S9 | hecho | a0f72e7 |
+| T4 Taller con flechas y estadísticas | S5, S9 | en curso | |
+| T5 Ranger de 850 y 1800 mm | S6 | en curso, rama plus-ranger | |
 | T6 Rueda de cola y flaps como piezas | S7 | pendiente | |
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | aprobado, pendiente | |
 | T8 Efecto de los flaps | S8 | pendiente | |
@@ -39,3 +39,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **L3** `design/inicio-taller-hud/`: 01-pista, 02-garaje, 03-tablero y sus versiones de celular 04, 05 y 06. Estructura y Motor del Ranger aparecen como piezas, pendiente de confirmar.
 - **L4** (piloto): "Dime que podemos hacer con el motor nitro además del sonido para que sea diferente".
 - **L5** (piloto): "Para las siguientes tareas, necesito que uses el nuevo perfil. Es uno más potente y traete la skill de profile advisory también de bush pilot. Aunque lo más probable es que solo usemos full opus porque ya no hay sub de gpt hasta las 3pm". Perfil: `Premium-Full-Opus`, desde T4. T2 y T3 empezaron con `Full-Eco`.
+- **L6** T2 y T3: 1841 pruebas aprobadas, 3 omitidas; multijugador 11. La versión web abre el inicio y no la lista de salas, salvo con invitación. Salida de sala comprobada en navegador con servidor simulado, no con el real.
