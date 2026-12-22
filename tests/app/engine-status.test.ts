@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
-  EngineAlert, engineGauge, engineLever, engineStatus, exhaustDensity, FLOODING_SETTING, propellerLever,
+  EngineAlert, engineGauge, engineLever, engineStatus, exhaustDensity, FLOODING_SETTING, motorReading, propellerLever,
 } from '../../src/app/engine-status';
 import { AppFlight, stripState } from '../../src/app/flight';
 import { FlightHistory, snapshot } from '../../src/app/history';
@@ -124,10 +124,12 @@ describe('what the instruments say', () => {
     });
   });
 
-  it('reads the battery, which never runs the motor dry', () => {
+  it('reads the battery, and says when it is spent', () => {
     expect(engineStatus(flying(ranger))).toMatchObject({ kind: 'electric', state: 'running', text: 'Batería 100 %', warning: false });
     expect(engineStatus(used(flying(ranger), 0.9))).toMatchObject({ text: 'Batería baja: 10 %', warning: true });
-    expect(engineStatus(used(flying(ranger), 1))).toMatchObject({ state: 'running', fraction: 0, text: 'Batería agotada: aterriza' });
+    expect(engineStatus(used(flying(ranger), 1))).toMatchObject({
+      state: 'empty', fraction: 0, text: 'Batería agotada: planea', warning: true,
+    });
   });
 
   it('tells the minutes left at the cruise lever', () => {
@@ -190,6 +192,18 @@ describe('the propeller’s own lever', () => {
   });
 });
 
+describe('with nothing left', () => {
+  it.each([['fuel', nitro], ['battery', ranger]] as const)('stops the propeller, its sound and the motor reading: %s', (_, plane) => {
+    const flight = used(flying(plane, 1), 1);
+    run(flight, 4);
+    // In a dive past the propeller's pitch speed too, where the lever used to take over.
+    for (const airspeed of [14, 60]) expect(propellerLever(flight, airspeed, false)).toBeLessThan(0.02);
+    expect(motorReading(flight, 1)).toBe(0);
+    flight.reset();
+    expect(motorReading(flight, 0.6)).toBe(0.6);
+  });
+});
+
 describe('the gauge', () => {
   const gauge = (flight: AppFlight) => engineGauge(engineStatus(flight));
 
@@ -206,6 +220,7 @@ describe('the gauge', () => {
     expect(gauge(used(flying(ranger), 0.85))).toMatchObject({ percent: '15', low: true, strip: true });
     expect(gauge(used(flying(), 0.85))).toMatchObject({ percent: '15', low: true, strip: true });
     expect(gauge(used(flying(), 1))).toMatchObject({ percent: '0', low: true, strip: true, detail: 'Sin combustible' });
+    expect(gauge(used(flying(ranger), 1))).toMatchObject({ percent: '0', detail: 'Batería agotada' });
   });
 
   it('shows nothing for an airframe with neither', () => {
@@ -233,6 +248,12 @@ describe('the engine warnings', () => {
     expect(say(alert, used(flying(), 1), 5)).toMatch(/Sin combustible.*[Pp]lanea/);
     expect(say(alert, used(flying(), 1), 30)).toBe('');
     expect(say(alert, used(flying(), 1), 31, false)).toMatch(/Sin combustible.*R.*llenar/);
+  });
+
+  it('says the same of a spent battery in its own words', () => {
+    const alert = new EngineAlert();
+    expect(say(alert, used(flying(ranger), 1), 5)).toBe('Batería agotada · Planea y aterriza');
+    expect(say(alert, used(flying(ranger), 1), 31, false)).toBe('Batería agotada · Pulsa R para cargarla');
   });
 
   it('says how to restart a flooded engine when it can be done', () => {

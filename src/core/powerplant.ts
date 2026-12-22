@@ -4,7 +4,8 @@
  *
  * An airframe without a `powerplant` group has none of this: `runEngine` returns
  * the neutral output and `weighed` the airframe itself, so its flight is the one it
- * always had. A battery is neutral too until its last fifth, bit for bit.
+ * always had. A battery is neutral too until its last fifth, bit for bit; then it
+ * sags, and once spent it stops the motor like a dry tank.
  *
  * The state is a pure function of the previous state and the controls. It travels
  * inside `FlightState`, so reset, rewind and replay restore it with everything else.
@@ -38,7 +39,7 @@ export interface PowerplantParams extends Sourced {
   readonly idleThrustFraction: number;
   /** How many times slower the engine picks up from idle than near full power. */
   readonly idleLagFactor: number;
-  /** Share of thrust a battery has lost when its charge is spent. */
+  /** Share of thrust a battery has lost just before its charge is spent and the motor stops. */
   readonly lateThrustLoss: number;
 }
 
@@ -136,13 +137,13 @@ export function weighed(aircraft: Aircraft, engine: EngineState | undefined): Ai
 
 export type EngineCondition = 'running' | 'stopped' | 'flooded' | 'empty';
 
-/** Whether the engine makes power now. A battery is never `empty`: it sags and carries on. */
+/** Whether the engine makes power now. A dry tank and a spent battery both stop it. */
 export function engineCondition(
   aircraft: Aircraft,
   engine: EngineState | undefined,
   ignition = true,
 ): EngineCondition {
-  if (aircraft.powerplant?.kind === 'nitro' && (engine?.used ?? 0) >= 1) return 'empty';
+  if (aircraft.powerplant !== undefined && (engine?.used ?? 0) >= 1) return 'empty';
   if (engine?.flooded) return 'flooded';
   return ignition ? 'running' : 'stopped';
 }
@@ -202,7 +203,7 @@ export function runEngine(
   if (flooded && input.parked && throttle <= IDLE_LEVER) flooded = false;
   else if (nitro && input.canFlood && input.ignition && used < 1 && throttle - share > FLOOD_GAP) flooded = true;
 
-  const running = input.ignition && !flooded && !(nitro && used >= 1);
+  const running = input.ignition && !flooded && used < 1;
   if (running) used = Math.min(1, used + useRate(power, throttle) * dt);
   const engine = before !== undefined && used === before.used && flooded === before.flooded
     ? before

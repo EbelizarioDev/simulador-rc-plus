@@ -7,7 +7,7 @@ import type { Readings } from './readings';
 import type { Pilot } from './input';
 import type { Checkpoint, FlightHistory } from './history';
 import { appliedThrottle, faultLabel } from './emergencies';
-import { EngineAlert, engineGauge, engineStatus } from './engine-status';
+import { EngineAlert, engineGauge, engineStatus, motorReading } from './engine-status';
 import { TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
@@ -125,7 +125,7 @@ export class FlightDeck {
     write('heading', String(Math.round(r.heading * degrees) % 360).padStart(3, '0') + '°');
     // The lever can be preset during a pause, before the next physics tick.
     const fault = flight.emergency;
-    const power = Math.round((paused ? appliedThrottle(fault,pilot.throttle) : r.controls.throttle) * 100);
+    const power = Math.round(motorReading(flight, paused ? appliedThrottle(fault,pilot.throttle) : r.controls.throttle) * 100);
     const showFault = fault !== 'normal' && !lesson && !flight.crashed;
     element('emergency-alert').hidden = !showFault;
     if (showFault) {

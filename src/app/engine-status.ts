@@ -54,24 +54,35 @@ export function engineStatus({ aircraft, state, controls }: EngineView): EngineS
   const percent = Math.ceil(fraction * 100 - 1e-9);
   const low = fraction <= 1 - BATTERY_SAG_FROM;
   const status = { kind: power.kind, state: condition, fraction, minutes };
-  if (condition === 'empty') return { ...status, text: 'Sin combustible: planea', warning: true };
+  if (condition === 'empty') {
+    return { ...status, text: power.kind === 'nitro' ? 'Sin combustible: planea' : 'Batería agotada: planea', warning: true };
+  }
   if (condition === 'flooded') {
     return { ...status, text: 'Motor ahogado', help: 'Planea y aterriza. Parado y con el gas cerrado, arranca otra vez.', warning: true };
   }
   if (condition === 'stopped') return { ...status, text: 'Motor apagado', warning: true };
   if (power.kind === 'nitro') return { ...status, text: `Combustible ${percent} %`, warning: low };
-  if (percent === 0) return { ...status, text: 'Batería agotada: aterriza', warning: true };
   return { ...status, text: low ? `Batería baja: ${percent} %` : `Batería ${percent} %`, warning: low };
 }
 
 /** Share of the full-throttle rpm a combustion engine idles at. */
 const IDLE_RPM = 0.22;
 
+function isRunning({ aircraft, state, controls }: EngineView): boolean {
+  return engineCondition(aircraft, state.engine, controls.ignition ?? true) === 'running';
+}
+
+/** The motor reading: the lever, or nothing from an engine that has stopped. */
+export function motorReading(view: EngineView, lever: number): number {
+  return isRunning(view) ? lever : 0;
+}
+
 /** Thrust now over the thrust of a wide open throttle in the same air. */
 function thrustShare({ aircraft, state, controls }: EngineView, airspeedMs: number): number {
   const full = thrustAvailableNewtons(aircraft, 1, airspeedMs);
-  // Near the propeller's pitch speed there is no thrust to compare.
-  return full > 0.05 * maxStaticThrust(aircraft) ? Math.min(1, state.thrust / full) : controls.throttle;
+  if (full > 0.05 * maxStaticThrust(aircraft)) return Math.min(1, state.thrust / full);
+  // Near the propeller's pitch speed there is no thrust to compare: the lever says it, unless the engine has stopped.
+  return isRunning({ aircraft, state, controls }) ? controls.throttle : state.thrust / maxStaticThrust(aircraft);
 }
 
 /**
@@ -79,11 +90,12 @@ function thrustShare({ aircraft, state, controls }: EngineView, airspeedMs: numb
  * motor, the engine's real speed on a combustion one, with its idle and its stop.
  */
 export function engineLever(view: EngineView, airspeedMs: number): number {
-  const { aircraft, state, controls } = view;
+  const { aircraft, controls } = view;
   const power = aircraft.powerplant;
-  if (power === undefined || power.voice === 'outrunner') return controls.throttle;
-  const running = engineCondition(aircraft, state.engine, controls.ignition ?? true) === 'running';
-  if (power.kind === 'electric') return running ? IDLE_RPM + (1 - IDLE_RPM) * controls.throttle : 0;
+  if (power === undefined) return controls.throttle;
+  const running = isRunning(view);
+  if (running && power.voice === 'outrunner') return controls.throttle;
+  if (running && power.kind === 'electric') return IDLE_RPM + (1 - IDLE_RPM) * controls.throttle;
   // Thrust follows rpm squared.
   const turning = Math.sqrt(thrustShare(view, airspeedMs));
   return running ? Math.max(IDLE_RPM, turning) : turning;
@@ -96,9 +108,8 @@ export function propellerLever(view: EngineView, airspeedMs: number, lost: boole
 
 /** How thick the exhaust trail is, 0..1. Zero on an electric motor and on a stopped engine. */
 export function exhaustDensity(view: EngineView, airspeedMs: number): number {
-  const { aircraft, state, controls } = view;
-  if (aircraft.powerplant?.kind !== 'nitro') return 0;
-  if (engineCondition(aircraft, state.engine, controls.ignition ?? true) !== 'running') return 0;
+  if (view.aircraft.powerplant?.kind !== 'nitro') return 0;
+  if (!isRunning(view)) return 0;
   return 0.2 + 0.8 * thrustShare(view, airspeedMs);
 }
 
@@ -121,7 +132,7 @@ export function engineGauge(status: EngineStatus | undefined): EngineGauge | und
   const low = fraction <= 1 - BATTERY_SAG_FROM;
   return {
     label, percent, low, strip: kind === 'nitro' || low,
-    detail: state === 'empty' ? 'Sin combustible' : `${label} ${percent} % · ${minutes < 1 ? '< 1' : Math.round(minutes)} min`,
+    detail: state === 'empty' ? (kind === 'nitro' ? 'Sin combustible' : 'Batería agotada') : `${label} ${percent} % · ${minutes < 1 ? '< 1' : Math.round(minutes)} min`,
   };
 }
 
@@ -147,7 +158,8 @@ export class EngineAlert {
     }
     const fresh = time - this.since < ALERT_SECONDS;
     if (kind === 'empty') {
-      return !airborne ? 'Sin combustible · Pulsa R para llenar el tanque' : fresh ? 'Sin combustible · Planea y aterriza' : '';
+      const [what, refill] = status!.kind === 'nitro' ? ['Sin combustible', 'llenar el tanque'] : ['Batería agotada', 'cargarla'];
+      return !airborne ? `${what} · Pulsa R para ${refill}` : fresh ? `${what} · Planea y aterriza` : '';
     }
     if (kind === 'flooded') {
       return !airborne ? 'Motor ahogado · Párate y cierra el gas para arrancar'

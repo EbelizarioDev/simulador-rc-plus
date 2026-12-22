@@ -179,6 +179,17 @@ describe('fuel', () => {
     expect(Math.hypot(state.velocity.x, state.velocity.z)).toBeGreaterThan(6);
   });
 
+  it('cuts every electric motor when its battery is spent, on every airframe', () => {
+    for (const { id } of AIRCRAFT_REGISTRY) {
+      const plane = built(id, 'electric');
+      let state = run(plane, cruising(plane, 1, 0.9999), stick(1), 3);
+      expect(state.engine, id).toEqual({ used: 1, flooded: false });
+      expect(engineCondition(plane, state.engine), id).toBe('empty');
+      state = run(plane, state, stick(1), 5);
+      expect(state.thrust, id).toBeLessThan(1e-3);
+    }
+  });
+
   it('is part of the state: the same start and sticks burn the same fuel', () => {
     const plane = built(PA18_ID, 'nitro');
     const halfway = run(plane, cruising(plane, 0.7), stick(0.7), 2);
@@ -310,7 +321,7 @@ describe('battery', () => {
     }
   });
 
-  it('then loses some thrust gently and never cuts out', () => {
+  it('then loses some thrust gently until it is spent, which cuts the motor', () => {
     const thrust = (used: number, model = plane) => {
       const start = cruising(model, 1, used);
       return run(model, start, stick(1), 0.2).thrust / run(bare(RANGER_ID), cruising(bare(RANGER_ID), 1), stick(1), 0.2).thrust;
@@ -318,15 +329,17 @@ describe('battery', () => {
     expect(thrust(0.85)).toBeLessThan(1);
     expect(thrust(0.85)).toBeGreaterThan(0.97);
     expect(thrust(0.95)).toBeLessThan(thrust(0.85));
-    expect(thrust(1)).toBeGreaterThan(0.7);
-    expect(thrust(1)).toBeLessThan(0.9);
-    expect(engineCondition(plane, { used: 1, flooded: false })).toBe('running');
+    expect(thrust(0.998)).toBeGreaterThan(0.7);
+    expect(thrust(0.998)).toBeLessThan(0.9);
+    expect(engineCondition(plane, { used: 0.998, flooded: false })).toBe('running');
+    expect(thrust(1)).toBeLessThan(0.05);
+    expect(engineCondition(plane, { used: 1, flooded: false })).toBe('empty');
     expect(weighed(plane, { used: 1, flooded: false })).toBe(plane);
   });
 
-  it('keeps the T-28 at its present thrust on any charge', () => {
+  it('keeps the T-28 at its present thrust while it has any charge', () => {
     const trojan = built(T28_ID, 'electric');
-    expect(flown(run(trojan, cruising(trojan, 1, 1), stick(1), 4))).toEqual(run(bare(T28_ID), cruising(trojan, 1), stick(1), 4));
+    expect(flown(run(trojan, cruising(trojan, 1, 0.95), stick(1), 4))).toEqual(run(bare(T28_ID), cruising(trojan, 1), stick(1), 4));
   });
 
   it('uses the published five minutes of the smallest Ranger in mixed flight', () => {
