@@ -38,3 +38,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **L2** (piloto): "sigue con las propuestas visuales tu."
 - **L3** `design/inicio-taller-hud/`: 01-pista, 02-garaje, 03-tablero y sus versiones de celular 04, 05 y 06. Estructura y Motor del Ranger aparecen como piezas, pendiente de confirmar.
 - **L4** (piloto): "Dime que podemos hacer con el motor nitro además del sonido para que sea diferente".
+- **L5** (piloto): "Para las siguientes tareas, necesito que uses el nuevo perfil. Es uno más potente y traete la skill de profile advisory también de bush pilot. Aunque lo más probable es que solo usemos full opus porque ya no hay sub de gpt hasta las 3pm". Perfil: `Premium-Full-Opus`, desde T4. T2 y T3 empezaron con `Full-Eco`.
