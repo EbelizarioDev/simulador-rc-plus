@@ -145,6 +145,7 @@ import { PracticePanel } from './practice-panel';
 import { flyExample, type Example } from './instructor';
 import { DEFAULT_CONFIGURATION_ID } from '../data/config';
 import { propellerLever } from './engine-status';
+import { StartPanel } from './start-panel';
 import { HudChoices } from './hud-choices';
 import { FloodingOption } from './flooding-option';
 import { missionPlacement } from './mission-start';
@@ -539,13 +540,19 @@ export function startViewer(host: FrameHost): void {
       lastDraw = -Infinity;
     });
   }
-  const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; });
-  const multiplayer = new Multiplayer(viewer, flight, (field, east) => {
+  const starts = new StartPanel(() => {
+    // `R` restarts a mission from its own start, so there the choice waits for free flight.
+    if (!limbo.practice.run && !balloons.practice.run && !bag.practice.run && !landing.contest.open) pilot.press('KeyR');
+  });
+  const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; }, starts);
+  flight.startPoint = () => multiplayer.startPoint() ?? starts.choice.at(fields.own);
+  const multiplayer: Multiplayer = new Multiplayer(viewer, flight, (field) => {
     flight.inRoom = true;
-    flight.runwayEast = east;
     loan.take();
     selector.setLocked(true);
     fields.join(field);
+    starts.setLocked(true);
+    flight.reset();
     lastDraw = -Infinity;
   }, {
     lend: () => loan.take(),
@@ -564,7 +571,6 @@ export function startViewer(host: FrameHost): void {
       pilot.centre();
       pilot.setThrottle(0);
       slow = false;
-      flight.runwayEast = east;
       flight.startAt({
         ...cruise.start,
         northM: RACE_START_NORTH_M,
@@ -592,8 +598,8 @@ export function startViewer(host: FrameHost): void {
     if (!multiplayer.connected) return;
     multiplayer.exit();
     flight.inRoom = false;
-    flight.runwayEast = 0;
     fields.leave();
+    starts.setLocked(false);
     selector.setLocked(false);
     lastDraw = -Infinity;
   };

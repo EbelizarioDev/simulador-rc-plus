@@ -13,6 +13,7 @@
 import { DEFAULT_SELECTOR_STATE, type SelectorPanel } from './selector';
 import { configurationEntryOf } from './configuration';
 import type { AppFlight } from './flight';
+import { ORIGIN } from './start-points';
 import type { LessonSessionHost } from './lesson-session';
 import type { CameraMode, CameraRig } from '../render/cameras';
 
@@ -41,14 +42,18 @@ export function lessonFlightHost({ flight, selector, aircraftId, setWind, setThr
       const windOn = flight.windOn;
       const wingAboveCg = flight.wingAboveCg;
       const mode = cameras().mode;
+      const { startPoint } = flight;
       restore = () => {
         selector.setLocked(false);
+        flight.startPoint = startPoint;
         setWind(windOn);
         selector.choose(choice);
         flight.wingAboveCg = wingAboveCg;
         cameras().setMode(mode);
       };
       setWind(definition.requirements.windOn);
+      // A lesson without a placement of its own is measured from the origin, wherever he had chosen to stand.
+      flight.startPoint = () => ORIGIN;
       // Reuse the selector's restart path for physics, controls, sound and mesh.
       selector.choose(DEFAULT_SELECTOR_STATE);
       flight.wingAboveCg = undefined;

@@ -11,7 +11,7 @@ import { repaint } from '../../src/app/traffic';
 describe('Ranger multijugador', () => {
   it('ignores collision messages sent before the current launch', () => {
     const f = new AppFlight();
-    f.runwayEast = -1.6;
+    f.startPoint = () => ({ north: 0, east: -1.6, headingDeg: 0 });
     const pose = [12,0,-11,0,0,0,1,0,16,0,0,1,f.generation];
     f.collide(pose);
     expect(f.crashed).toBe(true);

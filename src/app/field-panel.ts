@@ -16,7 +16,8 @@ export class FieldPanel {
   private readonly light = select('daylight');
   private saved: Field | undefined;
 
-  constructor(private fields: Fields, setLight: (mode: Daylight) => void, private redraw: () => void) {
+  constructor(private fields: Fields, setLight: (mode: Daylight) => void, private redraw: () => void,
+    private readonly starts: { sync(field: Field): void }) {
     this.site.addEventListener('change', () => {
       const site = this.site.value;
       if (!this.saved && (site === 'club' || site === 'mesa' || site === 'guamuchil')) fields.select(site);
@@ -40,6 +41,9 @@ export class FieldPanel {
     });
     this.sync();
   }
+
+  /** The pilot's own field, also while a lesson borrows the club's strip. */
+  get own(): Field { return this.saved ?? this.fields.current; }
 
   join(field: Field): void {
     this.fields.select(field);
@@ -69,6 +73,7 @@ export class FieldPanel {
   private sync(): void {
     const site = this.fields.current;
     this.site.value = site;
+    this.starts.sync(site);
     this.surface.value = this.fields.finish;
     element('preview-site').textContent = names[site];
     const homeSite = document.getElementById('home-site');

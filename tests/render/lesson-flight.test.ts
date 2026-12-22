@@ -106,6 +106,17 @@ describe('entering a lesson attempt', () => {
     expect(flight.wingAboveCg).toBe(0.0972469);
   });
 
+  it('starts from the origin whatever point the pilot had chosen, and gives it back', () => {
+    const { flight, host } = harness();
+    const chosen = () => ({ north: 12, east: -8.2, headingDeg: 90 });
+    flight.startPoint = chosen;
+    host.enter(STRAIGHT_AND_LEVEL_LESSON);
+    flight.reset();
+    expect(flight.state.position).toMatchObject({ x: 0, y: 0 });
+    host.leave();
+    expect(flight.startPoint).toBe(chosen);
+  });
+
   it('hands the start throttle to the pilot, so the first frame cannot close it again', () => {
     const { flight, pilot, host } = harness();
     host.enter(STRAIGHT_AND_LEVEL_LESSON);

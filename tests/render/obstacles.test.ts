@@ -118,7 +118,7 @@ it('allows a straight roll from the centerline but catches an outboard wing on t
   fields.select('guamuchil');
   for (const seat of [1,5]) {
     const f = new AppFlight();
-    f.runwayEast = runwayPosition(seat);
+    f.startPoint = () => ({ north: 0, east: runwayPosition(seat), headingDeg: 0 });
     f.reset();
     f.obstacleTest = (a,b)=>fields.obstacles.hit(a,b,ranger);
     f.controls = {...f.controls, throttle:.4};

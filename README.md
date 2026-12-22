@@ -66,6 +66,7 @@ Para revisar el Ranger abre el taller con **H**, pulsa **Inspeccionar** y elige 
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Practicar emergencias | **Y** corta el motor en vuelo libre y lo devuelve a la posición actual de las palancas. En **Práctica → Fallos** hay además motor limitado al 35 %, alerones bloqueados y planeo desde 21 m con corte a los 3 s. La repetición y el CSV marcan cada cambio. |
 | Reiniciar | **R** regresa al suelo, **M** abre el taller para cambiar de avión y **C** cambia de vista. |
+| Elegir dónde sale el avión | En el inicio, **Salida**. En vuelo, **Práctica → Campo → Punto de salida**. Hay ocho lugares por campo; desde una estación, rueda hasta la pista. **R** vuelve al lugar elegido. Lecciones y misiones usan su propia salida. En una sala, **Salir desde** elige pista o estaciones y tu número de piloto te reserva un lugar propio. |
 
 El historial se guarda en memoria y comienza de nuevo al cambiar de avión, configuración o punto de partida. Recupera daños, viento, potencia, flaps y frenos. Los mandos momentáneos se centran. Si hay una emisora conectada, su posición actual vuelve a mandar al continuar.
 

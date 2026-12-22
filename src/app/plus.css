@@ -1910,3 +1910,39 @@ body:has(#flight-menu:not([hidden])) #banner {
     pointer-events: none;
   }
 }
+
+.home-start {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 2px 10px 2px 14px;
+}
+.home-start small {
+  font-size: 11px;
+}
+.home-start select {
+  background: transparent;
+  border: 0;
+  color: white;
+  cursor: pointer;
+  font: 700 13px var(--ui);
+  max-width: 190px;
+  padding: 0;
+}
+.home-start option {
+  background: #102635;
+}
+.room-start {
+  display: block;
+  margin-top: 10px;
+}
+.room-start select {
+  background: #203849;
+  border: var(--line);
+  border-radius: 9px;
+  color: white;
+  font: 600 14px var(--ui);
+  min-height: 38px;
+  padding: 0 8px;
+}

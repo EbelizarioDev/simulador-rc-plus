@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { AIRCRAFT, AppFlight, stripState } from '../../src/app/flight';
+import { StartChoice, roomStart, seatStart, startPoints, type StartPoint, type StartZone } from '../../src/app/start-points';
+import { quatFromAxisAngle, vec3 } from '../../src/core/frames';
+import { restHeight } from '../../src/core/ground';
+import { initialState } from '../../src/core/simulation';
+import { AIRCRAFT_REGISTRY } from '../../src/data/aircraft/registry';
+import { Fields } from '../../src/render/fields';
+import { airframeDimensions } from '../../src/render/geometry';
+import { Sky } from '../../src/render/sky';
+import { FieldSurface } from '../../src/render/surface';
+import { buildWorld } from '../../src/render/world';
+// @ts-expect-error The server is plain JavaScript.
+import { collision } from '../../multiplayer/collisions.mjs';
+
+const FIELDS = ['club', 'guamuchil', 'mesa'] as const;
+const ZONES: readonly StartZone[] = ['runway', 'stations'];
+const SEATS = [1, 2, 3, 4, 5, 6, 7, 8];
+const world = buildWorld();
+const fields = new Fields(world.scene, new Sky(world), new FieldSurface(world.scene));
+const placed = (start: StartPoint, ahead: number, height: number) => {
+  const heading = start.headingDeg * Math.PI / 180;
+  return initialState({
+    position: vec3(start.north + ahead * Math.cos(heading), start.east + ahead * Math.sin(heading), -height),
+    attitude: quatFromAxisAngle(vec3(0, 0, 1), heading),
+  });
+};
+/** What the aircraft touches standing there and rolling straight on for `reach` metres. */
+const inTheWay = (start: StartPoint, reach: number, aircraft = AIRCRAFT) => {
+  const size = airframeDimensions(aircraft);
+  for (let ahead = 0; ahead <= reach; ahead += 0.25) {
+    const at = placed(start, ahead, restHeight(aircraft));
+    const hit = fields.obstacles.hit(at, at, size);
+    if (hit) return `${hit} at ${ahead} m`;
+  }
+  return undefined;
+};
+
+describe('the start points of each field', () => {
+  for (const field of FIELDS) {
+    it(`${field}: offers eight distinct places, all clear for every aircraft, with a way to the runway`, () => {
+      fields.select(field);
+      const points = startPoints(field);
+      expect(points).toHaveLength(8);
+      expect(new Set(points.map((p) => p.label)).size).toBe(8);
+      expect(points[0]).toMatchObject({ north: 0, east: 0, headingDeg: 0 });
+      for (const [i, a] of points.entries()) {
+        for (const b of points.slice(i + 1)) expect(Math.hypot(a.north - b.north, a.east - b.east)).toBeGreaterThan(5);
+        const reach = a.label.startsWith('Estación') ? 8.2 : 20;
+        for (const { id, aircraft } of AIRCRAFT_REGISTRY) expect(inTheWay(a, reach, aircraft), `${a.label} ${id}`).toBeUndefined();
+      }
+    });
+
+    it(`${field}: a room's places are clear, apart from each other, and leave room to accelerate`, () => {
+      fields.select(field);
+      const places = ZONES.flatMap((zone) => SEATS.map((seat) => seatStart(field, zone, seat)));
+      for (const [i, a] of places.entries()) {
+        expect(inTheWay(a, a.headingDeg === 0 ? 20 : 8.2), `place ${i}`).toBeUndefined();
+        for (const b of places.slice(i + 1)) {
+          expect(Math.hypot(a.north - b.north, a.east - b.east), `${i}`).toBeGreaterThan(2.9);
+          // Nobody starts in front of anybody else within the length of a take-off.
+          const heading = a.headingDeg * Math.PI / 180;
+          const [n, e] = [b.north - a.north, b.east - a.east];
+          const ahead = n * Math.cos(heading) + e * Math.sin(heading);
+          const aside = Math.abs(e * Math.cos(heading) - n * Math.sin(heading));
+          if (ahead > 0 && ahead < 40 && a.headingDeg === b.headingDeg) expect(aside).toBeGreaterThan(2.9);
+        }
+      }
+    });
+  }
+
+  it('the server’s collision never fires between eight aircraft standing at their places', () => {
+    for (const field of FIELDS) for (const zone of ZONES) {
+      const rows = SEATS.map((seat) => {
+        const { position: p, attitude: q } = stripState(AIRCRAFT, seatStart(field, zone, seat));
+        return { pose: [p.x, p.y, p.z, q.x, q.y, q.z, q.w, 0, 0, 0, 0, 0, 1], before: 0, seen: 10 };
+      });
+      for (const [i, a] of rows.entries()) for (const b of rows.slice(i + 1)) expect(collision(a, b)).toBeUndefined();
+    }
+  });
+});
+
+describe('the room’s check', () => {
+  const own = seatStart('club', 'runway', 3);
+  it('gives the seat its own place, and the other zone’s when somebody is standing on it', () => {
+    expect(roomStart('club', 'runway', 3, [])).toEqual(own);
+    expect(roomStart('club', 'runway', 3, [seatStart('club', 'runway', 1), seatStart('club', 'runway', 7)])).toEqual(own);
+    expect(roomStart('club', 'runway', 3, [{ north: own.north + 1, east: own.east }])).toEqual(seatStart('club', 'stations', 3));
+  });
+  it('still finds a free place with both taken', () => {
+    const others = [own, seatStart('club', 'stations', 3)];
+    const start = roomStart('club', 'runway', 3, others);
+    for (const { north, east } of others) expect(Math.hypot(start.north - north, start.east - east)).toBeGreaterThanOrEqual(2.2);
+  });
+});
+
+describe('the pilot’s choice', () => {
+  it('is kept for each field, and starts where the aircraft always did', () => {
+    const choice = new StartChoice();
+    expect(choice.at('club')).toMatchObject({ north: 0, east: 0, headingDeg: 0 });
+    choice.pick('club', 4);
+    choice.pick('club', 99);
+    expect(choice.at('club')).toBe(startPoints('club')[4]);
+    expect(choice.index('mesa')).toBe(0);
+  });
+
+  it('is where a reset leaves the aircraft, at rest and pointing its way', () => {
+    const flight = new AppFlight();
+    const point = startPoints('club')[5]!;
+    flight.startPoint = () => point;
+    flight.state = initialState({ position: vec3(300, 40, -50), velocity: vec3(14, 0, 0) });
+    flight.reset();
+    for (let i = 0; i < 250; i++) flight.stepOnce();
+    expect(flight.state.position.x).toBeCloseTo(point.north, 2);
+    expect(flight.state.position.y).toBeCloseTo(point.east, 2);
+    expect(flight.readings().heading).toBeCloseTo(Math.PI / 2, 3);
+    expect(flight.crashed).toBe(false);
+  });
+
+  it('can be taxied from a station onto the runway', () => {
+    const flight = new AppFlight();
+    flight.startPoint = () => startPoints('club')[5]!;
+    flight.reset();
+    fields.select('club');
+    flight.obstacleTest = (a, b) => fields.obstacles.contact(a, b, airframeDimensions(AIRCRAFT));
+    flight.controls = { ...flight.controls, throttle: 0.35 };
+    for (let i = 0; i < 250 * 20 && flight.state.position.y < 0; i++) flight.stepOnce();
+    expect(flight.state.position.y).toBeGreaterThanOrEqual(0);
+    expect(flight.crashed).toBe(false);
+    expect(flight.obstacle).toBeUndefined();
+  });
+});

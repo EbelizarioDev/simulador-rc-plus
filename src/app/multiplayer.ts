@@ -3,6 +3,7 @@ import type { Field } from '../render/fields';
 import type { AppFlight } from './flight';
 import { names } from './field-panel';
 import { PaintChoices, factoryColour, paints, repaint, Traffic, type PilotInfo } from './traffic';
+import { roomStart, zoneNames, type StartPoint, type StartZone } from './start-points';
 import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './race-client';
 
 const el = (id:string) => document.getElementById(id)!;
@@ -66,7 +67,7 @@ export class Multiplayer {
   private raceBusy = false;
 
   constructor(private viewer: Viewer, private flight: AppFlight,
-      private setup: (field:Field,east:number)=>void,
+      private setup: (field:Field)=>void,
       private readonly host: RoomHost,
       raceHost?: RaceHost) {
     const hooks: RaceHooks = {
@@ -97,6 +98,7 @@ export class Multiplayer {
     }
     this.wear(this.choices.of(viewer.airframe));
     const raceButton = el('race-start') as HTMLButtonElement;
+    el('room-start').onchange = () => { el('room-start').blur(); if (!this.flying) this.flight.reset(); };
     raceButton.onclick = () => { raceButton.blur(); void this.startRace(); };
     if (!this.enabled) {
       el('online-mode').hidden = false;
@@ -277,8 +279,8 @@ export class Multiplayer {
       history.replaceState(null,'','#'+room.room);
       const me = room.pilots.find(p=>p.seat===room.seat)!;
       const change = (this.color ?? 0) !== me.color;
-      const east = runwayPosition(room.seat);
-      this.setup(room.field,east);
+      this.zoneNames(room.field);
+      this.setup(room.field);
       this.wear(me.color);
       el('network-error').textContent = '';
       el('directory').hidden = el('solo-mode').hidden = true;
@@ -293,6 +295,20 @@ export class Multiplayer {
       this.next = 0;
     } catch (error) { el('network-error').textContent = (error as Error).message; }
     finally { el('directory').inert = false; this.busy = false; }
+  }
+
+  /** This pilot's place in the room, or nothing outside one. */
+  startPoint(): StartPoint | undefined {
+    const { room } = this;
+    if (!room) return undefined;
+    const others = room.pilots.flatMap(({seat,pose}) =>
+      seat !== room.seat && pose && -pose[2]! < 3 ? [{north:pose[0]!,east:pose[1]!}] : []);
+    return roomStart(room.field, input('room-start').value as StartZone, room.seat, others);
+  }
+
+  private zoneNames(field: Field): void {
+    const names = zoneNames(field);
+    for (const option of el('room-start').querySelectorAll('option')) option.textContent = names[option.value as StartZone];
   }
 
   private leave(): void {

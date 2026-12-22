@@ -715,6 +715,9 @@
       <p id="room-status" role="status"></p>
       <div id="roster"></div>
       <div id="radio" hidden></div>
+      <label class="room-start">Salir desde
+        <select id="room-start"><option value="runway">Pista</option><option value="stations">Estaciones</option></select>
+      </label>
       <button id="race-start" hidden>Carrera</button>
       <button id="leave">Salir de la sala</button>
     </section>
@@ -726,6 +729,7 @@
           <div class="brand">SIMULADOR RC <b>PLUS</b></div>
           <div class="home-tools">
             <button id="preview-field" class="ghost" type="button" title="Cambiar campo"><small>Escenario</small> <span id="preview-site">Club del Valle</span></button>
+            <label class="ghost home-start"><small>Salida</small><select data-start="home" aria-label="Punto de salida"></select></label>
             <button id="home-control" class="ghost" type="button">Control: <span id="home-device">Teclado</span></button>
             <button id="online-mode" type="button" hidden>Multijugador</button>
           </div>
@@ -1017,6 +1021,10 @@
               <option value="mesa">Mesa Colorada · Semidesierto</option>
             </select>
           </label>
+          <label>Punto de salida
+            <select id="start-point" data-start="flight" data-free aria-describedby="start-note"></select>
+          </label>
+          <p id="start-note">El avión aparece ahí al elegirlo y cada vez que reinicias con R. Desde una estación, rueda hasta la pista.</p>
           <div class="field-looks">
             <label>Luz del día
               <select id="daylight" data-free>

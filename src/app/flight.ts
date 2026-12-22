@@ -45,6 +45,7 @@ import type { LessonStartPlacement } from '../lessons/lesson';
 import { createTelemetryRecorder, type TelemetryRecorder } from '../sim/telemetry';
 import { applyObstacleImpact, groundDamage, obstacleImpact, type ObstacleContact } from '../core/contact-damage';
 import { damageScale } from './impact-damage';
+import { ORIGIN, type StartPoint } from './start-points';
 import { hasChangedParts } from './configuration';
 import { readingsFrom, type Readings } from './readings';
 
@@ -79,7 +80,7 @@ export function windyAir(): Atmosphere {
 }
 
 /**
- * At rest on its wheels, at the origin, nose down the strip.
+ * At rest on its wheels at its start point: by default the origin, nose down the strip.
  *
  * The attitude is the gear's own rest pose rather than level: a tricycle rests
  * level and this is the identity rotation on the Ranger, while a taildragger rests
@@ -87,10 +88,12 @@ export function windyAir(): Atmosphere {
  * strip — the ground solver then has a penetration to resolve and the airframe is
  * kicked off it. Derived from the stations, so the two cannot disagree.
  */
-export function stripState(aircraft: Aircraft, east = 0): FlightState {
+export function stripState(aircraft: Aircraft, start: StartPoint = ORIGIN): FlightState {
+  const rest = quatFromAxisAngle(RIGHT, restingPitchRad(aircraft));
   return initialState({
-    position: vec3(0, east, -restHeight(aircraft)),
-    attitude: quatFromAxisAngle(RIGHT, restingPitchRad(aircraft)),
+    position: vec3(start.north, start.east, -restHeight(aircraft)),
+    attitude: start.headingDeg === 0 ? rest
+      : quatMultiply(quatFromAxisAngle(DOWN, start.headingDeg * Math.PI / 180), rest),
   });
 }
 
@@ -224,7 +227,8 @@ export class AppFlight {
   }
 
   inRoom = false;
-  runwayEast = 0;
+  /** Where a reset puts the aircraft. Asked every time: in a room it depends on who is standing there. */
+  startPoint: () => StartPoint = () => ORIGIN;
   generation = 0;
   collision = false;
   obstacle: string | undefined;
@@ -242,9 +246,9 @@ export class AppFlight {
     this.recorder.observe(this.state,this.controls,{damage:this.zoneDamage,terminal:true});
   }
 
-  /** Back to the strip, at rest, sticks centred: what `R` does. */
+  /** Back to the start point, at rest, sticks centred: what `R` does. */
   reset(): void {
-    this.begin(stripState(this.aircraft, this.runwayEast));
+    this.begin(stripState(this.aircraft, this.startPoint()));
   }
 
   /** Free practice only. A graded lesson always uses its published placement.
