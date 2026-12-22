@@ -39,6 +39,15 @@ describe('Revienta globos mission', () => {
   });
 });
 
+describe('Bombardeo de saquito mission', () => {
+  it('offers the bag drop mission beside the other arcade missions with its card', () => {
+    expect(INDEX).toMatch(
+      /<button class="mission" id="mission-bag" data-free><strong>Bombardeo de saquito<\/strong><span>5 saquitos · Suéltalos sobre la diana<\/span><\/button>/,
+    );
+    expect(INDEX).toMatch(/id="bag-card"[\s\S]*id="bag-title"[\s\S]*id="bag-live"[\s\S]*id="bag-again">Repetir<\/button>/);
+  });
+});
+
 describe('guided landing remains available', () => {
   it('keeps the guided landing button in the fly tab unchanged', () => {
     expect(INDEX).toContain('<button class="mission" id="guided-final"><strong>Aterrizaje guiado</strong><span>4 puertas · Diana y trazo anterior</span></button>');

@@ -922,6 +922,7 @@
           <button class="mission" id="mission-landing" data-free><strong>Concurso de toma</strong><span>5 intentos · Diana, clasificación y penalización por rebote o ida al aire</span></button>
           <button class="mission" id="mission-limbo" data-free><strong>Limbo</strong><span>Barra cada vez más baja · Si la tocas, se rompe el avión</span></button>
           <button class="mission" id="mission-balloons" data-free><strong>Revienta globos</strong><span>12 globos · Contador y tiempo</span></button>
+          <button class="mission" id="mission-bag" data-free><strong>Bombardeo de saquito</strong><span>5 saquitos · Suéltalos sobre la diana</span></button>
         </section>
         <section data-practice-pane="school" id="examples" hidden>
           <button class="mission" id="learn-again" data-free><strong>Aprende los controles</strong>
@@ -1020,7 +1021,7 @@
     <div id="sticks" hidden>
       <div id="left-stick"><i></i><span>Motor · Timón</span></div>
       <div id="right-stick"><i></i><span>Elevador · Alerones</span></div>
-      <button id="brake">Freno</button><button id="flap">Flaps</button>
+      <button id="brake">Freno</button><button id="flap">Flaps</button><button id="bag-release" hidden>Soltar</button>
     </div>
     <section id="ring-card" class="exercise" hidden aria-label="Práctica de aros">
       <div id="ring-aim">
@@ -1072,6 +1073,14 @@
       <div id="balloon-target"></div>
       <button id="balloon-again">Repetir</button>
       <button id="balloon-close" aria-label="Quitar misión de globos">×</button>
+    </section>
+    <section id="bag-card" class="exercise" hidden aria-label="Misión de bombardeo">
+      <div><strong id="bag-title"></strong><span id="bag-live"></span></div>
+      <div id="bag-detail"></div>
+      <div id="bag-extra"></div>
+      <div id="bag-target"></div>
+      <button id="bag-again">Repetir</button>
+      <button id="bag-close" aria-label="Quitar misión de bombardeo">×</button>
     </section>
     <div id="banner" hidden>
       <span id="state-text" role="status"></span>

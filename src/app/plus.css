@@ -122,7 +122,7 @@
 #sticks i { position:absolute; left:50%; top:50%; margin:-15px; width:30px; height:30px; border-radius:50%; background:var(--mint); border:2px solid #183746; pointer-events:none }
 #sticks span { position:absolute; bottom:-20px; width:100%; text-align:center; font:bold 11px var(--ui); text-shadow:0 1px 3px black }
 #sticks button { position:fixed; bottom:calc(30px + var(--size)); background:var(--glass) }
-#brake { left:22px } #flap { right:22px }
+#brake { left:22px } #flap { right:22px } #bag-release { left:50%; transform:translateX(-50%) }
 body:has(#sticks:not([hidden])) #practice { bottom:calc(32px + var(--size)); right:100px }
 body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #stack:has(#menu-lesson:not([hidden]), #menu-aircraft:not([hidden]), #menu-instruments:not([hidden])) { background:transparent }
@@ -527,9 +527,9 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {font-size:13px;padding:8px}
 }
 
-#contest-card,#limbo-card,#balloon-card { width:min(420px,94vw) }
-#contest-detail,#limbo-detail,#balloon-detail { color:white }
-#balloon-live { color:#ffdf92; float:right; font-weight:650 }
+#contest-card,#limbo-card,#balloon-card,#bag-card { width:min(420px,94vw) }
+#contest-detail,#limbo-detail,#balloon-detail,#bag-detail { color:white }
+#balloon-live,#bag-live { color:#ffdf92; float:right; font-weight:650 }
 #contest-table { border-collapse:collapse; width:100%; margin:8px 0 2px; font-size:12px }
 #contest-table th, #contest-table td { padding:3px 4px; text-align:right; border-top:var(--line) }
 #contest-table th:first-child, #contest-table td:first-child,

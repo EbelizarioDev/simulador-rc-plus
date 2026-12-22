@@ -39,6 +39,10 @@ En **Práctica → Misiones** elige **Limbo**. La barra cruza la pista entre dos
 
 En **Práctica → Misiones** elige **Revienta globos**. Hay doce globos repartidos por el campo, a más de 6 m de altura y lejos de la pista; estallan al tocarlos y no dañan el avión. El cronómetro arranca al empezar la misión y se detiene al reventar el último globo. La tarjeta muestra el contador (por ejemplo 7 / 12), el tiempo, la mejor marca de la sesión y la distancia y dirección al globo más cercano. La mejor marca se ordena por más globos reventados y, con los doce, por menor tiempo. **Repetir** o **R** reinicia la misión y **Z** devuelve los globos reventados después del punto restaurado e invalida el récord de la pasada.
 
+## Bombardeo de saquito
+
+En **Práctica → Misiones** elige **Bombardeo de saquito**. Hay una diana fija en la hierba, al norte 60 m y al este 25 m, con anillos de 2, 5 y 10 m que puntúan 100, 50 y 20 puntos; más lejos no puntúa. Llevas cinco saquitos y cada uno hereda la posición y la velocidad del avión al soltarlo. Pulsa **N** (o el botón **Soltar** en pantalla táctil) para soltar uno; no se puede soltar otro mientras el anterior sigue cayendo. La tarjeta muestra los saquitos que quedan (por ejemplo 3 / 5), la distancia y los puntos del último, el total, la mejor marca de la sesión y una pista con la distancia y la dirección a la diana. Un choque termina la partida con lo puntuado. **Repetir** o **R** reinicia los cinco saquitos y **Z** devuelve a la mano los saquitos soltados después del punto restaurado e invalida el récord de la pasada.
+
 ## Una visita al estacionamiento
 
 En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.
