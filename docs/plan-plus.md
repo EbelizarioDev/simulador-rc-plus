@@ -42,4 +42,5 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 ## 5. Funciones futuras
 
 - [ ] **Colisiones según la velocidad de contacto.** Hoy cualquier golpe contra un objeto rompe el avión por completo. El piloto pidió dejarlo para después del menú, el HUD, el taller y las piezas (22 dic 2026).
+- [ ] **Resistencia por avión y daño progresivo.** Todos son demasiado frágiles, sobre todo el Acrobático. El tren debe romperse antes que el avión completo. Revisar en `src/app/flight.ts` el umbral fijo de 2,5 J, que no depende del peso.
 - [ ] Pulido menor del Cub clásico, el T-28 y el Acrobático. Aspecto aprobado por el piloto.
