@@ -42,3 +42,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **L6** T2 y T3: 1841 pruebas aprobadas, 3 omitidas; multijugador 11. La versión web abre el inicio y no la lista de salas, salvo con invitación. Salida de sala comprobada en navegador con servidor simulado, no con el real.
 - **L7** (piloto): "Busca el ranger FMS 850 mm, es diferente su dseño, replicalo." Reabre T5 solo para el aspecto del 850 mm, que hoy usa las formas y la pintura del 1220.
 - **L8** (piloto): "Haz lo mismo con el de 1800mm". Reabre T5 también para el aspecto del 1800 mm: replicar el modelo real en lugar de adaptar el 1220.
+- **L9** Referencias reales en `build/diseno/r850` y `build/diseno/r1800` (sin versionar). 850: blanco con trazos naranjas, negros y grises. 1800: blanco con verde, negro y cuadros. Se replica al terminar T6, porque comparte archivos. El selector de color cambia el naranja o el verde; de fábrica, el color real.
