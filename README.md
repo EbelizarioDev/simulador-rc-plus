@@ -23,7 +23,7 @@ Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla ini
 1. Abre **dist/Simulador-RC-Plus.html** en un navegador con WebGL 2. El archivo incluye los modelos y texturas. Puedes copiarlo solo y usarlo sin conexión.
 2. Elige **Teclado** y pulsa **T** una vez. Con el Ranger de serie, sin viento ni freno, espera a que despegue. Corrige con toques breves de las flechas. La flecha abajo levanta el morro. **V** limita las flechas y el timón al 40 % de recorrido.
 3. Con pantalla táctil, elige **Táctil**. Desliza la palanca izquierda hacia arriba para acelerar. El motor conserva su posición cuando sueltas el dedo. El eje horizontal mueve el timón. En la derecha, tira hacia ti para subir y mueve a los lados para inclinar las alas.
-4. Con radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión salvo que decidas guardar el perfil local. Al volver, revísalo y aplícalo. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
+4. Un mando de Xbox (o cualquiera que el navegador reconozca con el mapeo estándar) vuela al conectarlo, en Mode 2: stick izquierdo para motor y timón, derecho para alerones y profundidad. Para otra radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión salvo que decidas guardar el perfil local. Al volver, revísalo y aplícalo. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
 
 ## Recorrido de la demo
 
@@ -220,9 +220,12 @@ its channel **only while it is held**, and on release the channel falls back to 
 position; `W`/`S` own the throttle only while held, and letting go hands it back to the device's
 lever, which has kept moving underneath. A **radio's** throttle axis is that lever, mapped directly;
 a **console controller's** throttle is a virtual ratchet — the stick sweeps it at one full throttle
-per second and it **holds** where it was left when the stick springs back to centre (S6). None of
-that is guessed: only a pad `I` has calibrated is read at all, because no axis index, inversion or
-endpoint of a device is invented in this repository. A device lost mid-flight is the failsafe (S7):
+per second and it **holds** where it was left when the stick springs back to centre (S6). A pad the
+browser reports with the `standard` mapping (an Xbox controller, for example) is adopted on connection
+with a built-in **Mode 2** profile — left stick up/down for the motor and sideways for the rudder, right
+stick for ailerons and elevator, with a 12 % dead zone so a resting stick does not creep the throttle.
+A copy saved from `I` for that pad wins over it, calibrating replaces it, and choosing **Teclado** on the
+panel keeps the pad off for the session. Any other pad is read only once `I` has calibrated it. A device lost mid-flight is the failsafe (S7):
 the sticks centre, the throttle closes, the HUD announces which device went, and the session and the
 keyboard keep flying — a key that was already held when the device went has to be pressed again.
 

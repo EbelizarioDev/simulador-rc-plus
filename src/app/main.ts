@@ -138,6 +138,8 @@
  */
 
 import { Multiplayer } from './multiplayer';
+import { AutoProfile, XBOX_PROFILE_NAME, withDeadzone } from './xbox-profile';
+import { DeviceProfiles } from './device-profiles';
 import { FieldPanel } from './field-panel';
 import type { Fault } from './emergencies';
 import { PracticePanel } from './practice-panel';
@@ -219,13 +221,11 @@ const WHEEL_LINE_PIXELS = 33;
  * The devices this page can read: a browser pad `id`, its class and the profile its
  * owner calibrated for it.
  *
- * It is **empty on purpose**, and it stays the page's starting point. No universal
- * controller mapping is inferred here from `Gamepad.mapping`, from an axis index or
- * from a model's reputation: a device's endpoints, inversion and axis assignment are
- * calibration data, and the only thing that produces them is the owner moving his own
- * sticks on the panel `I` opens (`src/app/calibration.ts`). Until he does, this page
- * reads no pad at all and the keyboard flies; once he does, the registration he
- * applied replaces this list for the rest of the session and is never written down.
+ * It starts empty. When a pad connects and nothing is active, `AutoProfile`
+ * (`src/app/xbox-profile.ts`) adopts the copy the pilot saved for that pad or, for
+ * a browser "standard" pad, the built-in Xbox Mode 2 profile. Choosing the keyboard
+ * on the panel `I` opens keeps the pad off for the session; calibrating there
+ * replaces whatever was adopted.
  */
 const GAMEPAD_PROFILES: readonly GamepadRegistration[] = [];
 
@@ -297,22 +297,27 @@ export function startViewer(host: FrameHost): void {
   // The calibration guide, and the one seam it owns into the flight: `adopt` puts a
   // validated registration on the pilot that flies from now on, carrying the state
   // the previous one had so a calibration is never a reset.
+  const autoProfile = new AutoProfile(new DeviceProfiles());
+  const adoptRegistration = (next: GamepadRegistration | undefined): void => {
+    registration = next;
+    const precision = pilot.precision;
+    pilot = adoptedPilot(pilot, flight.aircraft, next);
+    // A centred keyboard must not latch the last absolute radio position.
+    if (!next) {
+      pilot.setStick('aileron', 0);
+      pilot.setStick('elevator', 0);
+      pilot.setStick('rudder', 0);
+    }
+    keyboard.feel.release();
+    keyboard.feel.setTrim(0);
+    pilot.touch = deck.sticks;
+    pilot.setPrecision(precision);
+  };
   const calibration = new CalibrationScreen({
     current: () => registration,
     adopt: (next) => {
-      registration = next;
-      const precision = pilot.precision;
-      pilot = adoptedPilot(pilot, flight.aircraft, next);
-      // A centred keyboard must not latch the last absolute radio position.
-      if (!next) {
-        pilot.setStick('aileron', 0);
-        pilot.setStick('elevator', 0);
-        pilot.setStick('rudder', 0);
-      }
-      keyboard.feel.release();
-      keyboard.feel.setTrim(0);
-      pilot.touch = deck.sticks;
-      pilot.setPrecision(precision);
+      if (!next) autoProfile.decline();
+      adoptRegistration(next);
     },
   });
 
@@ -1135,7 +1140,11 @@ export function startViewer(host: FrameHost): void {
       // below reads this same one, so the device cannot change halfway through a
       // frame's worth of physics. Polling here rather than inside the step is what
       // keeps a console's ratchet on the physics clock instead of the frame rate.
-      pilot.pollGamepads(readGamepads(host.gamepads));
+      const pads = readGamepads(host.gamepads);
+      const automatic = calibration.isOpen ? undefined : autoProfile.choose(pads, registration);
+      if (automatic) adoptRegistration(automatic);
+      pilot.pollGamepads(withDeadzone(pads,
+        registration?.profile.name === XBOX_PROFILE_NAME ? registration.padId : undefined));
       const keyboardOnly = !keyboardLocked();
       pilot.keyboard = keyboardOnly ? keyboard.feel : undefined;
       if (!keyboardOnly) {

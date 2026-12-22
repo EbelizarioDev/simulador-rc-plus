@@ -703,7 +703,10 @@ describe('the page polls once a frame and steps every fixed step', () => {
   it('asks the host for snapshots once, before the fixed steps of that frame', () => {
     const frame = frameSource();
     expect(frame.match(/pilot\.pollGamepads\(/g) ?? []).toHaveLength(1);
-    expect(frame).toMatch(/pilot\.pollGamepads\(readGamepads\(host\.gamepads\)\)/);
+    // One snapshot, taken into `pads`, feeds both the automatic profile and the poll.
+    expect(frame).toMatch(/const pads = readGamepads\(host\.gamepads\);/);
+    expect(frame).toMatch(/pilot\.pollGamepads\(withDeadzone\(pads,/);
+    expect(frame.indexOf('const pads = readGamepads(')).toBeLessThan(frame.indexOf('pilot.pollGamepads('));
     const poll = frame.indexOf('pilot.pollGamepads(');
     const advance = frame.indexOf('clock.advance(');
     expect(advance).toBeGreaterThan(0);
