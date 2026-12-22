@@ -3,6 +3,7 @@ import { STILL_AIR, type Atmosphere } from './atmosphere';
 import type { ControlInputs } from './forces';
 import { add, cross, dot, magnitude, normalize, rotateBodyToWorld, rotateWorldToBody, scale, vec3, type Vec3 } from './frames';
 import { contactOffsets, GROUND_PLANE_Z, type GroundMotion } from './ground';
+import { weighed, type EngineSwitches } from './powerplant';
 import { solveInertia } from './rigid-body';
 import { FIXED_STEP_SECONDS, step, type FlightState } from './simulation';
 import zones from '../data/damage/zones.json' with { type: 'json' };
@@ -274,7 +275,7 @@ function structuralStations(aircraft: Aircraft, motion: GroundMotion, motor: Vec
 export function stepWithDamage(
   aircraft: Aircraft,
   state: FlightState,
-  controls: ControlInputs,
+  controls: ControlInputs & EngineSwitches,
   damage: DamageState,
   atmosphere: Atmosphere = STILL_AIR,
   brakes = 0,
@@ -289,7 +290,7 @@ export function stepWithDamage(
   const next = step(
     deadStick ? deadStickAirframe(aircraft, effective) : effective,
     capThrust(aircraft, damage, state),
-    deadStick ? { ...controls, throttle: 0 } : controls,
+    deadStick ? { ...controls, throttle: 0, ignition: false } : controls,
     atmosphere,
     brakes,
     wingAboveCg,
@@ -307,10 +308,11 @@ export function stepWithDamage(
     return { state: next, damage, impacts: [] };
   }
 
+  const loaded = weighed(aircraft, next.engine);
   let motion = next;
   let accumulated = damage;
   const impacts: ImpactEvent[] = [];
-  const gear = wheelImpact(aircraft, wheels, state, next, thresholdScale);
+  const gear = wheelImpact(loaded, wheels, state, next, thresholdScale);
   if (gear !== undefined) {
     impacts.push(gear);
     accumulated = recordImpact(accumulated, gear.zone, gear.energyJ, thresholdScale);
@@ -320,7 +322,7 @@ export function stepWithDamage(
   // airframe with no hard point has nothing to score, which is the PA-18. An airframe on its back
   // scores nothing here because the solver gives it no tail contact to absorb.
   if (tail !== undefined) {
-    const tailHit = contactImpact(aircraft, 'tail', [tail], state, next, thresholdScale);
+    const tailHit = contactImpact(loaded, 'tail', [tail], state, next, thresholdScale);
     if (tailHit !== undefined) {
       impacts.push(tailHit);
       accumulated = recordImpact(accumulated, tailHit.zone, tailHit.energyJ, thresholdScale);
@@ -335,7 +337,7 @@ export function stepWithDamage(
     depth = Math.max(depth, point.z - GROUND_PLANE_Z);
     const speed = approachSpeed(motion, offset);
     if (speed <= 0) continue;
-    const { angular, inverseMass } = normalResponse(aircraft, motion, offset);
+    const { angular, inverseMass } = normalResponse(loaded, motion, offset);
     const impulse = speed / inverseMass;
     const energyJ = 0.5 * impulse * speed;
     const changed = recordImpact(accumulated, zone, energyJ, thresholdScale);
@@ -346,7 +348,7 @@ export function stepWithDamage(
     accumulated = changed;
     motion = {
       ...motion,
-      velocity: add(motion.velocity, scale(UP, impulse / aircraft.mass.allUpMass)),
+      velocity: add(motion.velocity, scale(UP, impulse / loaded.mass.allUpMass)),
       rates: add(motion.rates, scale(angular, impulse)),
     };
   }

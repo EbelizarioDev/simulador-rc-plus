@@ -26,6 +26,7 @@
  */
 
 import { validateAircraft, type Aircraft } from '../../core/aircraft';
+import { applyPowerplant, factoryPowerplant } from '../config/powerplants';
 
 import j3Parameters from './j3-1300.json' with { type: 'json' };
 import trojanParameters from './t28-1400.json' with { type: 'json' };
@@ -115,8 +116,12 @@ export function loadRegistry(sources: readonly AircraftSource[]): readonly Aircr
   }));
 }
 
-/** Every aircraft the project can fly, validated and frozen at load. */
-export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(AIRCRAFT_FILES);
+/** Every aircraft the project can fly, with its factory engine, validated and frozen at load. */
+export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(
+  AIRCRAFT_FILES.map((source) => ({
+    ...source, payload: applyPowerplant(source.id, source.payload, factoryPowerplant(source.id)),
+  })),
+);
 
 /** The airframe the page and the terminal demo open with: the first in the list. */
 export function defaultAircraft(): AircraftEntry {

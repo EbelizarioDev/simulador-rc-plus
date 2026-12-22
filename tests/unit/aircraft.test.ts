@@ -1155,7 +1155,13 @@ describe('the aircraft registry', () => {
     expect(pa18.aircraft).toEqual(loadTaildragger());
     expect(pa18.aircraft.gear.layout).toBe('taildragger');
     const extra = aircraftById('extra-300-2000');
-    expect(extra.aircraft).toEqual(loadExtra());
+    // Its file is the electric build; the registry flies it with its factory nitro engine.
+    const { mass, thrust, pointMasses, powerplant, ...airframe } = extra.aircraft;
+    expect(loadExtra()).toMatchObject(airframe);
+    expect(powerplant?.kind).toBe('nitro');
+    expect(mass.allUpMass).toBeGreaterThan(loadExtra().mass.allUpMass);
+    expect(thrust.thrustToWeightRatio).toBe(loadExtra().thrust.thrustToWeightRatio);
+    expect(pointMasses.items.map((item) => item.label)).toContain('fuel');
     expect(extra.aircraft.gear.layout).toBe('taildragger');
     expect(extra.aircraft.control.flaps).toBeUndefined();
     expect(extra.label).toBe('Acrobático 2000');

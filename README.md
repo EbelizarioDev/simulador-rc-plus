@@ -167,6 +167,11 @@ ground speed, so an airframe parked in a gale still hears the wind. Close the th
 propeller fall to nothing while the wind stays: that is the glide, and it is the one thing the sound
 exists to say that the numbers do not.
 
+**A combustion engine replaces the motor's tone.** The data names the voice: a raspy two-stroke on the
+Rangers, a slower four-stroke on the Cubs, a large twin on the Acrobático and a radial on the T-28.
+Each is two seeded loops of exhaust pulses from `src/core/engine-voice.ts`, one for idle and one for
+full rpm. Their timbre was checked as spectra, not against a recording.
+
 **The wind is heard from where you are watching it.** Its level follows the indicated airspeed and
 then the listener's *actual distance* from the model: full from `chase` (2.56 m behind and above, and
 its own placement's station rather than a camera still catching up, so that view's wind is exactly
@@ -333,7 +338,7 @@ contribute deltas to the base trainer (`src/data/config/{structure,power,gear}.j
 | Axis | Items | What moves |
 | --- | --- | --- |
 | Structure | foam (default) / balsa | balsa is lighter with lower drag and a lower damage threshold (a proxy for M5) |
-| Power | electric (default) / nitro | nitro answers the throttle slowly: thrust response 0.25 s instead of 0.02 s (provisional) |
+| Power | electric (default) / nitro | nitro pulls more and weighs more, burns its tank, idles with some thrust and answers late from idle (see **Engines**; provisional) |
 | Gear | tricycle (default) / conventional | conventional is a taildragger: other contact points, ground handling and rest attitude |
 
 The default, **foam / electric / tricycle**, is a named constant and is the base trainer bit for bit,
@@ -341,9 +346,26 @@ because lessons are graded in it. The **Aircraft menu** (toolbar button, top lef
 Acrobático 2000 — and, for the Ranger, one item per axis, so any of the eight combinations is a few
 clicks. Each change puts the aircraft back on the strip at rest, and the Cub and the Acrobático
 show no axes because they have no variants. The HUD rows `Config` and `Derived` show the selection and the values
-computed from its geometry at load (wing loading, stall speed): only the structure axis changes them,
-the other two change how it flies. Fuel burn, the CG drift of a nitro tank and balsa stiffness have no
-seam in the rigid-body core and are recorded as `unmodelled` in the data files, not faked.
+computed from its geometry at load (wing loading, stall speed): the structure and power axes change
+them. The CG drift of a nitro tank and balsa stiffness have no seam in the rigid-body core and are
+recorded as `unmodelled` in the data files, not faked.
+
+### Engines
+
+`src/data/config/powerplants.ts` says which engines an airframe takes and fits one to its data file
+(`applyPowerplant`). The Ranger 1220 and 1800 and both Cubs come electric and take nitro. The
+Acrobático comes with nitro and takes electric. The Ranger 850 and the T-28 are electric only. Every
+figure below is provisional; nothing was measured. See `docs/adr/0009-engine-and-fuel-state.md`.
+
+- **Electric** answers at once and weighs the same all flight. The battery gives its full thrust for
+  the first 80 % of the charge, then loses up to 20 % and never cuts out. On the T-28 it loses none.
+- **Nitro** has about eight minutes of fuel at full throttle. The aircraft gets lighter as it burns
+  it, and glides when it runs out. The closed lever still pulls a little, so the aircraft floats and
+  rolls further: plan the approach and use the brakes. It picks up slowly from idle.
+- **Flooding** is an option, off by default (`AppFlight.setFlooding`). With it on, opening the
+  throttle abruptly from idle stops the engine. It starts again on the ground, stopped, at idle.
+
+A reset, a new start or another aircraft fills the tank. A rewind brings back what was left.
 
 ### Calibrate a radio or controller (S4)
 

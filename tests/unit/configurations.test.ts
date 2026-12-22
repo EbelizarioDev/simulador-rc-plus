@@ -31,6 +31,7 @@ import {
   loadConfigurations,
 } from '../../src/data/config';
 import { AIRCRAFT_REGISTRY } from '../../src/data/aircraft/registry';
+import { applyPowerplant } from '../../src/data/config/powerplants';
 import { controls, fly, groundedState, STEPS_PER_SECOND } from '../scenario/harness';
 
 const RAW = {
@@ -315,7 +316,10 @@ describe('the default configuration is the base trainer, bit for bit', () => {
     expect(AIRCRAFT_REGISTRY[3]?.aircraft).toEqual(validateAircraft(JSON.parse(j3)));
     const trojan = readFileSync(new URL('../../src/data/aircraft/t28-1400.json', import.meta.url), 'utf8');
     expect(AIRCRAFT_REGISTRY[4]?.aircraft).toEqual(validateAircraft(JSON.parse(trojan)));
-    expect(extra?.aircraft).toEqual(validateAircraft(JSON.parse(EXTRA_RAW)));
+    // The aerobat comes with its nitro engine; its file is the electric build.
+    expect(extra?.aircraft).toEqual(
+      validateAircraft(applyPowerplant('extra-300-2000', JSON.parse(EXTRA_RAW), 'nitro')),
+    );
     // And the base trainer's own numbers are the ones the calibration document
     // pins, so a delta layer that rewrote them would fail here as well.
     const base = baseAircraft();
@@ -402,12 +406,12 @@ describe('each axis’s deltas reach the built airframe', () => {
     expect(thrustResponseRate(nitro, 0, 10)).toBeLessThan(
       thrustResponseRate(electric, 0, 10),
     );
-    // Nothing else about the powerplant moved: the same static thrust, the same
-    // prop, the same falloff — no invented number beside the one the plan names.
-    expect(thrustForce(nitro, 1, 0)).toBeCloseTo(thrustForce(base, 1, 0), 12);
+    // The approved starting figures (S12 of selector-y-piezas): 1.15 times the
+    // weight with a full tank, on the same propeller, and a heavier aircraft.
+    expect(thrustForce(nitro, 1, 0)).toBeCloseTo(1.15 * nitro.mass.allUpMass * 9.80665, 9);
     expect(nitro.prop).toEqual(base.prop);
-    expect(nitro.mass).toEqual(base.mass);
-    expect(nitro.pointMasses).toEqual(base.pointMasses);
+    expect(nitro.mass.allUpMass).toBeCloseTo(1.09 + 0.06 + 0.17, 12);
+    expect(nitro.mass.cgFromLeadingEdge).toEqual(base.mass.cgFromLeadingEdge);
   });
 
   it('makes the balsa airframe lighter and smoother, and keeps the distribution honest', () => {
@@ -460,16 +464,19 @@ describe('each axis’s deltas reach the built airframe', () => {
     const nitro = itemOf(axisRaw('power'), 'nitro');
     const unmodelled = nitro.unmodelled ?? [];
     expect(unmodelled.length).toBe(2);
-    expect(unmodelled.map((entry) => entry.what).join(' ')).toMatch(/fuel burn/i);
+    // Fuel burn left this list when the core gained a tank (S12): only the CG's
+    // drift and what has no parameter at all are still missing.
+    expect(unmodelled.map((entry) => entry.what).join(' ')).not.toMatch(/lighter|fuel burn/i);
     expect(unmodelled.map((entry) => entry.what).join(' ')).toMatch(/CG/i);
     for (const entry of unmodelled) {
       expect(entry.why.length).toBeGreaterThan(0);
     }
-    // And the airframe confirms it: no mass decrease and no CG travel was faked
-    // into the parameters to stand in for the missing system.
+    // And the airframe confirms it: no CG travel was faked into the parameters to
+    // stand in for the missing system, and the loaded mass is a sum of stations.
     const nitroAircraft = aircraftForConfiguration(configurationById('foam-nitro-tricycle'));
-    expect(nitroAircraft.mass).toEqual(baseAircraft().mass);
-    expect(nitroAircraft.pointMasses).toEqual(baseAircraft().pointMasses);
+    expect(nitroAircraft.mass.cgFromLeadingEdge).toEqual(baseAircraft().mass.cgFromLeadingEdge);
+    expect(nitroAircraft.pointMasses.items.reduce((sum, item) => sum + item.mass, 0))
+      .toBeCloseTo(nitroAircraft.mass.allUpMass, 12);
 
     // The stiffness the plan names for balsa is the same kind of gap: a rigid-body
     // model has no aeroelastic state for it to move.

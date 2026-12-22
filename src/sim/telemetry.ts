@@ -46,6 +46,7 @@ import {
   type Vec3,
 } from '../core/frames';
 import { FIXED_STEP_SECONDS, type FlightState } from '../core/simulation';
+import { weighed } from '../core/powerplant';
 import { G } from '../core/units';
 
 /** Samples per simulated second. */
@@ -254,7 +255,7 @@ function sampleFrame(
     throttle: channels.throttle,
     channels,
     thrust: state.thrust,
-    loadFactor: -nonGravityBody.z / (aircraft.mass.allUpMass * G),
+    loadFactor: -nonGravityBody.z / (weighed(aircraft, state.engine).mass.allUpMass * G),
     damage,
     contacts,
   };

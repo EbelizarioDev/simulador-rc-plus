@@ -128,7 +128,7 @@ describe('the selector panel', () => {
     expect(selector.choice.aircraftId).toBe('extra-300-2000');
     const content = all(root).map(n => n.textContent).join(' ');
     expect(content).toContain('2000 mm');
-    expect(content).toContain('5400 g');
+    expect(content).toContain('6000 g');
     expect(content).not.toContain('Nitro');
     // Its fixed-airframe note is its own: no flaps on this taildragger.
     expect(content).toMatch(/ala baja.*sin flaps/);

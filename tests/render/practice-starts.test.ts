@@ -16,6 +16,13 @@ describe('free practice placements', () => {
       flight.startPractice('cruise', cruise.start);
       const speed = flight.readings().airspeed;
       for (let i = 0; i < 2500; i++) flight.stepOnce();
+      if (aircraft.powerplant?.kind === 'nitro') {
+        // Ten seconds of fuel make it lighter, so it leaves the trim upwards by centimetres.
+        expect(flight.state.position.z).toBeLessThan(-40);
+        expect(flight.state.position.z).toBeGreaterThan(-40.1);
+        expect(flight.readings().airspeed).toBeCloseTo(speed, 1);
+        continue;
+      }
       expect(flight.state.position.z).toBeCloseTo(-40, 3);
       expect(flight.readings().airspeed).toBeCloseTo(speed, 3);
     }
