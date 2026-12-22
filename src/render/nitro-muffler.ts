@@ -8,7 +8,7 @@ export function mufflerOutlet(d: AirframeDimensions): Vector3 {
   return new Vector3(
     d.propeller.stationX - .18 * d.length,
     -.18 * d.fuselageHeight,
-    d.fuselageWidth / 2 + .025 * d.length,
+    -d.fuselageWidth / 2 - .025 * d.length,
   );
 }
 
@@ -26,7 +26,7 @@ export function mountNitroMuffler({ group, dimensions: d }: AirframeModel): void
   mount(group, 'mufflerOutlet', rod([x, y, z], [x + 1.3 * r, y, z], .32 * r), standard(0x383838, .64));
 
   const elbow = new QuadraticBezierCurve3(
-    new Vector3(x + 8.8 * r, y + .65 * r, d.fuselageWidth * .2),
+    new Vector3(x + 8.8 * r, y + .65 * r, -d.fuselageWidth * .2),
     new Vector3(x + 8.8 * r, y + .65 * r, z),
     new Vector3(x + 7.4 * r, y, z),
   );

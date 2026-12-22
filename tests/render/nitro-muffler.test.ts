@@ -32,7 +32,8 @@ for (const { id } of AIRCRAFT_REGISTRY) {
       expect(size.x / d.length).toBeGreaterThan(0.1);
       expect(box.min.x).toBeGreaterThan(0);
       expect(box.max.x).toBeLessThan(d.propeller.stationX);
-      expect(box.min.z).toBeGreaterThan(d.fuselageWidth / 2);
+      // The garage opens on the port side: the fuselage must not hide the canister.
+      expect(box.max.z).toBeLessThan(-d.fuselageWidth / 2);
 
       const tip = new Box3().setFromObject(group.getObjectByName('mufflerOutlet')!, true);
       const smoke = createExhaust(aircraft);
