@@ -38,3 +38,8 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 - [x] Tercer avión, Acrobático 2000, con datos estimados para la clase.
 - [x] Carrera multijugador de tres vueltas en las salas (sin publicar en Sites).
 - [ ] Prueba del piloto en navegador y ajuste de umbrales ([seguimiento](../odd/tasks/misiones-arcade.md)).
+
+## 5. Funciones futuras
+
+- [ ] **Colisiones según la velocidad de contacto.** Hoy cualquier golpe contra un objeto rompe el avión por completo. El piloto pidió dejarlo para después del menú, el HUD, el taller y las piezas (22 dic 2026).
+- [ ] Pulido menor del Cub clásico, el T-28 y el Acrobático. Aspecto aprobado por el piloto.
