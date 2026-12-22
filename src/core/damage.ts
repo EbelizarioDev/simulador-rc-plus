@@ -16,7 +16,7 @@ export interface ImpactEvent {
   readonly zone: DamageZone;
   /** Estimated normal contact energy, joules. */
   readonly energyJ: number;
-  /** World NED contact position, metres, projected onto the strip. */
+  /** World NED contact position, metres. Ground contacts are projected onto the strip. */
   readonly point: Vec3;
 }
 

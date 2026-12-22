@@ -3,6 +3,9 @@ import {
   type Object3D, type Scene,
 } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
+import type { ObstacleContact } from '../core/contact-damage';
+import type { DamageZone } from '../core/damage';
+import { vec3 } from '../core/frames';
 import type { FlightState } from '../core/simulation';
 import type { AirframeDimensions } from './geometry';
 import { attitudeToThree } from './frame';
@@ -71,23 +74,23 @@ function readMesh(mesh: Mesh, label:string, emit:(solid:Solid)=>void): void {
 
 /** Local axes are forward, up and right. Keep the space between the wheels,
  * below the tips and above the tail empty, even in a bank. */
-function airframeBoxes(d:AirframeDimensions): Box3[] {
-  const boxes:Box3[] = [];
-  const add = (x:number,y:number,z:number,w:number,h:number,span:number) =>
-    boxes.push(new Box3().setFromCenterAndSize(new Vector3(x,y,z),new Vector3(w,h,span)));
+function airframeBoxes(d:AirframeDimensions) {
+  const boxes: {zone:DamageZone; box:Box3}[] = [];
+  const add = (zone:DamageZone,x:number,y:number,z:number,w:number,h:number,span:number) =>
+    boxes.push({zone,box:new Box3().setFromCenterAndSize(new Vector3(x,y,z),new Vector3(w,h,span))});
   const { wing, tailplane, fin, gear, propeller, noseX, tailX, fuselageWidth:w, fuselageHeight:h } = d;
   for (const p of [wing,tailplane]) {
-    add(p.leadingEdgeX-p.rootChord/2,p.midPlaneY,0,p.rootChord,p.thickness,p.span);
+    add(p===wing?'wing':'tail',p.leadingEdgeX-p.rootChord/2,p.midPlaneY,0,p.rootChord,p.thickness,p.span);
   }
-  add(fin.leadingEdgeX-fin.rootChord/2,fin.baseY+fin.height/2,0,fin.rootChord,fin.height,fin.thickness);
-  add((noseX+tailX)/2,0,0,d.length,h*.52,w*.5);
-  add(0,wing.midPlaneY*.24,0,d.length*.38,h,w);
+  add('tail',fin.leadingEdgeX-fin.rootChord/2,fin.baseY+fin.height/2,0,fin.rootChord,fin.height,fin.thickness);
+  add('motorMount',(noseX+tailX)/2,0,0,d.length,h*.52,w*.5);
+  add('motorMount',0,wing.midPlaneY*.24,0,d.length*.38,h,w);
   // Approximate the swept propeller disc with two overlapping rectangles.
-  for (const scale of [.62,1]) add(propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
+  for (const scale of [.62,1]) add('propeller',propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
   for (const side of [-1,1]) {
-    add(gear.mainStationX,gear.axleY,side*gear.halfTrack,2*gear.wheelRadius,2*gear.wheelRadius,gear.wheelWidth);
+    add('gear',gear.mainStationX,gear.axleY,side*gear.halfTrack,2*gear.wheelRadius,2*gear.wheelRadius,gear.wheelWidth);
   }
-  add(gear.thirdStationX,gear.thirdAxleY,0,2*gear.thirdWheelRadius,2*gear.thirdWheelRadius,gear.thirdWheelWidth);
+  add('gear',gear.thirdStationX,gear.thirdAxleY,0,2*gear.thirdWheelRadius,2*gear.thirdWheelRadius,gear.thirdWheelWidth);
   return boxes;
 }
 
@@ -95,7 +98,7 @@ export class FieldObstacles {
   private readonly cells = new Map<number,Solid[]>();
   private readonly moving: {root:Object3D;label:string;reach:number}[] = [];
   private dimensions?:AirframeDimensions;
-  private boxes: Box3[] = [];
+  private boxes: ReturnType<typeof airframeBoxes> = [];
   private readonly candidates: Solid[] = [];
   private readonly from = new Vector3();
   private readonly to = new Vector3();
@@ -133,6 +136,10 @@ export class FieldObstacles {
   };
 
   hit(before:FlightState, after:FlightState, d:AirframeDimensions): string | undefined {
+    return this.contact(before,after,d)?.label;
+  }
+
+  contact(before:FlightState, after:FlightState, d:AirframeDimensions): ObstacleContact | undefined {
     const a=before.position,b=after.position;
     this.from.set(a.x,-a.z,a.y);
     this.to.set(b.x,-b.z,b.y);
@@ -165,8 +172,8 @@ export class FieldObstacles {
       this.inverse.copy(this.matrix).invert();
       const delta = this.temp.subVectors(this.to,this.from).applyQuaternion(this.orientation.invert());
       delta.set(Math.abs(delta.x),Math.abs(delta.y),Math.abs(delta.z)).addScalar(turn).multiplyScalar(.5/n);
-      let net: string | undefined;
-      for (const box of this.boxes) {
+      let net: ObstacleContact | undefined;
+      for (const {zone,box} of this.boxes) {
         this.swept.copy(box).expandByVector(delta);
         this.partBounds.copy(this.swept).applyMatrix4(this.matrix);
         this.body.fromBox3(this.swept);
@@ -175,12 +182,42 @@ export class FieldObstacles {
         for (const solid of this.candidates) {
           if (!this.partBounds.intersectsBox(solid.bounds) || !this.touches(solid.shape)) continue;
           // The net ends inside the frame. Report the post or crossbar at a seam.
-          if (solid.label !== solids.footballNets) return solid.label;
-          net = solid.label;
+          if (solid.label !== solids.footballNets) return this.describe(solid,zone);
+          net = this.describe(solid,zone);
         }
       }
       if (net) return net;
     }
+  }
+
+  private describe({label,shape}:Solid, zone:DamageZone): ObstacleContact {
+    const normal = new Vector3();
+    const point = new Vector3();
+    if (shape instanceof OBB) {
+      // Choose the obstacle face with least penetration, accounting for the
+      // rotated part's extent. A wingtip sliding along a wall hits its side.
+      const offset = this.body.center.clone().sub(shape.center);
+      const axis = new Vector3();
+      const local = new Vector3();
+      const inverse = this.body.rotation.clone().transpose();
+      let least = Infinity;
+      for (let i=0;i<3;i++) {
+        axis.setFromMatrix3Column(shape.rotation,i);
+        local.copy(axis).applyMatrix3(inverse);
+        local.set(Math.abs(local.x),Math.abs(local.y),Math.abs(local.z));
+        const depth = shape.halfSize.getComponent(i)+local.dot(this.body.halfSize)-Math.abs(offset.dot(axis));
+        if (depth < least) { least=depth; normal.copy(axis); }
+      }
+      shape.clampPoint(this.body.center,point);
+    } else if (shape instanceof Triangle) {
+      shape.getNormal(normal);
+      shape.closestPointToPoint(this.body.center,point);
+    } else {
+      this.body.clampPoint(shape.center,point);
+      normal.subVectors(point,shape.center).divide(shape.radii).divide(shape.radii).normalize();
+    }
+    const ned = (p:Vector3) => vec3(p.x,p.z,-p.y);
+    return {label,zone,normal:ned(normal),point:ned(point)};
   }
 
   private touches(shape:Solid['shape']): boolean {

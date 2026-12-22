@@ -43,7 +43,9 @@ import { initialState, type FlightState } from '../core/simulation';
 import { aircraftById, defaultAircraft, PA18_ID, RANGER_1800_ID } from '../data/aircraft/registry';
 import type { LessonStartPlacement } from '../lessons/lesson';
 import { createTelemetryRecorder, type TelemetryRecorder } from '../sim/telemetry';
-import { configurationEntryOf, hasChangedParts } from './configuration';
+import { applyObstacleImpact, groundDamage, obstacleImpact, type ObstacleContact } from '../core/contact-damage';
+import { damageScale } from './impact-damage';
+import { hasChangedParts } from './configuration';
 import { readingsFrom, type Readings } from './readings';
 
 /**
@@ -174,7 +176,7 @@ export class AppFlight {
     this.windy = windOn;
     this.air = windOn ? windyAir() : STILL_AIR;
     this.state = stripState(aircraft);
-    this.thresholdScale = configurationEntryOf(aircraft)?.damageThresholdProxy ?? 1;
+    this.thresholdScale = damageScale(aircraft);
     this.recorder = this.startRecording();
   }
 
@@ -226,7 +228,7 @@ export class AppFlight {
   generation = 0;
   collision = false;
   obstacle: string | undefined;
-  obstacleTest?: (before: FlightState, after: FlightState) => string | undefined;
+  obstacleTest?: (before: FlightState, after: FlightState) => ObstacleContact | string | undefined;
 
   /** Only accept a shared impact for the current sortie. A delayed packet must
    * never undo a reset, rewind or new start. */
@@ -328,31 +330,36 @@ export class AppFlight {
   selectAircraft(aircraft: Aircraft): void {
     this.wingAboveCg = undefined;
     this.aircraft = aircraft;
-    this.thresholdScale = configurationEntryOf(aircraft)?.damageThresholdProxy ?? 1;
+    this.thresholdScale = damageScale(aircraft);
     this.reset();
   }
 
   /** One core step, at the core's own fixed step. The viewer's whole physics path. */
   stepOnce(): void {
     if (this.crashed) return;
-    const { state, damage, impacts } = stepWithDamage(
+    const step = stepWithDamage(
       this.aircraft, this.state, this.controls, this.zoneDamage, this.air, this.brakes, this.thresholdScale, this.wingAboveCg,
     );
-    this.obstacle = this.obstacleTest?.(this.state,state);
+    const { state, impacts } = step;
+    const mass = this.aircraft.mass.allUpMass;
+    const before = this.state;
+    const contact = this.obstacleTest?.(before, state);
+    const label = typeof contact === 'string' ? contact : contact?.label;
     this.state = state;
-    // A destructive ground strike ends free flight. Light contact still uses
-    // the existing progressive penalties and normal touchdowns remain flyable.
-    this.zoneDamage = (damage.gear >= 1 || damage.wing >= 1 || damage.tail >= 1) &&
-      impacts.some(hit => hit.energyJ >= 2.5) ? { ...damage, motorMount:1 } : damage;
-    if (this.obstacle) {
-      this.zoneDamage = { ...this.zoneDamage, wing:1, motorMount:1 };
-      this.state = { ...state, thrust:0 };
-    }
+    this.zoneDamage = groundDamage(step, before, mass, this.thresholdScale);
     this.stepImpacts = impacts;
+    // One event per uninterrupted encounter, not one per mesh or physics tick.
+    if (contact && label !== this.obstacle) {
+      const hit = obstacleImpact(contact, before, mass);
+      this.zoneDamage = applyObstacleImpact(this.zoneDamage, hit, this.thresholdScale);
+      this.stepImpacts = [...impacts, hit];
+    }
+    this.obstacle = label;
+    if (state.thrust && (this.crashed || this.propellerLost)) this.state = { ...state, thrust: 0 };
     // Change the command at the exact boundary. Thrust decays through the
     // motor model on the subsequent steps, including after a rewind.
     if (this.fault === 'armed' && state.time >= cutAt - 1e-8) this.setEmergency('cut');
-    this.recorder.observe(this.state, this.controls, { damage:this.zoneDamage, impacts, terminal: this.crashed, wingAboveCg: this.wingAboveCg });
+    this.recorder.observe(this.state, this.controls, { damage:this.zoneDamage, impacts:this.stepImpacts, terminal: this.crashed, wingAboveCg: this.wingAboveCg });
   }
 
   /** The instruments, read off the state the core just returned. */
