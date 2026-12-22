@@ -396,6 +396,13 @@ export function startViewer(host: FrameHost): void {
     menuElement('#hud-more-panel'),
     Array.from(document.querySelectorAll<HTMLElement>('[data-hud-extra]')),
   );
+  // The open panel wraps to a different height on each screen; the map, the cards and the
+  // practice list hang from its real lower edge instead of a guessed one.
+  const hudPanel = menuElement('#hud-more-panel');
+  new ResizeObserver(() => {
+    const bottom = hudPanel.hidden ? 56 : hudPanel.getBoundingClientRect().bottom;
+    menuElement('#inflight').style.setProperty('--hud-bottom', `${Math.ceil(bottom)}px`);
+  }).observe(hudPanel);
   const setControlLabel = (label: string): void => {
     menuElement('#home-device').textContent = label;
   };

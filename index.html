@@ -835,6 +835,135 @@
         <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
         <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
       </div>
+      <div id="practice">
+        <button id="practice-toggle" aria-expanded="false" aria-controls="starts">Práctica ▾</button>
+        <div id="starts" hidden>
+          <div class="practice-header">
+            <strong>Práctica libre</strong>
+            <button id="practice-dismiss" aria-label="Cerrar práctica">×</button>
+          </div>
+          <div class="practice-tabs" role="group" aria-label="Opciones de práctica">
+            <button data-practice="fly" aria-pressed="true">Volar</button>
+            <button data-practice="school" aria-pressed="false">Escuela</button>
+            <button data-practice="field" aria-pressed="false">Campo</button>
+            <button data-practice="failures" aria-pressed="false">Fallos</button>
+            <button data-practice="missions" aria-pressed="false">Misiones</button>
+            <button data-practice="setup" aria-pressed="false">Ajustes</button>
+          </div>
+          <p id="practice-locked" hidden>En una lección se bloquean las ayudas y los cambios de escenario.</p>
+          <section data-practice-pane="fly">
+            <small>Entrenamiento</small>
+            <button class="mission" id="guided-final"><strong>Aterrizaje guiado</strong><span>4 puertas · Diana y trazo anterior</span></button>
+            <button class="mission" id="fly-level" data-free><strong>Pasada de precisión</strong><span>8 aros · Corrige la altura sobre la pista</span></button>
+            <button class="mission" id="fly-slalom" data-free><strong>Eslalon</strong><span>8 aros · Combina altura y virajes</span></button>
+            <small>Nuevo vuelo</small>
+            <button id="runway">Pista · R</button>
+            <button id="cruise">Crucero · 40 m</button>
+            <button id="final">Aterrizaje · 12 m</button>
+            <button id="open-replay" data-free>Revisar vuelo · L</button>
+          </section>
+          <section data-practice-pane="missions" hidden>
+            <small>Arcade</small>
+            <button class="mission" id="mission-sprint" data-free><strong>Contrarreloj</strong><span>10 aros · Cuenta atrás, parciales y +3 s por aro fallado</span></button>
+            <button class="mission" id="mission-landing" data-free><strong>Concurso de toma</strong><span>5 intentos · Diana, clasificación y penalización por rebote o ida al aire</span></button>
+            <button class="mission" id="mission-limbo" data-free><strong>Limbo</strong><span>Barra cada vez más baja · Si la tocas, se rompe el avión</span></button>
+            <button class="mission" id="mission-balloons" data-free><strong>Revienta globos</strong><span>12 globos · Contador y tiempo</span></button>
+            <button class="mission" id="mission-bag" data-free><strong>Bombardeo de saquito</strong><span>5 saquitos · Suéltalos sobre la diana</span></button>
+          </section>
+          <section data-practice-pane="school" id="examples" hidden>
+            <button class="mission" id="learn-again" data-free><strong>Aprende los controles</strong>
+              <span>Practica los cuatro mandos sin despegar</span></button>
+            <small>Ranger de serie · Sin viento</small>
+            <p>Observa los mandos, cambia de cámara y toma el control en el instante que elijas.</p>
+            <button class="mission" id="demo-landing"><strong>Aterrizaje de precisión</strong><span>Planeo, redondeo y frenado</span></button>
+            <button class="mission" id="demo-loop"><strong>Rizo desde crucero</strong><span>Potencia y profundidad</span></button>
+            <button class="mission" id="demo-roll"><strong>Tonel a la derecha</strong><span>Control de altura en invertido</span></button>
+            <button class="mission" id="demo-slalom"><strong>Eslalon</strong><span>Aprende a anticipar los virajes entre aros</span></button>
+            <p>Al tomar el mando empieza otra práctica. Estas demostraciones no califican las lecciones.</p>
+          </section>
+          <section data-practice-pane="field" hidden>
+            <label>Campo de vuelo
+              <select id="field-site" data-free>
+                <option value="club">Club del Valle · Bosque</option>
+                <option value="guamuchil">Guamúchil · COBAES 21</option>
+                <option value="mesa">Mesa Colorada · Semidesierto</option>
+              </select>
+            </label>
+            <div class="field-looks">
+              <label>Luz del día
+                <select id="daylight" data-free>
+                  <option value="day">Mediodía</option>
+                  <option value="evening">Atardecer</option>
+                  <option value="cloudy">Nublado</option>
+                </select>
+              </label>
+              <label id="surface-picker">Aspecto de pista
+                <select id="surface" data-free aria-describedby="surface-note">
+                  <option value="mownGrass">Pasto corto</option>
+                  <option value="asphalt">Asfalto</option>
+                </select>
+              </label>
+            </div>
+            <p id="surface-note">Ambas pistas miden 180 × 12 m y tienen la misma fricción. El relieve, los edificios y la vegetación son referencias visuales.</p>
+            <p id="school-note" hidden>Cancha de 96 × 58 m en Guamúchil, Sinaloa. Recreación aproximada con suelo plano. Las porterías y los demás objetos son referencias visuales.</p>
+            <button id="pilot-open" class="mission" data-free><strong>Mover al piloto · K</strong><span>Elige desde dónde volar y prueba la vista</span></button>
+            <button id="parking-open" class="mission" data-free><strong>Ver estacionamiento</strong><span>Accord Coupé 1999 · Vento 2016</span></button>
+            <button id="wind" aria-pressed="false">Viento</button>
+            <div id="weather-controls">
+              <div class="wind-preset"><i id="wind-direction" aria-hidden="true">↑</i>
+                <div><small>Viento medio</small><strong id="wind-profile"></strong></div>
+              </div>
+              <select id="weather-preset" aria-label="Perfiles de viento"><option value="" disabled>Personalizado</option></select>
+              <label>Procedencia <output id="wind-from-label" for="wind-from-set"></output>
+                <input id="wind-from-set" type="range" min="0" max="345" step="15" value="270"></label>
+              <label>Velocidad <output id="wind-speed-label" for="wind-speed-set"></output>
+                <input id="wind-speed-set" type="range" min="0" max="6" step="0.5" value="2.5"></label>
+              <label>Ráfagas <output id="wind-gust-label" for="wind-gust-set"></output>
+                <input id="wind-gust-set" type="range" min="0" max="1.5" step="0.1" value="1.5"></label>
+              <p>Ajustar un valor activa el viento. La flecha marca hacia dónde sopla. G alterna entre el perfil y la calma.</p>
+            </div>
+          </section>
+          <section data-practice-pane="failures" hidden>
+            <small>Emergencias simuladas</small>
+            <button class="mission" id="glide" data-free><strong>Planeo de emergencia</strong>
+              <span>Nuevo vuelo a 21 m de altura. El motor se corta a los 3 s de reanudar.</span></button>
+            <small>Aplicar al vuelo actual</small>
+            <button class="mission" data-free id="fault-cut" aria-pressed="false"><strong>Corte de motor · Y</strong>
+              <span>El motor deja de responder al acelerador.</span></button>
+            <button class="mission" data-free id="fault-limited" aria-pressed="false"><strong>Motor al 35 % como máximo</strong>
+              <span>Puedes reducir el gas por debajo de ese límite.</span></button>
+            <button class="mission" data-free id="fault-ailerons" aria-pressed="false"><strong>Alerones bloqueados</strong>
+              <span>Quedan en neutro. El timón y el elevador siguen respondiendo.</span></button>
+            <p>Y quita el fallo y devuelve el control a las palancas en su posición actual. R reinicia el vuelo. La repetición marca el momento de cada cambio.</p>
+          </section>
+          <section data-practice-pane="setup" hidden>
+            <small>Cámara de vuelo</small>
+            <select id="view-mode" data-free aria-label="Cámara de vuelo">
+              <option value="chase">Seguimiento</option>
+              <option value="pilot-station">Puesto de piloto</option>
+              <option value="cockpit">Cabina</option>
+              <option value="side">Junto a la pista</option>
+              <option value="free">Libre</option>
+            </select>
+            <button id="auto-frame" data-free aria-pressed="true">Zoom en vistas de tierra</button>
+            <button id="ground-frame" data-free aria-pressed="false">Conservar suelo en vista J</button>
+            <button id="scope-toggle" data-free aria-pressed="true">Visor ampliado · O</button>
+            <p>Desde tierra, el visor aparece al superar 26 m. Requiere al menos 700 × 420, gráficos normales y palancas táctiles ocultas.</p>
+            <small>Ayudas y controles</small>
+            <button id="ground-effect" aria-pressed="false" title="Reduce la resistencia inducida cerca de la pista. Solo en práctica libre.">Efecto suelo · experimental</button>
+            <button id="precision" aria-pressed="false" title="Limitar las flechas y el timón al 40 % (V)">Teclado suave · V</button>
+            <button id="key-slew" aria-pressed="false">Palancas progresivas</button>
+            <label>Trim del elevador <output id="key-trim-value" for="elevator-trim">0%</output>
+              <input id="elevator-trim" type="range" min="-20" max="20" value="0" step="1"></label>
+            <button id="key-neutral">Centrar trim · Inicio</button>
+            <p>RePág sube el morro y AvPág lo baja. Con palancas progresivas, un toque da menos recorrido. Usa 0–9 para elegir potencia y T para el 100%.</p>
+            <p id="key-blocked" hidden>Los ajustes de teclado se usan en práctica libre sin palancas táctiles ni mando activo.</p>
+            <button id="mute" aria-pressed="false">Silenciar · U</button>
+            <button id="economy" aria-pressed="false">Gráficos ligeros</button>
+            <button id="touch-toggle" aria-pressed="false">Palancas táctiles</button>
+          </section>
+        </div>
+      </div>
     </div>
     <div id="stack">
       <div id="hud" class="panel"></div>
@@ -951,135 +1080,6 @@
       </svg>
       <div id="range"></div>
       <div id="wind-info" hidden><span id="wind-arrow">↑</span><span id="wind-speed"></span></div>
-    </div>
-    <div id="practice">
-      <button id="practice-toggle" aria-expanded="false" aria-controls="starts">Práctica ▴</button>
-      <div id="starts" hidden>
-        <div class="practice-header">
-          <strong>Práctica libre</strong>
-          <button id="practice-dismiss" aria-label="Cerrar práctica">×</button>
-        </div>
-        <div class="practice-tabs" role="group" aria-label="Opciones de práctica">
-          <button data-practice="fly" aria-pressed="true">Volar</button>
-          <button data-practice="school" aria-pressed="false">Escuela</button>
-          <button data-practice="field" aria-pressed="false">Campo</button>
-          <button data-practice="failures" aria-pressed="false">Fallos</button>
-          <button data-practice="missions" aria-pressed="false">Misiones</button>
-          <button data-practice="setup" aria-pressed="false">Ajustes</button>
-        </div>
-        <p id="practice-locked" hidden>En una lección se bloquean las ayudas y los cambios de escenario.</p>
-        <section data-practice-pane="fly">
-          <small>Entrenamiento</small>
-          <button class="mission" id="guided-final"><strong>Aterrizaje guiado</strong><span>4 puertas · Diana y trazo anterior</span></button>
-          <button class="mission" id="fly-level" data-free><strong>Pasada de precisión</strong><span>8 aros · Corrige la altura sobre la pista</span></button>
-          <button class="mission" id="fly-slalom" data-free><strong>Eslalon</strong><span>8 aros · Combina altura y virajes</span></button>
-          <small>Nuevo vuelo</small>
-          <button id="runway">Pista · R</button>
-          <button id="cruise">Crucero · 40 m</button>
-          <button id="final">Aterrizaje · 12 m</button>
-          <button id="open-replay" data-free>Revisar vuelo · L</button>
-        </section>
-        <section data-practice-pane="missions" hidden>
-          <small>Arcade</small>
-          <button class="mission" id="mission-sprint" data-free><strong>Contrarreloj</strong><span>10 aros · Cuenta atrás, parciales y +3 s por aro fallado</span></button>
-          <button class="mission" id="mission-landing" data-free><strong>Concurso de toma</strong><span>5 intentos · Diana, clasificación y penalización por rebote o ida al aire</span></button>
-          <button class="mission" id="mission-limbo" data-free><strong>Limbo</strong><span>Barra cada vez más baja · Si la tocas, se rompe el avión</span></button>
-          <button class="mission" id="mission-balloons" data-free><strong>Revienta globos</strong><span>12 globos · Contador y tiempo</span></button>
-          <button class="mission" id="mission-bag" data-free><strong>Bombardeo de saquito</strong><span>5 saquitos · Suéltalos sobre la diana</span></button>
-        </section>
-        <section data-practice-pane="school" id="examples" hidden>
-          <button class="mission" id="learn-again" data-free><strong>Aprende los controles</strong>
-            <span>Practica los cuatro mandos sin despegar</span></button>
-          <small>Ranger de serie · Sin viento</small>
-          <p>Observa los mandos, cambia de cámara y toma el control en el instante que elijas.</p>
-          <button class="mission" id="demo-landing"><strong>Aterrizaje de precisión</strong><span>Planeo, redondeo y frenado</span></button>
-          <button class="mission" id="demo-loop"><strong>Rizo desde crucero</strong><span>Potencia y profundidad</span></button>
-          <button class="mission" id="demo-roll"><strong>Tonel a la derecha</strong><span>Control de altura en invertido</span></button>
-          <button class="mission" id="demo-slalom"><strong>Eslalon</strong><span>Aprende a anticipar los virajes entre aros</span></button>
-          <p>Al tomar el mando empieza otra práctica. Estas demostraciones no califican las lecciones.</p>
-        </section>
-        <section data-practice-pane="field" hidden>
-          <label>Campo de vuelo
-            <select id="field-site" data-free>
-              <option value="club">Club del Valle · Bosque</option>
-              <option value="guamuchil">Guamúchil · COBAES 21</option>
-              <option value="mesa">Mesa Colorada · Semidesierto</option>
-            </select>
-          </label>
-          <div class="field-looks">
-            <label>Luz del día
-              <select id="daylight" data-free>
-                <option value="day">Mediodía</option>
-                <option value="evening">Atardecer</option>
-                <option value="cloudy">Nublado</option>
-              </select>
-            </label>
-            <label id="surface-picker">Aspecto de pista
-              <select id="surface" data-free aria-describedby="surface-note">
-                <option value="mownGrass">Pasto corto</option>
-                <option value="asphalt">Asfalto</option>
-              </select>
-            </label>
-          </div>
-          <p id="surface-note">Ambas pistas miden 180 × 12 m y tienen la misma fricción. El relieve, los edificios y la vegetación son referencias visuales.</p>
-          <p id="school-note" hidden>Cancha de 96 × 58 m en Guamúchil, Sinaloa. Recreación aproximada con suelo plano. Las porterías y los demás objetos son referencias visuales.</p>
-          <button id="pilot-open" class="mission" data-free><strong>Mover al piloto · K</strong><span>Elige desde dónde volar y prueba la vista</span></button>
-          <button id="parking-open" class="mission" data-free><strong>Ver estacionamiento</strong><span>Accord Coupé 1999 · Vento 2016</span></button>
-          <button id="wind" aria-pressed="false">Viento</button>
-          <div id="weather-controls">
-            <div class="wind-preset"><i id="wind-direction" aria-hidden="true">↑</i>
-              <div><small>Viento medio</small><strong id="wind-profile"></strong></div>
-            </div>
-            <select id="weather-preset" aria-label="Perfiles de viento"><option value="" disabled>Personalizado</option></select>
-            <label>Procedencia <output id="wind-from-label" for="wind-from-set"></output>
-              <input id="wind-from-set" type="range" min="0" max="345" step="15" value="270"></label>
-            <label>Velocidad <output id="wind-speed-label" for="wind-speed-set"></output>
-              <input id="wind-speed-set" type="range" min="0" max="6" step="0.5" value="2.5"></label>
-            <label>Ráfagas <output id="wind-gust-label" for="wind-gust-set"></output>
-              <input id="wind-gust-set" type="range" min="0" max="1.5" step="0.1" value="1.5"></label>
-            <p>Ajustar un valor activa el viento. La flecha marca hacia dónde sopla. G alterna entre el perfil y la calma.</p>
-          </div>
-        </section>
-        <section data-practice-pane="failures" hidden>
-          <small>Emergencias simuladas</small>
-          <button class="mission" id="glide" data-free><strong>Planeo de emergencia</strong>
-            <span>Nuevo vuelo a 21 m de altura. El motor se corta a los 3 s de reanudar.</span></button>
-          <small>Aplicar al vuelo actual</small>
-          <button class="mission" data-free id="fault-cut" aria-pressed="false"><strong>Corte de motor · Y</strong>
-            <span>El motor deja de responder al acelerador.</span></button>
-          <button class="mission" data-free id="fault-limited" aria-pressed="false"><strong>Motor al 35 % como máximo</strong>
-            <span>Puedes reducir el gas por debajo de ese límite.</span></button>
-          <button class="mission" data-free id="fault-ailerons" aria-pressed="false"><strong>Alerones bloqueados</strong>
-            <span>Quedan en neutro. El timón y el elevador siguen respondiendo.</span></button>
-          <p>Y quita el fallo y devuelve el control a las palancas en su posición actual. R reinicia el vuelo. La repetición marca el momento de cada cambio.</p>
-        </section>
-        <section data-practice-pane="setup" hidden>
-          <small>Cámara de vuelo</small>
-          <select id="view-mode" data-free aria-label="Cámara de vuelo">
-            <option value="chase">Seguimiento</option>
-            <option value="pilot-station">Puesto de piloto</option>
-            <option value="cockpit">Cabina</option>
-            <option value="side">Junto a la pista</option>
-            <option value="free">Libre</option>
-          </select>
-          <button id="auto-frame" data-free aria-pressed="true">Zoom en vistas de tierra</button>
-          <button id="ground-frame" data-free aria-pressed="false">Conservar suelo en vista J</button>
-          <button id="scope-toggle" data-free aria-pressed="true">Visor ampliado · O</button>
-          <p>Desde tierra, el visor aparece al superar 26 m. Requiere al menos 700 × 420, gráficos normales y palancas táctiles ocultas.</p>
-          <small>Ayudas y controles</small>
-          <button id="ground-effect" aria-pressed="false" title="Reduce la resistencia inducida cerca de la pista. Solo en práctica libre.">Efecto suelo · experimental</button>
-          <button id="precision" aria-pressed="false" title="Limitar las flechas y el timón al 40 % (V)">Teclado suave · V</button>
-          <button id="key-slew" aria-pressed="false">Palancas progresivas</button>
-          <label>Trim del elevador <output id="key-trim-value" for="elevator-trim">0%</output>
-            <input id="elevator-trim" type="range" min="-20" max="20" value="0" step="1"></label>
-          <button id="key-neutral">Centrar trim · Inicio</button>
-          <p>RePág sube el morro y AvPág lo baja. Con palancas progresivas, un toque da menos recorrido. Usa 0–9 para elegir potencia y T para el 100%.</p>
-          <p id="key-blocked" hidden>Los ajustes de teclado se usan en práctica libre sin palancas táctiles ni mando activo.</p>
-          <button id="mute" aria-pressed="false">Silenciar · U</button>
-          <button id="economy" aria-pressed="false">Gráficos ligeros</button>
-          <button id="touch-toggle" aria-pressed="false">Palancas táctiles</button>
-        </section>
-      </div>
     </div>
     <div id="sticks" hidden>
       <div id="left-stick"><i></i><span>Motor · Timón</span></div>

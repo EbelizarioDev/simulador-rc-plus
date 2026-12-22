@@ -434,6 +434,7 @@ export class HudStrip {
 
   private render(): void {
     this.toggle.setAttribute('aria-expanded', String(this.expandedFlag));
+    this.toggle.textContent = this.expandedFlag ? 'Menos' : 'Más';
     this.root.classList.toggle('hud-expanded', this.expandedFlag);
     this.panel.hidden = !this.expandedFlag;
     for (const extra of this.extras) extra.hidden = !this.expandedFlag;
