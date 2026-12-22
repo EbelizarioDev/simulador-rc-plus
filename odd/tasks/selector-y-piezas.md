@@ -16,18 +16,20 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **S9** Diseño elegido: "El tablero es el diseño que más me gusta, pero no olvides añadir un botón para cambiar el escenario. Que la pantalla inicial sea el tablero y cuando entres al taller se vea como la propuesta de taller, junta lo mejor de ambos mundos." Inicio, actividades y HUD de `03-tablero`; taller de `02-garaje`.
 - **S10** Estructura y Motor: "Déjalas, pero tienen que tener una razón de ser, de momento se comportan exactamente igual los motores y la estructura, necesito que tengan una diferencia real con la versión estandar."
 - **S11** Sonido: "en los aviones ya diseñados debemos también agregar sonidos de motores diferentes, el acrobático quiero que por defecto sea nitro."
+- **S12** Nitro aprobado: "Completo, con apagón opcional": más empuje (empuje/peso 1,15 en el Ranger), más peso con el tanque lleno, combustible con indicador en el HUD (unos 8 minutos a fondo) que aligera el avión, ralentí que sigue empujando, respuesta con retraso y humo. "Que se pueda ahogar se activa en Ajustes": desactivado de serie. El eléctrico es inmediato y silencioso, y su batería pierde algo de fuerza al final. Cifras de partida, sin medir.
+- **S13** Motor en las Cub: "Ambas opciones, eléctrico y nitro, para que sea el gusto de cada uno". Super Cub y Cub clásico eligen motor en el taller, eléctrico de serie. T-28 con sonido radial.
 
 ## Tasks
 
 | ID | Specs | Estado | Commit |
 |---|---|---|---|
 | T1 Propuestas visuales y elección del piloto | S1–S5, S9 | hecho | 43227f3 |
-| T2 Inicio, actividades y volver al inicio | S1–S3 | pendiente | |
-| T3 HUD despejado y móvil | S4 | pendiente | |
-| T4 Taller con flechas y estadísticas | S5 | pendiente | |
+| T2 Inicio, actividades y volver al inicio | S1–S3, S9 | en curso | |
+| T3 HUD despejado y móvil | S4, S9 | en curso | |
+| T4 Taller con flechas y estadísticas | S5, S9 | pendiente | |
 | T5 Ranger de 850 y 1800 mm | S6 | pendiente | |
 | T6 Rueda de cola y flaps como piezas | S7 | pendiente | |
-| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10, S11 | propuesta al piloto | |
+| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | aprobado, pendiente | |
 | T8 Efecto de los flaps | S8 | pendiente | |
 
 ## Log
