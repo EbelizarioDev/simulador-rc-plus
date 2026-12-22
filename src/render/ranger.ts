@@ -11,6 +11,7 @@ import {
 import { paintDrawnRanger } from './ranger-livery';
 import { fitSpinner, shapeRanger } from './ranger-shapes';
 import { rotor } from './model-parts';
+import { mountNitroMuffler } from './nitro-muffler';
 
 const DRAWINGS: Readonly<Record<RangerSize, RangerDrawing>> = {
   ranger: RANGER_1220_DRAWING, ranger850: RANGER_850_DRAWING, ranger1800: RANGER_1800_DRAWING,
@@ -21,6 +22,7 @@ const DRAWINGS: Readonly<Record<RangerSize, RangerDrawing>> = {
 export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   const model = buildRig(aircraft);
   const { parts: p, dimensions: { profile, wing } } = model;
+  if (aircraft.powerplant?.kind === 'nitro' && profile.textureStem !== 'trojan') mountNitroMuffler(model);
   if (profile.textureStem === 'cub') return finishCub(model);
   if (profile.textureStem === 'j3') return finishJ3(model);
   if (profile.textureStem === 'trojan') return finishT28(model);

@@ -11,7 +11,9 @@ import {
   type Scene,
 } from 'three';
 
-import { thrustAxisOffset, type Aircraft } from '../core/aircraft';
+import type { Aircraft } from '../core/aircraft';
+import { airframeDimensions } from './geometry';
+import { mufflerOutlet } from './nitro-muffler';
 import type { FlightState } from '../core/simulation';
 
 /** The most puffs the trail ever holds. */
@@ -78,9 +80,7 @@ export function createExhaust(aircraft: Aircraft): Exhaust {
   // The trail is long and moves every frame: a bounding sphere would be recomputed for nothing.
   object.frustumCulled = false;
 
-  // The silencer's end: under the engine and to its right, in the model's own axes (x ahead, y up, z right).
-  const motor = thrustAxisOffset(aircraft);
-  const outlet = new Vector3(0.6 * motor.x, -motor.z - 0.05 * aircraft.geometry.overallLength, 0.06 * aircraft.geometry.overallLength);
+  const outlet = mufflerOutlet(airframeDimensions(aircraft));
   const turn = new Quaternion();
   const from = new Vector3();
 
