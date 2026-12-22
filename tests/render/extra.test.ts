@@ -217,6 +217,7 @@ describe('the school and the rooms stay on the Ranger', () => {
 describe('additional scale aircraft', () => {
   for (const spec of [
     { id: 'j3-1300', stem: 'j3', part: 'cylinders', gear: 'tail', blades: 2, flaps: false },
+    { id: 't28-1400', stem: 'trojan', part: 'radial', gear: 'nose', blades: 3, flaps: true },
   ]) {
     it(spec.id + ' builds a finite live model with working controls', () => {
       const { aircraft, label } = aircraftById(spec.id);
@@ -232,6 +233,11 @@ describe('additional scale aircraft', () => {
         expect(model.dimensions.struts).toHaveLength(4);
       }
       model.update(stripState(aircraft), .1, { ...NEUTRAL_CONTROLS, aileron: .7, flap: 1 });
+      if (spec.flaps) {
+        expect(model.dimensions.wing.dihedralRad).toBeGreaterThan(0);
+        expect(Math.abs(model.flaps!.left.rotation.z)).toBeGreaterThan(.1);
+        expect(model.flaps!.right.rotation.z).toBeCloseTo(model.flaps!.left.rotation.z, 10);
+      }
       expect(model.surfaces.aileronLeft.rotation.z).toBeCloseTo(.7 * flownDeflectionRad(aircraft, 'aileron'), 10);
       let vertices = 0;
       model.group.traverse(object => {

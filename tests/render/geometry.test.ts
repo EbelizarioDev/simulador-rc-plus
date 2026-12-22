@@ -314,7 +314,7 @@ describe('the gear stations come from the layout, signed in body axes', () => {
   });
 
   it('emits no non-finite vertex in any gear geometry, for all registered aircraft', () => {
-    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft, aircraftById('j3-1300').aircraft]) {
+    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft, aircraftById('j3-1300').aircraft, aircraftById('t28-1400').aircraft]) {
       const dimensionsForAircraft = airframeDimensions(aircraft);
       const geometries = [
         mainGearGeometry(dimensionsForAircraft),
@@ -1681,7 +1681,7 @@ describe('the propeller stands in front of the cowling', () => {
   }
 
   it('keeps the disc and the outer blades clear of the cowl face, on all registered aircraft', () => {
-    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft, aircraftById('j3-1300').aircraft]) {
+    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft, aircraftById('j3-1300').aircraft, aircraftById('t28-1400').aircraft]) {
       const dimensions = airframeDimensions(aircraft);
       const face = cowlFaceX(dimensions);
       expect(dimensions.propeller.stationX, aircraft.name).toBeGreaterThan(face);
@@ -1713,7 +1713,7 @@ describe('a tyre is one lathe, and an airframe keeps the flap it declares', () =
   const ONE_LATHE_VERTICES = (WHEEL_SEGMENTS + 1) * TYRE_PROFILE_POINTS;
 
   it('revolves the tyre exactly once, and puts nothing else in the wheel', () => {
-    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft, aircraftById('j3-1300').aircraft]) {
+    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft, aircraftById('j3-1300').aircraft, aircraftById('t28-1400').aircraft]) {
       const { gear } = airframeDimensions(aircraft);
       for (const [name, tyre] of [
         ['main', wheelGeometry(gear)],

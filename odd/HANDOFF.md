@@ -4,6 +4,8 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**22 de diciembre de 2026 · Acrobático 2000, Cub clásico y T-28.** Los tres aviones nuevos están en el selector. Detalle, cifras y respaldo en [aviones-nuevos](tasks/aviones-nuevos.md). Siguiente, tras la revisión del piloto: menú de inicio (Vuelo libre, Actividades, volver al inicio), HUD en móvil, taller con flechas, Ranger de 850 y 1800 mm con piezas.
+
 **22 de diciembre de 2026 · Misiones arcade, Acrobático 1200 y carrera multijugador.** Seguimiento completo en [misiones-arcade](tasks/misiones-arcade.md), con un commit por tarea en `plus`.
 
 - Práctica → **Misiones**: Contrarreloj (10 aros, cuenta atrás, parciales y +3 s por aro fallado), Concurso de toma (5 intentos con viento idéntico, diana, −25 por rebote desde 5 cm y −50 por ida al aire), Limbo (barra de 6 m a 1,5 m que rompe el avión), Revienta globos (12 globos, contador y tiempo) y Bombardeo de saquito (tecla N o botón «Soltar», anillos de 2/5/10 m).

@@ -18,6 +18,7 @@ import { stallSpeed, wingLoading, type Aircraft } from '../core/aircraft';
 import {
   AIRCRAFT_REGISTRY,
   PA18_ID,
+  T28_ID,
   J3_ID,
   RANGER_ID,
   aircraftById,
@@ -231,6 +232,8 @@ export class SelectorPanel {
     if (configuration === undefined) {
       const fixed = this.state.aircraftId === PA18_ID
         ? 'Configuración fija con rueda de cola y flaps de tres posiciones.'
+        : this.state.aircraftId === T28_ID
+          ? 'Ala baja, flaps y tren triciclo fijo extendido.'
         : this.state.aircraftId === J3_ID
           ? 'Configuración fija con ala alta, sin flaps y con rueda de cola.'
           : 'Configuración fija: ala baja, sin flaps y tren de cola.';

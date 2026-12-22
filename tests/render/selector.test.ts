@@ -112,6 +112,16 @@ describe('the selector panel', () => {
     expect(content).not.toContain('Nitro');
   });
 
+  it('selects t28-1400 with the correct gear and equipment', () => {
+    const { root, selector } = panel('es');
+    selector.chooseAircraft('t28-1400');
+    expect(selector.model.label).toBe('Warbird T-28 · 1400 mm');
+    const content = all(root).map(n => n.textContent).join(' ');
+    expect(content).toContain('2450 g');
+    expect(content).toContain('tren triciclo');
+    expect(content).not.toContain('Nitro');
+  });
+
   it('shows the Acrobático 2000 as a fixed airframe with its own dimensions', () => {
     const { root, selector } = panel('es');
     selector.chooseAircraft('extra-300-2000');

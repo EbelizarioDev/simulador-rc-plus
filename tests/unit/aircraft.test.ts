@@ -1141,6 +1141,7 @@ describe('the aircraft registry', () => {
       'pa18-super-cub-1700',
       'extra-300-2000',
       'j3-1300',
+      't28-1400',
     ]);
     // Each entry is the validated, frozen object the loader produces from that
     // file: the registry carries no second copy of any number.
@@ -1163,7 +1164,7 @@ describe('the aircraft registry', () => {
       /unknown aircraft id "pa18-super-cub-1800"/,
     );
     expect(() => aircraftById('pa18-super-cub-1800')).toThrow(
-      /ranger-v2-1220, pa18-super-cub-1700, extra-300-2000, j3-1300/,
+      /ranger-v2-1220, pa18-super-cub-1700, extra-300-2000, j3-1300, t28-1400/,
     );
   });
 
@@ -1182,7 +1183,10 @@ describe('the aircraft registry', () => {
     const j3 = nextAircraft(extra);
     expect(j3.id).toBe('j3-1300');
     expect(aircraftLabel(j3.aircraft)).toBe('Cub clásico · 1300 mm');
-    expect(nextAircraft(j3).id).toBe('ranger-v2-1220');
+    const trojan = nextAircraft(j3);
+    expect(trojan.id).toBe('t28-1400');
+    expect(aircraftLabel(trojan.aircraft)).toBe('Warbird T-28 · 1400 mm');
+    expect(nextAircraft(trojan).id).toBe('ranger-v2-1220');
   });
 
   it('names the airframe in words, and falls back to its own name when it is not one of ours', () => {

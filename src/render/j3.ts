@@ -45,13 +45,15 @@ export function finishJ3(model: AirframeModel): AirframeModel {
   const taper = Array.from({ length: 19 }, (_, i) => {
     const t = i / 18;
     const x = -.2 + t * (d.tailX + .2);
-    return [x, .038 - .036*t, fuselageTopAt(d,x)+.002, -.035 + .032*t] as const;
+    // The stringered deck runs almost level from the wing to the fin.
+    const deck = Math.max(fuselageTopAt(d,x)+.002, .083 - .1*(-.2-x));
+    return [x, .038 - .036*t, deck, -.035 + .047*t] as const;
   });
   const sections = [
     [front,.001,0,-.001],[front,.03,.023,-.027],[.2,.041,.03,-.041],
-    [.145,.046,.034,-.05],[.125,.048,.035,-.054],[.054,.052,d.cabin.roofY,-.055],
+    [.145,.046,.034,-.05],[.125,.048,.035,-.054],[.054,.052,d.cabin.roofY,-.059],
     [-.05,.052,d.cabin.roofY,-.054],[-.131,.045,d.cabin.roofY,-.045],
-    ...taper,[d.tailX,.0001,.027,.026],
+    ...taper,[d.tailX,.0001,.036,.035],
   ] as const;
   p.fuselage.geometry = loft(sections.length,36,(i,a) => {
     const [x,w,h,l] = sections[i]!;
@@ -59,7 +61,9 @@ export function finishJ3(model: AirframeModel): AirframeModel {
     return [x,(h+l)/2+(h-l)/2*power(Math.cos(a)),w*power(Math.sin(a))];
   });
   paintPanels(d,'cabin',BODY,p.fuselage);
-  paintPanels(d,'fabric',YELLOW,p.tailplane,p.elevator);
+  paintPanels(d,'fabric',YELLOW + `
+    paint *= 1.-.45*band(x+${(-d.elevator.hingeX).toFixed(4)},.0008);
+  `,p.tailplane,p.elevator);
   paintPanels(d,'wing',YELLOW + /* glsl */ `
     float rib = abs(fract((z-.061)/.041)-.5);
     paint *= 1.-.07*band(rib,.043)*rangeMask(z,.055,.58);
@@ -76,18 +80,43 @@ export function finishJ3(model: AirframeModel): AirframeModel {
       braces.push(rod([.018,-.041,s*.049],[x,.096,s*.405],.0028));
       braces.push(rod([x,.096,s*.236],[x*.58,.03,s*.236],.0014));
     }
-    for (const x of [.167,.2]) {
-      cylinders.push(rod([x,0,s*.032],[x,0,s*.069],.012));
-      for (let i=0;i<6;i++) {
-        const z = .047+i*.0035;
-        fins.push(rod([x,0,s*z],[x,0,s*(z+.0014)],.014));
+    for (const x of [.17,.2]) {
+      cylinders.push(rod([x,0,s*.03],[x,0,s*.054],.0095));
+      for (let i=0;i<7;i++) {
+        const z = .036+i*.003;
+        fins.push(rod([x,0,s*z],[x,0,s*(z+.0013)],.0122));
       }
+      // Finned head, then the pair of small rocker covers.
+      fins.push(rod([x,0,s*.055],[x,0,s*.059],.0108,.0092));
+      for (const y of [-.0048,.0048]) fins.push(rod([x,y,s*.058],[x,y,s*.063],.0038,.0032));
       cylinders.push(rod([x,0,s*.063],[x-.025,-.04,s*.04],.003));
     }
   }
   mount(group,'liftStruts',mergeGeometries(braces),yellow);
   mount(group,'cylinders',mergeGeometries(cylinders),dark);
   mount(group,'coolingFins',mergeGeometries(fins),standard(0x989592,.44,.6));
+  // Two tubes per side meet at the axle; the bungee struts cross to a cabane under the belly.
+  const g = d.gear, legs: BufferGeometry[] = [], bungees: BufferGeometry[] = [];
+  const cabane = [.036,-.083,0] as const;
+  for (const s of [-1,1]) {
+    const axle = [g.mainStationX,g.axleY,s*(g.halfTrack-.012)] as const;
+    for (const x of [.073,-.006]) {
+      legs.push(rod([x,-.052,s*.045],[...axle],.0036));
+      legs.push(rod([x*.5+.018,-.054,s*.03],[...cabane],.0018));
+    }
+    legs.push(rod([...axle],[g.mainStationX,g.axleY,s*g.halfTrack],.0034));
+    const at = (t: number): [number,number,number] => [cabane[0]+(axle[0]-cabane[0])*t,
+      cabane[1]+(axle[1]+.004-cabane[1])*t,axle[2]*t];
+    legs.push(rod(at(0),at(.95),.0018));
+    bungees.push(rod(at(.2),at(.52),.0058));
+  }
+  p.mainGear.geometry = mergeGeometries(legs);
+  mount(group,'bungees',mergeGeometries(bungees),dark);
+  // Leaf spring from the raised stern down to the unchanged tail-wheel axle.
+  mount(group,'tailSpring',rod([-.468,.004,0],[g.thirdStationX+.004,g.thirdAxleY+.012,0],.0024),dark);
+  // The stabiliser sits a third of the way down the stern, not along its keel.
+  p.tailplane.position.y += .03;
+  model.surfaces.elevator.position.y += .03;
   p.mainGear.material = yellow;
   for (const hub of Object.values(model.wheelHubs)) hub.material = yellow;
   // The shared two-blade rotor has a bare hub. Only a short hex nut sits ahead of it.

@@ -1,0 +1,217 @@
+{
+  "name": "T-28 1400 mm",
+  "notes": "See docs/calibration/t28-1400.md for sources and uncertainty.",
+  "geometry": {
+    "provenance": "estimated",
+    "wingspan": 1.4,
+    "wingArea": 0.334,
+    "overallLength": 1.185,
+    "horizontalTailSpan": 0.49,
+    "horizontalTailArea": 0.066,
+    "verticalTailArea": 0.034,
+    "assumption": "Published span, length and area. Tail planform estimated within 20 percent. See docs/calibration/t28-1400.md."
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the tailGeometry values, uncertainties and verification method.",
+    "horizontalTailMomentArm": 0.65,
+    "verticalTailMomentArm": 0.65
+  },
+  "mass": {
+    "provenance": "published",
+    "assumption": "T-28 V4 product specifications. See docs/calibration/t28-1400.md. Nominal CG is the midpoint.",
+    "allUpMass": 2.45,
+    "cgFromLeadingEdge": {
+      "min": 0.08,
+      "nominal": 0.0825,
+      "max": 0.085
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the pointMasses values, uncertainties and verification method.",
+    "items": [
+      {
+        "label": "wingLeft",
+        "mass": 0.202294,
+        "offset": {
+          "x": 0.0,
+          "y": -0.40164,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "wingRight",
+        "mass": 0.202294,
+        "offset": {
+          "x": 0.0,
+          "y": 0.40164,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "fuselage",
+        "mass": 0.584404,
+        "offset": {
+          "x": -0.02295,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "tail",
+        "mass": 0.112385,
+        "offset": {
+          "x": -0.57377,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "motor",
+        "mass": 0.134862,
+        "offset": {
+          "x": 0.36,
+          "y": 0.0,
+          "z": -0.02295
+        }
+      },
+      {
+        "label": "battery",
+        "mass": 0.449541,
+        "offset": {
+          "x": 0.069,
+          "y": 0.0,
+          "z": 0.02295
+        }
+      },
+      {
+        "label": "systems",
+        "mass": 0.76422,
+        "offset": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.03443
+        }
+      }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the lift values, uncertainties and verification method.",
+    "cl0": 0.18,
+    "clAlphaPerRad": 4.35,
+    "clMax": 1.27,
+    "alphaStall": 0.25,
+    "postStallSlopePerRad": -1.2
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the drag values, uncertainties and verification method.",
+    "cd0": 0.046,
+    "oswaldEfficiency": 0.75
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the lateral values, uncertainties and verification method.",
+    "clBetaPerRad": -0.09,
+    "cnBetaPerRad": 0.09,
+    "rollDampingPerRad": -0.45,
+    "pitchDampingPerRad": -6.0,
+    "yawDampingPerRad": -0.108
+  },
+  "control": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the control values, uncertainties and verification method.",
+    "maxDeflectionMm": {
+      "aileron": {
+        "low": 12,
+        "high": 17
+      },
+      "elevator": {
+        "low": 12,
+        "high": 17
+      },
+      "rudder": {
+        "low": 17,
+        "high": 23
+      }
+    },
+    "flownRate": {
+      "aileron": "low",
+      "elevator": "low",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Planform estimates within 20 percent. Verify hinge to trailing edge with a ruler.",
+      "aileron": 0.066,
+      "elevator": 0.067,
+      "rudder": 0.081
+    },
+    "flaps": {
+      "provenance": "estimated",
+      "assumption": "Published equipment, chord and throws estimated within 20 percent.",
+      "controlSurfaceChordM": 0.077,
+      "spanwiseFraction": 0.56,
+      "settingsMm": {
+        "takeoff": 19,
+        "landing": 41
+      }
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "Published 4258-650KV on 4S. Estimate 7900 loaded rpm and static pull within 20 percent.",
+    "thrustToWeightRatio": 0.95,
+    "responseTimeConstantSeconds": 0.035,
+    "designRpm": 7900,
+    "cruiseThrottleFraction": 0.5
+  },
+  "prop": {
+    "provenance": "published",
+    "diameter": 0.3302,
+    "pitch": 0.2286,
+    "blades": 3,
+    "assumption": "T-28 V4 product specifications, 13 x 9 inches, three blades."
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the slipstream values, uncertainties and verification method."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the gear values, uncertainties and verification method.",
+    "layout": "tricycle",
+    "mainWheelArmBehindCg": 0.06,
+    "noseWheelArmAheadOfCg": 0.312,
+    "halfTrack": 0.215,
+    "wheelRadius": 0.041,
+    "axleHeightBelowCg": 0.154,
+    "tyreFrictionCoefficient": 0.6,
+    "rollingResistanceCoefficient": 0.03,
+    "brakeTorquePerWheelNm": 0.17,
+    "steeringLimitRad": 0.35
+  },
+  "tailHardPoint": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the tailHardPoint values, uncertainties and verification method.",
+    "offset": {
+      "x": -0.764775,
+      "y": 0.0,
+      "z": 0.0168
+    }
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for t28-1400 based on ranger-v2-1220 layout. See docs/calibration/t28-1400.md for the derivatives values, uncertainties and verification method.",
+    "tailLiftSlopePerRad": 3.5,
+    "downwashReduction": 0.6,
+    "aerodynamicCentreFraction": 0.25,
+    "elevatorEffectiveness": 0.56,
+    "aileronEffectiveness": 0.57,
+    "rudderEffectiveness": 0.45,
+    "aileronSpanFraction": 0.4,
+    "sideForcePerRad": -0.35
+  }
+}

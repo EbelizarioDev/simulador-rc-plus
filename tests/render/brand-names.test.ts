@@ -152,6 +152,7 @@ describe('no hardware brand name reaches a UI string (R8)', () => {
     // from the sources: `aircraftLabel` is the `Aircraft` row and the selector's buttons, and the
     // profile's `label` is the `Mesh` row.
     expect(brandsIn('Cub clásico · 1300 mm')).toEqual([]);
+    expect(brandsIn('Warbird T-28 · 1400 mm')).toEqual([]);
     expect(AIRCRAFT_REGISTRY.length).toBeGreaterThan(1);
     for (const entry of AIRCRAFT_REGISTRY) {
       const label = aircraftLabel(entry.aircraft);

@@ -701,7 +701,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 /* -------------------------------------------------------------------------- */
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
-export type AirframeTextureStem = 'j3' | 'ranger' | 'cub' | 'extra';
+export type AirframeTextureStem = 'trojan' | 'j3' | 'ranger' | 'cub' | 'extra';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -816,6 +816,16 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
     accentBandAxial: 0.82,
     checkers: false,
   },
+  trojan: {
+    textureStem: 'trojan',
+    registration: 'RC1400',
+    registrationAxialFrom: 0.63,
+    registrationCircumferential: 0.32,
+    letterWidthPx: 4,
+    letterHeightPx: 20,
+    accentBandAxial: 0.82,
+    checkers: false,
+  },
   extra: {
     textureStem: 'extra',
     // Fictional registration for the simulator's own aerobatic paint (rule R8).
@@ -912,6 +922,7 @@ const CANOPY_FRAME_PROUD_FACTOR = SECTION_PROUD_FACTOR + 0.008;
  * profile value because the two aircraft round their tips differently.
  */
 export interface PanelDimensions {
+  readonly dihedralRad?: number;
   readonly span: number;
   readonly rootChord: number;
   readonly tipChord: number;
@@ -1792,6 +1803,7 @@ export interface ShapeProfile {
     readonly stations: readonly FuselageStation[];
   };
   readonly wing: {
+    readonly dihedralRad?: number;
     /** The visible panel's chord as a share of the published wingspan. */
     readonly chordToSpan: number;
     /**
@@ -2371,9 +2383,18 @@ export const EXTRA_PROFILE: ShapeProfile = {
   markings: { wingTipCheckers: false },
 };
 
+/** The J-3's oval stabiliser: both edges close on the hinge line at the tip. */
+const J3_TAILPLANE_PLANFORM: readonly PanelPlanformPoint[] = [
+  0, 0.12, 0.24, 0.36, 0.46, 0.55, 0.63, 0.7, 0.76, 0.82, 0.87, 0.91, 0.945, 0.97, 0.988, 1,
+].map((u) => {
+  const chord = Math.sqrt(1 - u ** 2.4);
+  return { u, chordToRootChord: chord, leadingShiftToRootChord: 0.58 * (1 - chord) };
+});
+
 /** Every airframe whose shapes this file can draw. A fourth aircraft is a fourth row. */
 export const J3_PROFILE: ShapeProfile = {
   ...CUB_PROFILE,
+  tailplane: { ...CUB_PROFILE.tailplane, planform: J3_TAILPLANE_PLANFORM },
   wing: { ...CUB_PROFILE.wing, chordToSpan: 0.148, thicknessToChord: 0.11 },
   nose: { spinnerLengthToPropRadius: 0.16, cowling: 'round' },
   wheelWidthToRadius: 0.41,
@@ -2384,7 +2405,32 @@ export const J3_PROFILE: ShapeProfile = {
   textureStem: 'j3',
 };
 
-export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE];
+export const T28_PROFILE: ShapeProfile = {
+  ...EXTRA_PROFILE,
+  fuselage: { ...EXTRA_PROFILE.fuselage, widthToWingspan: .143, heightToWingspan: .15 },
+  wing: {
+    mount: 'lowWing', dihedralRad: 8 * Math.PI / 180,
+    chordToSpan: .334 / (1.4 ** 2), thicknessToChord: .115,
+    taperRatio: .63, tipCornerToTipChord: .28,
+  },
+  tailplane: { taperRatio: .61, tipCornerToTipChord: .3 },
+  fin: { heightToTailplaneSpan: .54, taperRatio: .5 },
+  cabin: {
+    ...EXTRA_PROFILE.cabin,
+    layout: { frontRamp: .265, roofFront: .35, roofRear: .54,
+      rearRamp: .65, wingLeadingEdge: .285, roofIsChord: false },
+  },
+  nose: { spinnerLengthToPropRadius: .36, cowling: 'round' },
+  navLightRadiusToWheelRadius: .081,
+  wheelWidthToRadius: .52,
+  livery: { ...EXTRA_LIVERY, accent: 0xfa5411, spinner: 0xe4e9ed },
+
+  aircraftNamePrefix: 'T-28 1400 mm',
+  label: 'Warbird T-28 · 1400 mm',
+  textureStem: 'trojan',
+};
+
+export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
 
 /**
  * The shape profile of an aircraft, by the `name` its data file carries.
@@ -3091,7 +3137,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   // mid-plane sits below it by the tip's rise plus half the section's thickness. The root is
   // then inside the cabin's volume, which is what "the wing fairings out of the roof" means.
   const wingTopAboveMidPlane =
-    Math.tan(WING_DIHEDRAL_RAD) * (geometry.wingspan / 2) +
+    Math.tan(profile.wing.dihedralRad ?? WING_DIHEDRAL_RAD) * (geometry.wingspan / 2) +
     airfoilLowestHalfThickness(wingRootThickness);
   // `onRoof` is a Super Cub's mount: the wing stands on the crown, so its lowest skin is the
   // cabin's roof and the whole section is above it — you sit under the wing, not in it. The
@@ -3113,6 +3159,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
     thickness: wingThickness,
     leadingEdgeX: wingLeadingEdgeX,
     midPlaneY: wingMidPlaneY,
+    ...(profile.wing.dihedralRad === undefined ? {} : { dihedralRad: profile.wing.dihedralRad }),
   };
 
   const tailplaneMeanChord = geometry.horizontalTailArea / geometry.horizontalTailSpan;
@@ -3343,7 +3390,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
 
   const lightRadius = gear.wheelRadius * profile.navLightRadiusToWheelRadius;
   const tipZ = geometry.wingspan / 2 - lightRadius;
-  const tipY = wing.midPlaneY + Math.tan(WING_DIHEDRAL_RAD) * tipZ;
+  const tipY = wing.midPlaneY + Math.tan(wing.dihedralRad ?? WING_DIHEDRAL_RAD) * tipZ;
   const tipX = wing.leadingEdgeX - panelChordAt(wing, tipZ) * 0.4;
   const finTopY = fin.baseY + fin.height;
   // The tail lens sits on the rudder's trailing edge near its top. On a traced outline that edge is
@@ -4343,13 +4390,13 @@ function sectionOutline(spec: {
 }
 
 /** Where the wing's mid-plane is at an absolute spanwise station. */
-function wingMidPlaneY(absZ: number, midPlaneY: number): number {
-  return midPlaneY + Math.tan(WING_DIHEDRAL_RAD) * absZ;
+function wingMidPlaneY(absZ: number, panel: PanelDimensions): number {
+  return panel.midPlaneY + Math.tan(panel.dihedralRad ?? WING_DIHEDRAL_RAD) * absZ;
 }
 
 /** A lifting surface's lower side at an absolute spanwise station. */
 function panelUndersideY(panel: PanelDimensions, absZ: number, dihedral: boolean): number {
-  const midPlane = dihedral ? wingMidPlaneY(absZ, panel.midPlaneY) : panel.midPlaneY;
+  const midPlane = dihedral ? wingMidPlaneY(absZ, panel) : panel.midPlaneY;
   return midPlane - airfoilLowestHalfThickness(panelThicknessAt(panel, absZ));
 }
 
@@ -4375,7 +4422,7 @@ function panelLoops(
       thickness: panelThicknessAt(panel, absZ),
       u0: station.u0,
       u1: station.u1,
-      y: dihedral ? wingMidPlaneY(absZ, panel.midPlaneY) : panel.midPlaneY,
+      y: dihedral ? wingMidPlaneY(absZ, panel) : panel.midPlaneY,
       z: station.z,
     });
   });
@@ -4466,6 +4513,10 @@ function wingStations(dimensions: AirframeDimensions, side: 1 | -1): PanelStatio
   // arriba del ala … debe continuar junto a los alerones, es un rectángulo completo más los
   // alerones". The ailerons are separate surfaces laid on that trailing edge, a fraction of a
   // millimetre proud of it.
+  // The classic Cub's half-round tip needs a finer arc than the squarer ones.
+  const tipFractions = dimensions.profile.textureStem === 'j3'
+    ? [0.2, 0.38, 0.54, 0.67, 0.78, 0.86, 0.92, 0.96, 0.985, 0.997]
+    : [0.45, 0.8];
   const stations: PanelStation[] = [];
   for (const absZ of [0, semi * 0.2, semi * 0.4, inner]) {
     stations.push({ z: side * absZ, u0: 0, u1: 1 });
@@ -4477,7 +4528,7 @@ function wingStations(dimensions: AirframeDimensions, side: 1 | -1): PanelStatio
   stations.push({ z: side * outer, u0: 0, u1: 1 });
   // The squared tip's corner: the arc of `panelPlanformAt` sampled twice, then the
   // straight tip itself.
-  for (const fraction of [0.45, 0.8]) {
+  for (const fraction of tipFractions) {
     stations.push({ z: side * (outer + (semi - outer) * fraction), u0: 0, u1: 1 });
   }
   stations.push({ z: side * semi, u0: 0, u1: 1 });
@@ -4507,7 +4558,7 @@ export function wingGeometry(dimensions: AirframeDimensions): BufferGeometry {
   // upper surface over a pale one on the Ranger, and one colour on the Cub.
   return tintLiftingSurface(
     mergePositions(halves),
-    (x, z) => wingMidPlaneY(Math.abs(z), dimensions.wing.midPlaneY),
+    (x, z) => wingMidPlaneY(Math.abs(z), dimensions.wing),
     liveryTints(dimensions.profile.livery),
   );
 }
@@ -4619,7 +4670,7 @@ export function aileronGeometry(
   const loops = panelLoops(wing, stations, true).map((loop) =>
     loop.map((point) => {
       // Thicken the surface by 0.6 mm so it cannot z-fight with the wing under it.
-      const mid = wingMidPlaneY(Math.abs(point.z), wing.midPlaneY);
+      const mid = wingMidPlaneY(Math.abs(point.z), wing);
       return new Vector3(point.x, mid + (point.y - mid) * 1.06, point.z);
     }),
   );
@@ -4627,7 +4678,7 @@ export function aileronGeometry(
   const hingeAt = (absZ: number): Vector3 =>
     new Vector3(
       dimensions.aileron.hingeX,
-      wingMidPlaneY(absZ, wing.midPlaneY),
+      wingMidPlaneY(absZ, wing),
       side * absZ,
     );
   const origin = hingeAt(innerZ);
@@ -4680,13 +4731,13 @@ export function flapGeometry(dimensions: AirframeDimensions, side: 1 | -1): Hing
   const loops = panelLoops(wing, stations, true).map((loop) =>
     loop.map((point) => {
       // Thicken the surface by 0.6 mm so it cannot z-fight with the wing under it.
-      const mid = wingMidPlaneY(Math.abs(point.z), wing.midPlaneY);
+      const mid = wingMidPlaneY(Math.abs(point.z), wing);
       return new Vector3(point.x, mid + (point.y - mid) * 1.06, point.z);
     }),
   );
 
   const hingeAt = (absZ: number): Vector3 =>
-    new Vector3(flaps.hingeX, wingMidPlaneY(absZ, wing.midPlaneY), side * absZ);
+    new Vector3(flaps.hingeX, wingMidPlaneY(absZ, wing), side * absZ);
   const origin = hingeAt(innerZ);
   const axis = hingeAt(outerZ).sub(origin);
   const framed = hingeFrame(loops, origin, axis, 'z');
@@ -5136,10 +5187,16 @@ export function finOutline(dimensions: AirframeDimensions): { x: number; y: numb
   }
   outline.push({ x: leadingTop, y: topY - corner });
   outline.push(...arcPoint(leadingTop - corner, topY - corner, corner, 0, 90, 3));
-  outline.push(...arcPoint(hinge(1) + corner, topY - corner, corner, 90, 180, 3));
+  if (squareHingeTip(dimensions)) outline.push({ x: hinge(1), y: topY });
+  else outline.push(...arcPoint(hinge(1) + corner, topY - corner, corner, 90, 180, 3));
   outline.push({ x: hinge(0.8), y: baseY + fin.height * 0.8 });
   outline.push({ x: hinge(0.4), y: baseY + fin.height * 0.4 });
   return outline;
+}
+
+/** Fin and rudder meet flush at the hinge, so the tip reads as one surface without a notch. */
+function squareHingeTip({ profile }: AirframeDimensions): boolean {
+  return profile.textureStem === 'trojan' || profile.textureStem === 'extra';
 }
 
 /** The fin: the plate its outline is extruded from. */
@@ -5192,7 +5249,8 @@ export function rudderOutline(dimensions: AirframeDimensions): { x: number; y: n
   // Rounded aft-top corner, the top edge, then the rounded hinge-top corner.
   outline.push({ x: trailingAt(1), y: topY - corner });
   outline.push(...arcPoint(trailingAt(1) + corner, topY - corner, corner, 180, 90, 3));
-  outline.push(...arcPoint(hingeAt(1) - corner, topY - corner, corner, 90, 0, 3));
+  if (squareHingeTip(dimensions)) outline.push({ x: hingeAt(1), y: topY });
+  else outline.push(...arcPoint(hingeAt(1) - corner, topY - corner, corner, 90, 0, 3));
   for (const v of [0.66, 0.33]) {
     outline.push({ x: hingeAt(v), y: baseY + fin.height * v });
   }
@@ -6334,7 +6392,7 @@ function panelSurfacePoint(
   const station = Math.abs(z);
   const planform = panelPlanformAt(panel, station);
   const thickness = panelThicknessAt(panel, station);
-  const midPlane = dihedral ? wingMidPlaneY(station, panel.midPlaneY) : panel.midPlaneY;
+  const midPlane = dihedral ? wingMidPlaneY(station, panel) : panel.midPlaneY;
   return new Vector3(
     planform.leadingX - u * planform.chord,
     midPlane + surface * (airfoilHalfThicknessOnSkin(u, thickness) + proud),

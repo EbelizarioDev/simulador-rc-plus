@@ -28,6 +28,7 @@
 import { validateAircraft, type Aircraft } from '../../core/aircraft';
 
 import j3Parameters from './j3-1300.json' with { type: 'json' };
+import trojanParameters from './t28-1400.json' with { type: 'json' };
 import extraParameters from './extra-300-2000.json' with { type: 'json' };
 import pa18Parameters from './pa18-super-cub-1700.json' with { type: 'json' };
 import rangerParameters from './ranger-v2-1220.json' with { type: 'json' };
@@ -40,6 +41,7 @@ export const PA18_ID = 'pa18-super-cub-1700';
 
 /** The id of the third aircraft, the 2 m aerobatic monoplane. */
 export const EXTRA_ID = 'extra-300-2000';
+export const T28_ID = 't28-1400';
 export const J3_ID = 'j3-1300';
 
 /** One aircraft file as the registry lists it: a payload the loader validates. */
@@ -70,6 +72,7 @@ const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
   { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
+  { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },
 ];
 
 /**

@@ -282,6 +282,11 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
     roughness: 'extra-roughness.png',
     bump: 'extra-bump.png',
   },
+  trojan: {
+    livery: 'trojan-livery.png',
+    roughness: 'trojan-roughness.png',
+    bump: 'trojan-bump.png',
+  },
   j3: {
     livery: 'j3-livery.png',
     roughness: 'j3-roughness.png',
@@ -313,6 +318,11 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
       livery: new URL('../assets/airframe/extra-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/extra-roughness.png', import.meta.url).href,
       bump: new URL('../assets/airframe/extra-bump.png', import.meta.url).href,
+    },
+    trojan: {
+      livery: new URL('../assets/airframe/trojan-livery.png', import.meta.url).href,
+      roughness: new URL('../assets/airframe/trojan-roughness.png', import.meta.url).href,
+      bump: new URL('../assets/airframe/trojan-bump.png', import.meta.url).href,
     },
     j3: {
       livery: new URL('../assets/airframe/j3-livery.png', import.meta.url).href,
