@@ -39,10 +39,10 @@
         "factory": "tricycle",
         "conventional": {
           "mainWheelArmAheadOfCg": 0.052,
-          "tailWheelArmBehindCg": 0.393,
+          "tailWheelArmBehindCg": 0.368,
           "tailWheelRadius": 0.01,
-          "tailWheelAxleHeightBelowCg": 0.0255,
-          "assumption": "TAIL WHEEL CONVERSION, provisional: the 1220's conversion (gear.json) by the length ratio 657/947 along the fuselage and the span ratio 850/1220 in height. The main legs move to 52 mm ahead of the CG, the 20 mm tail wheel sits 393 mm behind it, and 14 percent of the weight rests on it. It stands 7 degrees nose-up. Settled with a tape on a converted airframe."
+          "tailWheelAxleHeightBelowCg": 0.039,
+          "assumption": "TAIL WHEEL CONVERSION, provisional: the 1220's conversion (gear.json) by the length ratio 657/947, set against the stern in the side drawing of this size's manual, whose underside is 26 mm below the thrust line. The main legs move to 52 mm ahead of the CG, the 20 mm tail wheel sits 368 mm behind it, just clear of the stern, and 16 percent of the weight rests on it. It stands 9 degrees nose-up. Settled with a tape on a converted airframe."
         }
       },
       "flaps": {
@@ -74,10 +74,10 @@
         "factory": "tricycle",
         "conventional": {
           "mainWheelArmAheadOfCg": 0.106,
-          "tailWheelArmBehindCg": 0.8,
+          "tailWheelArmBehindCg": 0.735,
           "tailWheelRadius": 0.022,
           "tailWheelAxleHeightBelowCg": 0.053,
-          "assumption": "TAIL WHEEL CONVERSION, provisional: the 1220's conversion (gear.json) by the length ratio 1335/947 along the fuselage. The metal main legs keep their oversized tyres and move to 106 mm ahead of the CG. The 44 mm tail wheel sits 800 mm behind it, on a spring under the stern, and 14 percent of the weight rests on it. It stands between 7 and 8 degrees nose-up. Settled with a tape on a converted airframe."
+          "assumption": "TAIL WHEEL CONVERSION, provisional: the 1220's conversion (gear.json) by the length ratio 1335/947 along the fuselage, with the wheel moved forward under the stern that this size's manual draws. The metal main legs keep their oversized tyres and move to 106 mm ahead of the CG. The 44 mm tail wheel sits 735 mm behind it, on a spring under the stern, and 17 percent of the weight rests on it. It stands 10 degrees nose-up. Settled with a tape on a converted airframe."
         }
       },
       "flaps": {

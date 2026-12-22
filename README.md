@@ -94,9 +94,10 @@ tyres): two data files read by the same typed accessors, and the garage (`M`) ch
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
 
-The Ranger's other two sizes are separate airframes: the **850 mm** is light,
-quick to roll and easily moved by the wind, and the **1800 mm** is the steady one and the only one
-with flaps from the factory. Many of their numbers are provisional, each with its basis in
+The Ranger's other two sizes are separate airframes, each drawn as the real model: the **850 mm**,
+white with orange, black and grey strokes, is light, quick to roll and easily moved by the wind, and
+the **1800 mm**, white with green bands and chequers, is the steady one and the only one with factory flaps.
+Picking a paint replaces the orange or the green and leaves the rest of the scheme. Many of their numbers are provisional, each with its basis in
 `src/data/aircraft/ranger-850.json` and `ranger-1800.json`
 ([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
 

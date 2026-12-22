@@ -3,7 +3,7 @@ import { Color, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { PaintChoices, factoryColour, paints, repaint } from '../../src/app/traffic';
-import { RANGER_850_ID, RANGER_ID, aircraftById, aircraftFamilies } from '../../src/data/aircraft/registry';
+import { RANGER_1800_ID, RANGER_850_ID, RANGER_ID, aircraftById, aircraftFamilies } from '../../src/data/aircraft/registry';
 import { composeAircraft } from '../../src/data/config/parts';
 import { disposeAirframe, type AirframeModel } from '../../src/render/airframe';
 import { buildFlightModel } from '../../src/render/ranger';
@@ -35,6 +35,14 @@ describe('which aircraft take a colour', () => {
 });
 
 describe('the factory scheme', () => {
+  it.each([
+    [RANGER_850_ID, '#f5660a'], [RANGER_ID, '#e6181f'], [RANGER_1800_ID, '#4fc422'],
+  ] as const)('shows the matching factory swatch for %s', (id, colour) => {
+    const model = buildFlightModel(aircraftById(id).aircraft);
+    expect(factoryColour(model)).toBe(colour);
+    disposeAirframe(model);
+  });
+
   it('is left alone until a colour is picked, and comes back exactly', () => {
     const model = buildFlightModel(aircraftById(RANGER_ID).aircraft);
     const factory = dyes(model);

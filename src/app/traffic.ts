@@ -1,3 +1,4 @@
+import { factoryAccent } from '../render/ranger-livery';
 import { Color, Mesh, Quaternion, Vector3 } from 'three';
 import { disposeAirframe, type AirframeModel } from '../render/airframe';
 import { buildFlightModel } from '../render/ranger';
@@ -16,7 +17,7 @@ export const paints = [
  * This is the only place that decides who wears the picker and what «De fábrica» looks like.
  */
 export function factoryColour(model: AirframeModel): string | undefined {
-  return model.dimensions.profile.textureStem.startsWith('ranger') ? '#e6181f' : undefined;
+  return factoryAccent(model);
 }
 
 /** What each paint was before the first repaint, so the factory scheme comes back exactly. */
