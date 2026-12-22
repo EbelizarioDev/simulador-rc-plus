@@ -20,7 +20,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 
 | ID | Specs | Ruta | Estado | Commit |
 |---|---|---|---|---|
-| T1 | S1, S5 | worker (context backstop) | en curso | |
+| T1 | S1, S5 | worker (context backstop) | hecho | 7fc8cba |
 | T2 | S1, S5 | inline | pendiente | |
 | T3 | S1, S5 | inline | pendiente | |
 | T4 | S2, S5 | inline | pendiente | |
