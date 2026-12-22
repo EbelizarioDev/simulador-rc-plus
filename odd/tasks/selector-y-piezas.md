@@ -13,20 +13,26 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **S7** Piezas generales: "la conversión a taildragger y el añadido de flaps". "si necesito que los flaps tengan su modelo y se extiendan gradualmente, no que instantáneamente aparezcan completamente desplegados".
 - **S8** Efecto de los flaps, al terminar lo anterior y en la misma sesión: "necesito que no apunten hacia abajo, en la vida real es literalmente lo contrario, apuntan la nariz hacia arriba y reducen la velocidad, lo que apunta la nariz hacia abajo es la reducción de velocidad, no la aerodinámica como tal. También sucede con el supercub."
 
+- **S9** Diseño elegido: "El tablero es el diseño que más me gusta, pero no olvides añadir un botón para cambiar el escenario. Que la pantalla inicial sea el tablero y cuando entres al taller se vea como la propuesta de taller, junta lo mejor de ambos mundos." Inicio, actividades y HUD de `03-tablero`; taller de `02-garaje`.
+- **S10** Estructura y Motor: "Déjalas, pero tienen que tener una razón de ser, de momento se comportan exactamente igual los motores y la estructura, necesito que tengan una diferencia real con la versión estandar."
+- **S11** Sonido: "en los aviones ya diseñados debemos también agregar sonidos de motores diferentes, el acrobático quiero que por defecto sea nitro."
+
 ## Tasks
 
 | ID | Specs | Estado | Commit |
 |---|---|---|---|
-| T1 Propuestas visuales y elección del piloto | S1–S5 | esperando elección | |
+| T1 Propuestas visuales y elección del piloto | S1–S5, S9 | hecho | 43227f3 |
 | T2 Inicio, actividades y volver al inicio | S1–S3 | pendiente | |
 | T3 HUD despejado y móvil | S4 | pendiente | |
 | T4 Taller con flechas y estadísticas | S5 | pendiente | |
 | T5 Ranger de 850 y 1800 mm | S6 | pendiente | |
 | T6 Rueda de cola y flaps como piezas | S7 | pendiente | |
-| T7 Efecto de los flaps | S8 | pendiente | |
+| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10, S11 | propuesta al piloto | |
+| T8 Efecto de los flaps | S8 | pendiente | |
 
 ## Log
 
 - **L1** (piloto): "Escoger el color ahí me parece perfecto, pero volvemos a lo mismo, tenemos que volver al taller para escoger las modificaciones."
 - **L2** (piloto): "sigue con las propuestas visuales tu."
 - **L3** `design/inicio-taller-hud/`: 01-pista, 02-garaje, 03-tablero y sus versiones de celular 04, 05 y 06. Estructura y Motor del Ranger aparecen como piezas, pendiente de confirmar.
+- **L4** (piloto): "Dime que podemos hacer con el motor nitro además del sonido para que sea diferente".
