@@ -29,12 +29,12 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T2 Inicio, actividades y volver al inicio | S1–S3, S9 | hecho | a0f72e7 |
 | T3 HUD despejado y móvil | S4, S9 | hecho | a0f72e7 |
 | T4 Taller con flechas y estadísticas | S5, S9 | hecho | e7fe73a |
-| T5 Ranger de 850 y 1800 mm | S6 | vuelo 8f00f2f; aspecto real en curso | |
+| T5 Ranger de 850 y 1800 mm | S6 | hecho | 8f00f2f, c50d266 |
 | T6 Rueda de cola y flaps como piezas | S7 | hecho | 6b09c33, 10b9808 |
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho | ea6b30e, 10b9808 |
 | T8 Efecto de los flaps | S8 | hecho | 6b09c33 |
 | T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
-| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | en curso, preferencias y pruebas | |
+| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | hecho | 599228e, 4415916 |
 
 ## Log
 
@@ -54,3 +54,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **L14** (piloto): "Cambié al perfil premium full, para abaratar los gastos de claude. Imagino que los agents que estaban trabajando no van a tener problema. Y si estoy de acuerdo con la tabla que me diste, continúa cuando puedas, quiero ver pronto el como queda, para poder mandarlo a testear con usuarios."
 - Tabla aprobada: velocidad, altura, motor, mapa, rumbo, ascenso, horizonte, combustible o batería, instrumentos y guía; pausa, cámara, cámara lenta, retroceso, práctica, taller, lección e inicio. Ninguna casilla activa por defecto.
 - Revisión: separar los cambios de conexión, HUD y réplica 1220; no publicar la rama completa sin elegir el alcance de la revisión.
+- **L15** T10 reemplaza la disposición provisional de `plus-hud` sin incorporar su repintado experimental. Chromium: diez casillas, persistencia, Práctica y cierre en 1280×800, 390×844 y 844×390. Respaldo anterior en `build/revision/dist-anterior-5lDc/`.

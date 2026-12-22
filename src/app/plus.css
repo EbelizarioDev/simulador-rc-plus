@@ -1129,7 +1129,16 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   top: 68px;
 }
 #inflight #banner {
-  top: 72px;
+  top: calc(var(--readings-height, 56px) + 8px);
+  z-index: 6;
+}
+#inflight #hud-strip #emergency-alert,
+#inflight #hud-strip #key-status,
+#inflight .exercise {
+  top: calc(var(--readings-height, 56px) + 8px);
+}
+#inflight:has(#emergency-alert:not([hidden])) #banner {
+  top: calc(var(--readings-height, 56px) + 78px);
 }
 body:has(#flight-menu:not([hidden])) #banner {
   display: none !important;
@@ -1261,9 +1270,6 @@ body:has(#flight-menu:not([hidden])) #banner {
   }
   #inflight .exercise {
     top: 56px;
-  }
-  #inflight #banner {
-    top: 58px;
   }
   #sticks > div {
     bottom: 26px;
