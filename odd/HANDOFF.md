@@ -4,6 +4,15 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**22 de diciembre de 2026 · Misiones arcade, Acrobático 1200 y carrera multijugador.** Seguimiento completo en [misiones-arcade](tasks/misiones-arcade.md), con un commit por tarea en `plus`.
+
+- Práctica → **Misiones**: Contrarreloj (10 aros, cuenta atrás, parciales y +3 s por aro fallado), Concurso de toma (5 intentos con viento idéntico, diana, −25 por rebote desde 5 cm y −50 por ida al aire), Limbo (barra de 6 m a 1,5 m que rompe el avión), Revienta globos (12 globos, contador y tiempo) y Bombardeo de saquito (tecla N o botón «Soltar», anillos de 2/5/10 m).
+- **Acrobático 1200**, estilo Extra 300, en el selector y el hangar. Datos de vuelo estimados para la clase en `docs/calibration/extra-300-1200.md`: pérdida 7,4 m/s, vertical sostenida y alabeo a fondo de 486 °/s (muy nervioso con teclado). Escuela y salas siguen con el Ranger.
+- **Carrera** en las salas: 3 vueltas entre dos pilones, salida sincronizada de 5 s con el reloj del servidor y tabla de resultados. Migración aditiva `drizzle/0001_race.sql`. **No publicado en Sites**: la versión pública sigue sin carrera.
+- Comprobaciones. Tipos, 1 808 pruebas aprobadas y tres omitidas, servidor 11/11 y prueba local con dos clientes por HTTP. Diferencial del Ranger y la Cub idéntico antes y después del tercer avión. Verificador independiente no disponible por el límite de créditos del piloto hasta el 28 de diciembre. Sin revisión visual en navegador.
+- HTML en `dist/Simulador-RC-Plus.html` (1 286 991 bytes), respaldos en `build/revision/Plus-misiones.html` y `build/revision/Plus-antes-misiones.html`.
+- Siguiente. Que el piloto vuele las cinco misiones y el Acrobático y ajuste el umbral de rebote, la pista de los globos (hoy en puntos cardinales) y el recorrido del alabeo. Para publicar: `git push origin plus` desde su terminal y, si quiere la carrera en línea, actualizar Sites con la migración nueva.
+
 **22 de diciembre de 2026 · Perfil predeterminado para mando Xbox.** Decisiones del piloto: Mode 2 y activación automática cuando no hay calibración.
 
 - `src/app/xbox-profile.ts`. Un mando que el navegador reporta con `mapping: 'standard'` se adopta al conectarlo, con el perfil «Mando estándar · Mode 2». Stick izquierdo: eje 1 invertido para el motor (arriba sube) y eje 0 para el timón. Stick derecho: eje 2 para alerones y eje 3 para profundidad (atrás, morro arriba, igual que el táctil). Zona muerta del 12 %, con reescalado del recorrido, solo para ese mando, porque el motor de consola se integra y una deriva en reposo lo haría subir solo. Una copia guardada desde `I` para ese mando tiene prioridad. Calibrar reemplaza el perfil y elegir Teclado lo apaga durante la sesión. Solo se consulta el almacenamiento cuando cambia el conjunto de mandos conectados. La regla R8 impide nombres de marca en textos visibles, por eso el perfil se llama «Mando estándar».

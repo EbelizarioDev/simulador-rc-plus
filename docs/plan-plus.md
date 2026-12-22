@@ -31,3 +31,10 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 - [ ] Probar emisora y mando físicos, comprobar sentidos y extremos de cada eje, desconexión, recuperación y latencia. El piloto vuela con mando calibrado sin problemas. *En espera*: confirmar el perfil automático «Mando estándar · Mode 2» (`d6c1b51`) con un mando sin calibrar.
 - [ ] Medir con P a 1080p en ambos aviones. Registrar equipo, navegador, resoluciones, tiempos de cuadro y FPS según el README. El piloto informa vuelo fluido a 1080p (22 dic 2026). Falta el registro numérico.
 - [ ] Realizar la [prueba con una persona nueva](newcomer-trial.md) y registrar si vuela en 60 segundos sin ayuda. El piloto informa pruebas con otras personas (22 dic 2026). Falta registrar el resultado de los 60 segundos.
+
+## 4. Entrega del 22 de diciembre de 2026
+
+- [x] Misiones arcade: contrarreloj, concurso de toma, limbo, globos y saquito.
+- [x] Tercer avión, Acrobático 1200, con datos estimados para la clase.
+- [x] Carrera multijugador de tres vueltas en las salas (sin publicar en Sites).
+- [ ] Prueba del piloto en navegador y ajuste de umbrales ([seguimiento](../odd/tasks/misiones-arcade.md)).
