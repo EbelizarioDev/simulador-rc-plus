@@ -18,6 +18,7 @@ Pendiente, en este orden:
    - Color: sin repintar hasta que el piloto elija, muestra «De fábrica», elección por versión.
 2. **Unir `plus-ranger` (a0e5685), la réplica real del 850 y el 1800.** `git merge plus-ranger`. Después, usar `factoryAccent(model)` de `src/render/ranger-livery.ts` para el color de fábrica y mostrar el selector cuando devuelva un color. Referencia de una unión que funciona: `/tmp/rc-plus-prueba` (temporal).
    También en `plus-ranger`: afinado del Ranger de 1220 mm (T9, S14), pedido por el piloto; solo aspecto.
+   Unir también `plus-hud` (2a9b09b), que ya incluye `plus-ranger` a0e5685 y corrige el HUD; después hacer T10 (S15): flecha que despliega casillas para elegir qué se ve.
 3. **Comprobar todo junto:** tipos; `npx vitest run --maxWorkers=4 --minWorkers=1`; `npm run test:multijugador` (11); `node --import ./tools/demo/hooks.mjs build/revision/aviones/base.ts` igual a `/tmp/base-merged.txt`, si aún existe; navegador a 1280x800, 844x390 y 390x844. Mirar las capturas.
 4. **Verificación independiente** de lo compartido (núcleo de vuelo, masa variable, flaps, récords, salida de salas), porque afecta a comportamientos existentes.
 5. **Entrega:** copiar el `dist` anterior a `build/revision/`, ejecutar `npm run build`, actualizar este archivo y **avisar al piloto SIN ABRIR nada**: "No la abras directamente, avísame cuando acabes y yo te diré que la abras".

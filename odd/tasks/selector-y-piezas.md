@@ -19,6 +19,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **S12** Nitro aprobado: "Completo, con apagón opcional": más empuje (empuje/peso 1,15 en el Ranger), más peso con el tanque lleno, combustible con indicador en el HUD (unos 8 minutos a fondo) que aligera el avión, ralentí que sigue empujando, respuesta con retraso y humo. "Que se pueda ahogar se activa en Ajustes": desactivado de serie. El eléctrico es inmediato y silencioso, y su batería pierde algo de fuerza al final. Cifras de partida, sin medir.
 - **S13** Motor en las Cub: "Ambas opciones, eléctrico y nitro, para que sea el gusto de cada uno". Super Cub y Cub clásico eligen motor en el taller, eléctrico de serie. T-28 con sonido radial.
 - **S14** Ranger de 1220 mm: "ambas versiones del ranger están mucho mejor modeladas que el ranger original. si te das cuenta las proporciones son bastante distintas, ¿será que puedes también afinar el ranger normal y el pa18? el pa18 dejalo para después pero el ranger normal si lo quiero de una vez, ya que es el que usamos como entrenador principal." Solo aspecto y proporciones: el vuelo no cambia.
+- **S15** HUD desplegable: "que haya un botón tipo una flecha que lo despliegue, sin el desplegado, ya desplegado poder palomear que es lo que se quiere ver (instrumentos, mapa, rumbo, etc)." Sustituye a «Más». Lo palomeado sigue visible al cerrar el desplegable.
 
 ## Tasks
 
@@ -33,6 +34,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho en datos; falta conectarlo | ea6b30e |
 | T8 Efecto de los flaps | S8 | hecho | plus-ranger |
 | T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
+| T10 HUD con flecha y casillas para elegir qué se ve | S15 | pendiente, tras la conexión de pantallas | |
 
 ## Log
 
@@ -46,3 +48,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **L8** (piloto): "Haz lo mismo con el de 1800mm". Reabre T5 también para el aspecto del 1800 mm: replicar el modelo real en lugar de adaptar el 1220.
 - **L9** Referencias reales en `build/diseno/r850` y `build/diseno/r1800` (sin versionar). 850: blanco con trazos naranjas, negros y grises. 1800: blanco con verde, negro y cuadros. Se replica al terminar T6, porque comparte archivos. El selector de color cambia el naranja o el verde; de fábrica, el color real.
 - **L10** Réplica real del 850 y 1800 en `plus-ranger` (a0e5685), comparada con fotos y planos del manual: 2013 pruebas aprobadas en esa rama. Pendiente de decisión del piloto: el 850 real tiene un estabilizador más grande y su manual pide unas tres veces más recorrido de mandos; no se aplicó porque cambia el manejo.
+- **L11** (piloto): "parece que rompiste el hud, necesito que lo arregles. Si quieres regrésalo a como estaba antes." Causa: Práctica conservaba `bottom` y recibía `top`, y se estiraba sobre el mapa. Corregido en la rama `plus-hud` (2a9b09b): Práctica pasa a la barra y todo cuelga de su borde medido. Se une junto con T10.
