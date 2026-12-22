@@ -1,10 +1,9 @@
 import { Color, type Mesh, type Vector3 } from 'three';
 import type { AirframeModel } from './airframe';
 import { panelPlanformAt, type PanelDimensions } from './geometry';
+import type { RangerSize } from './ranger-drawings';
 import type { DrawnRanger } from './ranger-shapes';
 import { dress } from './ranger-skin';
-
-export type RangerSize = 'ranger' | 'ranger850' | 'ranger1800';
 
 /** The colour each Ranger leaves the factory with, which the colour picker replaces. */
 const ACCENTS: Readonly<Record<RangerSize, string>> = {
@@ -334,18 +333,175 @@ ${lay('second*rangeMask(lean,12.,62.)+first*rangeMask(lean,62.,116.)',INK)}
   };
 }
 
+// "RANGER" in slanted single-line capitals, one unit from the baseline to the top.
+const CAPITALS = `
+float lineTo(vec2 p,vec2 a,vec2 b){
+  vec2 ab=b-a;
+  return length(p-a-ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));
+}
+float ranger(vec2 p){
+  p.x-=.23*p.y;
+  float slot=floor(p.x/1.26);
+  vec2 q=vec2(mod(p.x,1.26)-.13,p.y);
+  float d=10.;
+  if (slot==0. || slot==5.) {
+    d=min(lineTo(q,vec2(0),vec2(0,1)),lineTo(q,vec2(0,1),vec2(.88,1)));
+    d=min(d,lineTo(q,vec2(.91,.99),vec2(.91,.5)));
+    d=min(d,lineTo(q,vec2(.91,.5),vec2(0,.5)));
+    d=min(d,lineTo(q,vec2(.55,.5),vec2(.94,.0)));
+  } else if (slot==1.) {
+    d=min(lineTo(q,vec2(.0),vec2(.45,1)),lineTo(q,vec2(.45,1),vec2(.94,.0)));
+    d=min(d,lineTo(q,vec2(.18,.35),vec2(.76,.35)));
+  } else if (slot==2.) {
+    d=min(lineTo(q,vec2(.0),vec2(0,1)),lineTo(q,vec2(0,1),vec2(.94,.0)));
+    d=min(d,lineTo(q,vec2(.94,.0),vec2(.94,1)));
+  } else if (slot==3.) {
+    d=abs(pane(q-vec2(.47,.5),vec2(.47,.5),.23));
+    if (q.y>.45 && q.y<.8 && q.x>.6) d=10.;
+    d=min(d,lineTo(q,vec2(.48,.45),vec2(.93,.45)));
+  } else if (slot==4.) {
+    d=min(lineTo(q,vec2(0),vec2(0,1)),lineTo(q,vec2(0,1),vec2(.97,1)));
+    d=min(d,lineTo(q,vec2(0,.52),vec2(.8,.52)));
+    d=min(d,lineTo(q,vec2(0),vec2(.97,.0)));
+  }
+  float fw=max(length(fwidth(p)),.001);
+  return (1.-smoothstep(.098-.45*fw,.098+.45*fw,d))*(1.-smoothstep(.4,.85,fw));
+}
+`;
+
+/** Inside the quarter p.x>0, p.y>0 with its corner rounded off. */
+const ROUNDED = `
+float rounded(vec2 p,float r){ return min(min(p.x,p.y),r-length(max(vec2(r)-p,0.))); }
+`;
+
+/**
+ * The 1220 V2: the accent over a white belly, a navy stripe that tapers from two chequers at the nose
+ * to the tail, white leading edges with chequers at the tips, and chequers and the type's name below.
+ *
+ * Every edge of the sides was read off the manufacturer's photograph of the red one through a camera
+ * fitted to it, and carried onto the manual's drawing. The wing's come from the views of it from
+ * above, from behind and from below in the same way.
+ */
+function livery1220(): Livery {
+  const s = new Strokes();
+  const NAVY = 'navy';
+  const belt = s.line([[140,337],[626,329],[1028,324],[1560,322]]);
+  // Where the white of the fin runs down into the fuselage and out along it to the rudder.
+  const tailWhite = s.line([[1628,243],[1631,252],[1641,264],[1668,277],[1763,297]]);
+  const glassFoot = s.line([[392,251],[410,258],[455,271],[500,284.5]]);
+  const glassRear = s.line([[862,262],[900,260],[950,254],[985,247],[1026,240]]);
+  // The cowl's white lip reaches further aft low down than on top.
+  const lip = s.line([[262,161],[276,156],[284,154],[293,158],[305,164],[337,169]]);
+  const band = s.line([[241,1044],[250,1048],[266,1053],[289,1047],[324,1027]]);
+  // A chequer leans aft as it goes down.
+  // Its lower front corner is round.
+  const square = (from: number, to: number, top: number, bottom: number) =>
+    `edge(${f(to)}-lean)*edge(y-${f(top)}+.01*(x-${f(from)}))`
+      + `*edge(rounded(vec2(lean-${f(from)},${f(bottom)}-.03*(x-${f(from)})-y),12.))`;
+  const cells = (rows: readonly (readonly [number, number, readonly number[]])[]) => rows.flatMap(([from,to,columns]) =>
+    columns.map((c) => `rangeMask(x,${f(from)},${f(to)})*rangeMask(z,${f(.732+.0735*c)},${f(.8055+.0735*c)})`)).join('+');
+  const word = (reach: string, up: string) => `ranger(vec2(${reach},${up}))`;
+  return {
+    declare: s.code+CAPITALS+ROUNDED,
+    body: `
+float z0=vPaint.z, line=${belt}(x);
+float aft=edge(x-1629.)*edge(${tailWhite}(x)-y)+edge(x-1758.);
+float white=${band}(y);
+${lay(`edge(line-y)*edge(x-${lip}(y))*(1.-rangeMask(x,white,white+45.))*(1.-min(1.,aft))`,'rangerPaint')}
+float lean=x-.62*(y-350.);
+${lay(square(202,269.5,352,390),NAVY)}
+${lay(square(272,347,387,420.5),NAVY)}
+// The stripe, broken where the two halves of the fuselage meet.
+float top=349.3-.0168*(x-350.), low=383.-.0555*(x-364.);
+${lay('edge(lean-348.)*edge(1060.-x)*rangeMask(y,top,low)',NAVY)}
+${lay('rangeMask(x,1069.,1190.)*rangeMask(y,336.8,342.-.05*(x-1069.))',NAVY)}
+${lay(word('(z0>0. ? 1470.-x : x-1224.)/32.8','(373.-y)/37.')+'*edge(z-.012)',NAVY)}
+// The cowl's ring and rear edge, the seam at the wing's rear, the door and the hatches.
+float seam=band(x-192.-.165*(y-273.),.8)*edge(y-266.)+band(x-401.,.8)*edge(y-250.)+band(x-1079.,.7)
+  +band(pane(vec2(x-662.+.03*(y-290.),y-288.),vec2(114.,100.),24.),.8)*edge(y-196.)*edge(z-.03)
+  +band(pane(vec2(x-512.,y-418.),vec2(34.,19.),6.),.6)*edge(z-.03)
+  +band(pane(vec2(x-733.,y-432.+.06*(x-733.)),vec2(52.,24.),6.),.6)*edge(z-.03);
+seam+=band(pane(vec2(x-330.,z*2075.),vec2(70.,52.),16.),.7)*edge(280.-y);
+paint*=1.-.20*clamp(seam,0.,1.);
+// Behind the spinner: the two inlets in their recesses, and the round one in the chin.
+float face=edge(168.-x);
+vec2 inlet=vec2(z*2075.-60.,y-326.+.10*(z*2075.-60.));
+paint*=1.-.16*face*edge(pane(inlet,vec2(30.,19.),9.));
+paint=mix(paint,vec3(.008),face*edge(pane(inlet+vec2(8.,-6.),vec2(6.,10.),3.)));
+vec2 chin=vec2(z*2075.,(y-402.)*1.25);
+float below=edge(260.-x)*edge(y-370.);
+paint*=1.-.14*below*edge(pane(chin,vec2(31.,18.),17.));
+paint=mix(paint,vec3(.012),below*edge(10.5-length(chin)));
+// The windscreen passes over the front of the wing and the rear window starts behind it.
+float front=min(min(x-392.,${glassFoot}(x)-y),500.+(284.-y)*.372-x);
+front=max(front,min(min(x-392.,582.-x),168.-y));
+float window=pane(vec2(x-668.+.045*(y-241.),y-241.),vec2(98.,43.),13.);
+float back=min(x-(826.+(y-200.)*.60),${glassRear}(x)-y);
+float glaze=max(window,max(front,back));
+${GLASS}// Black plastic with a dull sheen.
+glass*=.6;
+`,
+    wing: `
+float side=sign(vPaint.z), low=1.-edge(y);
+vec3 top=ivory, under=ivory;
+{ vec3 paint=ivory;
+  ${lay('edge(x-.322)*rangeMask(z,.100,.950)','rangerPaint')}
+  ${lay('rangeMask(x,.307,.319)*rangeMask(z,.100,.735)',NAVY)}
+  ${lay(cells([[.168,.319,[0,2]],[-.1,.168,[1]]]),NAVY)}
+  top=paint; }
+{ vec3 paint=ivory;
+  ${lay(cells([[-.1,.258,[0,2]],[.258,.484,[1]],[.484,.665,[0,2]]]),NAVY)}
+  // The name is under the port wing only.
+  ${lay('edge(-side)*'+word('(z-.189)*21.4','(.471-x)*7.6'),NAVY)}
+  under=paint; }
+paint=mix(top,under,low);
+// Moulded grooves on the trailing edge, from the fuselage to the end of the ailerons.
+float start=.835-.265*max(0.,z-.4244);
+float ribs=abs(fract((z-.098)/.0246)-.5);
+paint*=1.-.13*edge(ribs-.36)*edge(x-start)*rangeMask(z,.098,.846)*(1.-smoothstep(.004,.02,fwidth(z)));
+paint*=1.-.16*band(x-.8036,.0012)*rangeMask(z,.098,.4244);
+// The hatch over the battery's leads and the two latches that hold the wing down.
+float seam=band(pane(vec2(z,x-.150),vec2(.050,.056),.012),.0010)+band(pane(vec2(z,x-.650),vec2(.054,.044),.044),.0010)
+  +band(length(vec2(z-.028,x-.650)*vec2(2.73,1.))-.030,.0012);
+paint*=1.-.13*seam*(1.-low);
+`,
+    tail: `
+float low=1.-edge(y), lead=x-.0171-.189*(z-.0913);
+vec3 top=ivory;
+{ vec3 paint=ivory;
+  // A stroke along the leading edge that swells at the root and thins out round the tip.
+  float root=max(0.,.28-z), turn=.895+.080*clamp((x-.24)/.19,0.,1.);
+  ${lay('edge(lead-.014)*edge(.975-z)*edge(.43-x)*(1.-edge(rounded(vec2(lead-.150-10.*root*root,turn-z),.03)))','rangerPaint')}
+  top=paint; }
+paint=mix(top,ivory,low);
+`,
+    fin: `
+float edgeLine=1630.+(246.-y)*.7265;
+float cap=79.-.095*(1941.-x);
+// The white starts at a rounded corner under the accent's cap.
+${lay('1.-max(edge(rounded(vec2((x-edgeLine)*.809,y-cap),14.)),edge(x-1630.)*edge(y-240.))','rangerPaint')}
+float hinge=1774.5+(229.-y)*.547;
+vec2 q=vec2((x-edgeLine-17.)*.809,y-cap-11.5);
+${lay('edge(rounded(q,10.))*edge(43.-q.y)*(1.-rangeMask(x-hinge,-3.,6.))',NAVY)}
+// The flag's front corner trails down along the leading edge.
+float tail=(y-cap-54.)/64.;
+${lay('edge(q.x)*rangeMask(tail,-.05,1.)*edge(15.*(1.-tail)-q.x)',NAVY)}
+`,
+  };
+}
+
 let liveries: Partial<Record<RangerSize, Livery>> | undefined;
 
 /** Paint a drawn Ranger. Every mask is declared in its drawing's units and shares of the panels, so
  * the moving surfaces carry the paint that crosses them. */
-export function paintDrawnRanger(model: AirframeModel, shape: DrawnRanger, size: 'ranger850' | 'ranger1800'): void {
-  const { parts: p, flaps, dimensions: { wing } } = model;
+export function paintDrawnRanger(model: AirframeModel, shape: DrawnRanger, size: RangerSize): void {
+  const { parts: p, flaps } = model;
   liveries ??= {};
-  const livery = liveries[size] ??= size === 'ranger850' ? livery850() : livery1800();
+  const livery = liveries[size] ??= { ranger: livery1220, ranger850: livery850, ranger1800: livery1800 }[size]();
   const accent = new Color(ACCENTS[size]);
   const paint = (family: Exclude<keyof Livery, 'declare'>, project: (point: Vector3) => void, meshes: Mesh[]) => {
     dress({ name: 'Ranger · '+family, program: size+'-skin-'+family, accent, declare: livery.declare,
-      dye: `{ ${livery[family]} }`, drawn: true },project,meshes);
+      dye: `{ ${livery[family]} }` },project,meshes);
   };
   const panel = (d: PanelDimensions, rise?: (absZ: number) => number) => (point: Vector3) => {
     const z = Math.abs(point.z);
@@ -355,7 +511,7 @@ export function paintDrawnRanger(model: AirframeModel, shape: DrawnRanger, size:
     point.set((d.leadingEdgeX-point.x)/d.rootChord,point.y-middle+(leadingX-point.x < .004*chord ? 1e-5 : 0),2*point.z/d.span);
   };
   paint('body',shape.at.unplace,[p.fuselage]);
-  paint('wing',panel(wing,shape.rise),[p.wing,p.aileronLeft,p.aileronRight,...(flaps ? [flaps.left,flaps.right] : [])]);
+  paint('wing',panel(shape.wing,shape.rise),[p.wing,p.aileronLeft,p.aileronRight,...(flaps ? [flaps.left,flaps.right] : [])]);
   paint('tail',panel(shape.tail),[p.tailplane,p.elevator]);
   paint('fin',shape.at.unplace,[p.fin,p.rudder]);
 }

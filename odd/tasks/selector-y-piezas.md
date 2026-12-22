@@ -33,7 +33,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T6 Rueda de cola y flaps como piezas | S7 | hecho | 6b09c33, 10b9808 |
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho | ea6b30e, 10b9808 |
 | T8 Efecto de los flaps | S8 | hecho | 6b09c33 |
-| T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
+| T9 Afinar el aspecto del Ranger de 1220 mm | S14 | hecho | cf1c09c |
 | T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | hecho | 599228e, 4415916 |
 
 ## Log

@@ -52,7 +52,7 @@ describe.each([RANGER_850_ID, RANGER_ID, RANGER_1800_ID])('%s on a tail wheel', 
     // The main legs reach the wheels where they are now.
     const legs = box(model.parts.mainGear);
     expect(legs.max.z).toBeGreaterThan(model.dimensions.gear.halfTrack - 0.001);
-    expect(legs.min.y).toBeLessThan(model.dimensions.gear.axleY + 0.001);
+    expect(legs.min.y).toBeLessThan(model.wheels.mainLeft.position.y + 0.001);
     disposeAirframe(model);
   });
 
@@ -80,7 +80,7 @@ describe.each([RANGER_850_ID, RANGER_ID])('%s with the flap kit', (id) => {
 
   it('cuts two panels out of the trailing edge, between the fuselage and the ailerons', () => {
     const model = buildFlightModel(aircraft), stock = buildFlightModel(composeAircraft(id).aircraft);
-    const { wing, fuselageWidth } = model.dimensions;
+    const { fuselageWidth } = model.dimensions;
     const whole = box(stock.parts.wing), cut = box(model.parts.wing), flap = box(model.flaps!.right);
     expect(stock.flaps).toBeUndefined();
     expect(cut.min.distanceTo(whole.min)).toBeLessThan(1e-6);
@@ -88,11 +88,11 @@ describe.each([RANGER_850_ID, RANGER_ID])('%s with the flap kit', (id) => {
     expect(flap.min.z).toBeGreaterThan(fuselageWidth / 2);
     expect(flap.max.z).toBeLessThan(box(model.parts.aileronRight).min.z);
     // In, it lies inside the section it was cut from.
-    expect(flap.min.x).toBeCloseTo(wing.leadingEdgeX - wing.rootChord, 2);
+    expect(flap.min.x).toBeCloseTo(whole.min.x, 3);
     expect(flap.max.y - flap.min.y).toBeLessThan(whole.max.y - whole.min.y);
     // Looking down through the bay finds the flap and no fixed skin.
     model.group.updateMatrixWorld(true);
-    const x = model.dimensions.flaps!.hingeX - aircraft.control.flaps!.controlSurfaceChordM / 2;
+    const x = model.flaps!.right.parent!.position.x - aircraft.control.flaps!.controlSurfaceChordM / 2;
     const down = new Raycaster(new Vector3(x, 1, (flap.min.z + flap.max.z) / 2), new Vector3(0, -1, 0));
     expect(down.intersectObject(model.parts.wing)).toHaveLength(0);
     expect(down.intersectObject(model.flaps!.right).length).toBeGreaterThan(0);
@@ -117,7 +117,7 @@ describe.each([RANGER_850_ID, RANGER_ID])('%s with the flap kit', (id) => {
     }
     const right = model.flaps!.right;
     const horn = right.getObjectByName('flap-horn') as Mesh, rod = named(model, 'flap-pushrod');
-    const hingeX = model.dimensions.flaps!.hingeX, y = model.dimensions.wing.midPlaneY;
+    const hingeX = right.parent!.position.x, y = model.dimensions.wing.midPlaneY;
     for (const flap of [0, 0.5, 1]) {
       model.update(initialState(), 0, { ...neutral, flap });
       expect(right.rotation.z).toBeGreaterThanOrEqual(0);
