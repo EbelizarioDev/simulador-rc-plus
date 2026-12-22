@@ -97,6 +97,10 @@ with flaps. Many of their numbers are provisional, each with its basis in
 `src/data/aircraft/ranger-850.json` and `ranger-1800.json`
 ([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
 
+The three sizes take parts: a tail wheel conversion, a balsa structure and, on the 850 and the 1220, a
+flap kit. `composeAircraft` in `src/data/config/parts.ts` builds the airframe and `partOptions` says what
+each one takes ([decision](docs/adr/0009-parts-and-the-flap-position.md)).
+
 ## Run it
 
 Node 22.18+ and pnpm (developed on Node 26 / pnpm 12): `node` strips TypeScript types on its
@@ -332,7 +336,7 @@ contribute deltas to the base trainer (`src/data/config/{structure,power,gear}.j
 
 | Axis | Items | What moves |
 | --- | --- | --- |
-| Structure | foam (default) / balsa | balsa is lighter with lower drag and a lower damage threshold (a proxy for M5) |
+| Structure | foam (default) / balsa | balsa is lighter, rolls quicker, is faster at the same throttle and glides further, and breaks sooner |
 | Power | electric (default) / nitro | nitro answers the throttle slowly: thrust response 0.25 s instead of 0.02 s (provisional) |
 | Gear | tricycle (default) / conventional | conventional is a taildragger: other contact points, ground handling and rest attitude |
 
@@ -342,7 +346,7 @@ Acrobático 2000 — and, for the Ranger, one item per axis, so any of the eight
 clicks. Each change puts the aircraft back on the strip at rest, and the Cub and the Acrobático
 show no axes because they have no variants. The HUD rows `Config` and `Derived` show the selection and the values
 computed from its geometry at load (wing loading, stall speed): only the structure axis changes them,
-the other two change how it flies. Fuel burn, the CG drift of a nitro tank and balsa stiffness have no
+the other two change how it flies. Fuel burn, the CG drift of a nitro tank and most of balsa's stiffness have no
 seam in the rigid-body core and are recorded as `unmodelled` in the data files, not faked.
 
 ### Calibrate a radio or controller (S4)
@@ -446,8 +450,12 @@ S3's evidence; this repository holds none of it.
 `F` is a **ratchet**, not a spring: one press steps the flap lever to the next setting the airframe
 itself declares, and past its longest setting back to clean, so the stops come from the data file
 and never from an angle written in the code. Flaps are only on the aircraft that have them — the
-1220 and 850 mm Rangers carry none, so on them `F` does nothing at all and the HUD has no flap row, rather than a row
+1220 and 850 mm Rangers leave the factory with none, so without the kit `F` does nothing at all and the HUD has no flap row, rather than a row
 that would say `clean` forever about an aircraft with no flaps to lower.
+
+The panels take 1.8 s from clean to the last setting. Putting them out raises the nose and gives a small
+climb while the drag takes the speed away. The nose drops afterwards, because of the lost speed, and
+bringing them in does the opposite.
 
 The four views are `chase` (behind and above the model), `cockpit` (at the pilot's eye, banking
 with it), `side` (the **external ground observer**: a fixed point beside the strip that turns to keep

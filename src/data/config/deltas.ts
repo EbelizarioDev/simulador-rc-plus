@@ -94,9 +94,10 @@ export const CREATABLE_PATHS: readonly string[] = [
 /**
  * One delta to one §3.1 parameter.
  *
- * `path` is dotted, and a segment ending in `[]` walks every element of an array:
- * the balsa item scales `pointMasses.items[].mass` because a distribution is a list
- * of stations, not a single number. `rationale` is required on every op, a removal
+ * `path` is dotted, and a segment ending in `[]` walks every element of an array, or
+ * only the labelled ones when it names them: the balsa item scales
+ * `pointMasses.items[wingLeft,wingRight,fuselage,tail].mass` because the structure is
+ * lighter and the battery is not. `rationale` is required on every op, a removal
  * included, because a removal is a decision as much as an addition is.
  */
 export interface ParameterDelta {
@@ -147,6 +148,11 @@ export interface AxisItem {
   /** The provenance note written onto every group this item's deltas touch. */
   readonly assumption?: string;
   readonly deltas: readonly ParameterDelta[];
+  /**
+   * The all-up mass is the sum of the point masses this item leaves, and the motor keeps
+   * its pull in newtons, so the thrust-to-weight ratio moves the other way.
+   */
+  readonly massFollowsPoints?: boolean;
   readonly damageThresholdProxy?: DamageThresholdProxy;
   readonly unmodelled?: readonly UnmodelledBehaviour[];
 }
@@ -198,7 +204,7 @@ export interface ConfigurationsModel {
   readonly entries: readonly ConfigurationEntry[];
 }
 
-const DELTA_PATH = /^[A-Za-z][A-Za-z0-9]*(?:\[\]|\.[A-Za-z][A-Za-z0-9]*)*$/;
+const DELTA_PATH = /^[A-Za-z][A-Za-z0-9]*(?:\[(?:[A-Za-z0-9]+(?:,[A-Za-z0-9]+)*)?\]|\.[A-Za-z][A-Za-z0-9]*)*$/;
 
 const AXIS_KEYS = ['axis', 'label', 'question', 'note', 'items'];
 const ITEM_KEYS = [
@@ -207,6 +213,7 @@ const ITEM_KEYS = [
   'summary',
   'assumption',
   'deltas',
+  'massFollowsPoints',
   'damageThresholdProxy',
   'unmodelled',
 ];
@@ -345,6 +352,11 @@ function parseItem(record: Record<string, unknown>, axis: AxisId, index: number)
     fail(`${where} declares deltas but no assumption`);
   }
 
+  const massFollowsPoints = record.massFollowsPoints;
+  if (massFollowsPoints !== undefined && typeof massFollowsPoints !== 'boolean') {
+    fail(`${where} massFollowsPoints must be a boolean when it is there`);
+  }
+
   const rawProxy = record.damageThresholdProxy;
   if (axis === 'structure') {
     if (rawProxy === undefined) {
@@ -365,6 +377,7 @@ function parseItem(record: Record<string, unknown>, axis: AxisId, index: number)
     summary,
     ...(assumption === undefined ? {} : { assumption }),
     deltas: Object.freeze(deltas),
+    ...(massFollowsPoints === undefined ? {} : { massFollowsPoints }),
     ...(damageThresholdProxy === undefined ? {} : { damageThresholdProxy }),
     ...(unmodelled === undefined ? {} : { unmodelled }),
   });
@@ -590,8 +603,7 @@ function selectedItem(axes: readonly Axis[], axisId: AxisId, itemId: string, con
 
 /** The top-level group a delta path lives in. */
 function groupOf(path: string): string {
-  const first = path.split('.')[0] as string;
-  return first.endsWith('[]') ? first.slice(0, -2) : first;
+  return (path.split('.')[0] as string).replace(/\[.*$/, '');
 }
 
 /**
@@ -623,8 +635,9 @@ function applySegments(
   if (head === undefined) {
     fail(`${where}: delta path "${delta.path}" is a group and a delta applies to one parameter`);
   }
-  const each = head.endsWith('[]');
-  const key = each ? head.slice(0, -2) : head;
+  const each = head.endsWith(']');
+  const key = head.replace(/\[.*$/, '');
+  const labels = each ? head.slice(key.length + 1, -1).split(',').filter(Boolean) : [];
   const element = node[key];
 
   if (element === undefined) {
@@ -647,10 +660,16 @@ function applySegments(
     if (!each) {
       fail(`${where}: delta path "${delta.path}" walks the array "${key}" without []`);
     }
+    for (const label of labels) {
+      if (!element.some((entry) => (entry as { label?: unknown } | null)?.label === label)) {
+        fail(`${where}: delta path "${delta.path}" names "${label}", which "${key}" does not have`);
+      }
+    }
     for (const entry of element) {
       if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
         fail(`${where}: delta path "${delta.path}" walks a non-object element of "${key}"`);
       }
+      if (labels.length > 0 && !labels.includes((entry as { label: string }).label)) continue;
       applySegments(entry as Record<string, unknown>, segments.slice(1), delta, `${scope}.${key}`, where);
     }
     return;
@@ -709,7 +728,7 @@ function applySegments(
  * appended for the identity items, which is why the default configuration's groups
  * stay byte-identical to the base file's.
  */
-function appendAssumptions(
+export function appendAssumptions(
   payload: Record<string, unknown>,
   groups: ReadonlySet<string>,
   note: string,
@@ -722,6 +741,35 @@ function appendAssumptions(
     const record = group as Record<string, unknown>;
     const existing = typeof record.assumption === 'string' ? record.assumption : '';
     record.assumption = existing.length > 0 ? `${existing}\n\n${note}` : note;
+  }
+}
+
+/**
+ * Set the all-up mass to what the point masses add up to, with the same motor on the front.
+ * The file states thrust as a share of the weight, so a lighter airframe has a larger share.
+ */
+export function weighPoints(payload: Record<string, unknown>): void {
+  const mass = payload.mass as { allUpMass: number };
+  const thrust = payload.thrust as { thrustToWeightRatio: number };
+  const { items } = payload.pointMasses as { items: readonly { mass: number }[] };
+  const total = items.reduce((sum, item) => sum + item.mass, 0);
+  thrust.thrustToWeightRatio *= mass.allUpMass / total;
+  mass.allUpMass = total;
+}
+
+/** Layer one item's deltas onto a payload, in place, with its note on every group they touch. */
+export function layerItem(payload: Record<string, unknown>, item: AxisItem, where: string): void {
+  const touched = new Set<string>();
+  for (const delta of item.deltas) {
+    applyDelta(payload, delta, where);
+    touched.add(groupOf(delta.path));
+  }
+  if (item.massFollowsPoints) {
+    weighPoints(payload);
+    touched.add('mass').add('thrust');
+  }
+  if (item.assumption !== undefined && touched.size > 0) {
+    appendAssumptions(payload, touched, item.assumption);
   }
 }
 
@@ -743,14 +791,7 @@ function applyConfiguration(
   const payload = JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
   for (const axisId of AXIS_IDS) {
     const item = selectedItem(axes, axisId, configuration.selection[axisId], configuration.id);
-    const touched = new Set<string>();
-    for (const delta of item.deltas) {
-      applyDelta(payload, delta, `configuration "${configuration.id}"`);
-      touched.add(groupOf(delta.path));
-    }
-    if (item.assumption !== undefined && touched.size > 0) {
-      appendAssumptions(payload, touched, item.assumption);
-    }
+    layerItem(payload, item, `configuration "${configuration.id}"`);
   }
   return payload;
 }
@@ -764,7 +805,7 @@ function applyConfiguration(
  * structure factor written on one of the two fields and not the other — so they are
  * checked here, with the configuration named and the number printed.
  */
-function checkPayload(payload: Record<string, unknown>, configurationId: string): void {
+export function checkPayload(payload: Record<string, unknown>, configurationId: string): void {
   const massGroup = payload.mass as Record<string, unknown> | undefined;
   const mass = massGroup?.allUpMass;
   if (typeof mass === 'number' && !(mass > 0)) {

@@ -2,13 +2,14 @@ import { BufferGeometry, Vector3, type Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Aircraft } from '../core/aircraft';
 import { buildRig, type AirframeModel } from './airframe';
-import type { AirframeDimensions } from './geometry';
+import { RANGER_1800_PROFILE, type AirframeDimensions } from './geometry';
 import { paintRanger } from './ranger-skin';
 import { finishCub } from './cub';
 import { finishJ3 } from './j3';
 import { finishT28 } from './trojan';
 import { finishExtra } from './extra';
-import { withFlapMotion } from './flap-motion';
+import { fitFlapKit } from './flap-kit';
+import { fitTailWheel } from './tail-wheel';
 import { rangerFit, type RangerFit } from './ranger-fit';
 import { cutWing, largeFittings } from './ranger-large';
 import { loft, mount, rod, rotor, standard, turn, TAU, type Point } from './model-parts';
@@ -148,20 +149,28 @@ function undercarriage(model: AirframeModel, fit: RangerFit): void {
   const w = g.wheelWidth/2, v = g.thirdWheelWidth/2;
   const { length: l, height: h, noseWheel: n } = fit;
   const y = g.thirdAxleY;
-  // All fork pieces belong to the steering pivot. Its bearing and its tyre share an axis.
-  const fork = steer.getObjectByName('noseLeg') as Mesh;
-  const legs = [rod([-.012*l,-.038*h,0],[-.007*l,y+.032*n,0],.0065*n,.006*n)];
-  const hardware = [rod([-.011*l,-.044*h,0],[-.006*l,y+.031*n,0],.0047*n)];
-  for(let i=0;i<5;i++) {
-    const top = -.049-i*.0024;
-    hardware.push(rod([(-.01+i*.00048)*l,top*h,0],[(-.0097+i*.00048)*l,(top-.0013)*h,0],.00695*n));
+  if (model.thirdWheelId==='tail') fitTailWheel(model);
+  else {
+    // All fork pieces belong to the steering pivot. Its bearing and its tyre share an axis.
+    const fork = steer.getObjectByName('noseLeg') as Mesh;
+    const legs = [rod([-.012*l,-.038*h,0],[-.007*l,y+.032*n,0],.0065*n,.006*n)];
+    const hardware = [rod([-.011*l,-.044*h,0],[-.006*l,y+.031*n,0],.0047*n)];
+    for(let i=0;i<5;i++) {
+      const top = -.049-i*.0024;
+      hardware.push(rod([(-.01+i*.00048)*l,top*h,0],[(-.0097+i*.00048)*l,(top-.0013)*h,0],.00695*n));
+    }
+    for(const s of [-1,1]){
+      legs.push(rod([-.007*l,y+.033*n,0],[-.006*l,y+.029*n,s*(v+.002)],.0042*n));
+      legs.push(rod([-.006*l,y+.029*n,s*(v+.002)],[0,y,s*(v+.002)],.0039*n,.003*n));
+      hardware.push(rod([0,y,s*v],[0,y,s*(v+.006*n)],.0028*n,.0028*n,6));
+    }
+    fork.geometry = mergeGeometries(legs);
+    fork.material = enamel;
+    mount(steer,'fork-hardware',mergeGeometries(hardware),alloy);
   }
   const mains: BufferGeometry[]=[];
   const struts: BufferGeometry[]=[];
   for(const s of [-1,1]){
-    legs.push(rod([-.007*l,y+.033*n,0],[-.006*l,y+.029*n,s*(v+.002)],.0042*n));
-    legs.push(rod([-.006*l,y+.029*n,s*(v+.002)],[0,y,s*(v+.002)],.0039*n,.003*n));
-    hardware.push(rod([0,y,s*v],[0,y,s*(v+.006*n)],.0028*n,.0028*n,6));
     const near = s*(g.halfTrack-w-.003);
     const x = g.mainStationX, axle = g.axleY;
     const leg = rod([x-.002,-.034*h,s*.038*fit.width],[x,axle,near],.0033*l,.0024*l);
@@ -176,9 +185,6 @@ function undercarriage(model: AirframeModel, fit: RangerFit): void {
       rod(at(.06,-.023,.049),at(.054,-.023,.061),.005*l),
       rod(at(-.016,.086,.321),tip,.0046*l));
   }
-  fork.geometry = mergeGeometries(legs);
-  fork.material = enamel;
-  mount(steer,'fork-hardware',mergeGeometries(hardware),alloy);
   parts.mainGear.geometry = mergeGeometries(mains);
   parts.mainGear.material = alloy;
   parts.wingStruts.geometry = mergeGeometries(struts);
@@ -210,18 +216,21 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
     piece.visible = false;
   }
   const fit = rangerFit(d);
-  const flapped = model.flaps !== undefined;
+  // The largest size leaves the factory with flaps. On any other they are the kit's.
+  const large = d.profile === RANGER_1800_PROFILE;
+  const kit = !large && model.flaps !== undefined;
   p.fuselage.geometry = hull(d,fit);
-  if (flapped) cutWing(model);
+  if (large) cutWing(model);
+  const moving = kit ? fitFlapKit(model,d.fuselageWidth/2+.004*fit.width) : model;
   paintRanger('body',fit.paint?.body,p.fuselage);
-  paintRanger(flapped ? 'cutWing' : 'wing',fit.paint?.wing,p.wing,p.aileronLeft,p.aileronRight,
+  paintRanger(large ? 'cutWing' : 'wing',fit.paint?.wing,p.wing,p.aileronLeft,p.aileronRight,
     ...(model.flaps ? [model.flaps.left,model.flaps.right] : []));
   paintRanger('tail',fit.paint?.tail,p.tailplane,p.elevator);
   dorsal(model,fit);
   rotor(model);
   if (!fit.drawn) fitSpinner(model,fit);
   undercarriage(model,fit);
-  const finished = flapped ? withFlapMotion(largeFittings(model,fit),aircraft) : model;
+  const finished = large ? largeFittings(moving,fit) : moving;
   // Clear the underside of the high wing and stay inside the front glass.
   return { ...finished, cockpitSeat: new Vector3(fit.long(-.012),.076*fit.height,0) };
 }

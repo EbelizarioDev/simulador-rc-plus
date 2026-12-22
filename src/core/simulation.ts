@@ -61,6 +61,7 @@ import {
   type Quat,
   type Vec3,
 } from './frames';
+import { advanceFlaps } from './flaps';
 import { groundEffectFactor } from './ground-effect';
 import { resolveGround } from './ground';
 import { angularAcceleration } from './rigid-body';
@@ -86,6 +87,11 @@ export interface FlightState {
   readonly rates: Vec3;
   /** The motor thrust actually being produced right now, newtons. */
   readonly thrust: number;
+  /**
+   * Where the flaps are, 0 = clean and 1 = the longest setting. The lever is a control, the
+   * position is state (`flaps.ts`). Absent on an airframe without flaps and before the first step.
+   */
+  readonly flap?: number;
 }
 
 /** Initial conditions; every field defaults to "at rest, level, at the origin". */
@@ -96,6 +102,7 @@ export interface InitialConditions {
   readonly attitude?: Quat;
   readonly rates?: Vec3;
   readonly thrust?: number;
+  readonly flap?: number;
 }
 
 /** Build a state, filling in the level-and-still defaults. */
@@ -107,6 +114,7 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
     attitude: conditions.attitude ?? { w: 1, x: 0, y: 0, z: 0 },
     rates: conditions.rates ?? vec3(0, 0, 0),
     thrust: conditions.thrust ?? 0,
+    ...(conditions.flap === undefined ? {} : { flap: conditions.flap }),
   };
 }
 
@@ -121,10 +129,10 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
  * wheel on a tricycle, the tail wheel on a taildragger — steers with
  * `controls.rudder`, because that is the same pedal a pilot uses on the strip.
  *
- * `controls.flap` is the flap lever, 0 = clean. It reaches both the force (the
- * lift and drag increments of a deflected panel) and the moment (the flap's own
- * nose-down increment), and an airframe that declares no flaps refuses anything
- * but 0 instead of ignoring it.
+ * `controls.flap` is the flap lever, 0 = clean. The panels follow it at their own pace
+ * (`flaps.ts`), and the position they are at reaches both the force (lift and drag) and
+ * the moment (the tail in the flap's downwash). An airframe that declares no flaps refuses
+ * anything but 0 instead of ignoring it.
  */
 export function step(
   aircraft: Aircraft,
@@ -137,6 +145,7 @@ export function step(
   const dt = FIXED_STEP_SECONDS;
   const mass = aircraft.mass.allUpMass;
   const { attitude } = state;
+  const flap = advanceFlaps(aircraft, state.flap, controls.flap, dt);
 
   // Airspeed, not ground speed: everything aerodynamic sees the air mass, and
   // that air carries gusts that are a function of the instant only.
@@ -155,7 +164,7 @@ export function step(
 
   // Forces: aerodynamics plus thrust, all in the body frame, then gravity in world.
   const forceBody = add(
-    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, controls.flap ?? 0,
+    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, flap,
       groundEffectFactor(aircraft, state, wingAboveCg)),
     vec3(thrust, 0, 0),
   );
@@ -174,7 +183,7 @@ export function step(
       aircraft,
       airspeedBody,
       state.rates,
-      controls,
+      { ...controls, flap },
       atmosphere.density,
       thrust,
     ),
@@ -219,6 +228,7 @@ export function step(
     attitude: advanced,
     rates,
     thrust,
+    ...(aircraft.control.flaps === undefined ? {} : { flap }),
   };
 }
 

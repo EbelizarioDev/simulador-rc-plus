@@ -23,6 +23,7 @@ import {
   step,
   type FlightState,
 } from '../../src/core/simulation';
+import { FLAP_TRAVEL_SECONDS } from '../../src/core/flaps';
 import { trimPoint } from '../../src/core/trim';
 import { G } from '../../src/core/units';
 
@@ -386,18 +387,59 @@ describe("the flap lever on the pilot's step", () => {
     );
   });
 
-  it('flies the PA-18 with the flaps down: more drag, and pitched nose-down', () => {
+  it('flies the PA-18 with the flaps down: more drag, and the nose up', () => {
     const aircraft = loadFlapped();
     const start = initialState({
       position: vec3(0, 0, -400),
       velocity: vec3(10, 0, 1),
     });
-    const clean = advance(aircraft, start, controls({ throttle: 0.5, flap: 0 }), 250, STILL_AIR);
-    const flapped = advance(aircraft, start, controls({ throttle: 0.5, flap: 1 }), 250, STILL_AIR);
-    // The two increments on the assembled airframe: the drag slows it down, and
-    // the flap's own moment pitches it over in the same second.
+    const clean = advance(aircraft, start, controls({ throttle: 0.5, flap: 0 }), 125, STILL_AIR);
+    const flapped = advance(aircraft, start, controls({ throttle: 0.5, flap: 1 }), 125, STILL_AIR);
     expect(flapped.velocity.x).toBeLessThan(clean.velocity.x);
-    expect(flapped.rates.y).toBeLessThan(clean.rates.y);
-    expect(flapped.rates.y).toBeLessThan(0);
+    expect(flapped.rates.y).toBeGreaterThan(clean.rates.y);
+  });
+
+  it('moves the flaps gradually, and the force follows the position and not the lever', () => {
+    const aircraft = loadFlapped();
+    const start = initialState({ position: vec3(0, 0, -400), velocity: vec3(12, 0, 0), flap: 0 });
+    const run = (state: FlightState, flap: number, seconds: number) =>
+      advance(aircraft, state, controls({ throttle: 0.5, flap }), Math.round(seconds * 250), STILL_AIR);
+    // One step after the lever, the force is still nearly the clean wing's.
+    const first = step(aircraft, start, controls({ flap: 1 }), STILL_AIR);
+    expect(first.flap).toBeCloseTo(1 / 250 / FLAP_TRAVEL_SECONDS, 12);
+    expect(first.velocity.x).toBeCloseTo(step(aircraft, start, controls(), STILL_AIR).velocity.x, 3);
+    expect(FLAP_TRAVEL_SECONDS).toBe(1.8);
+    const mid = run(start, 1, 0.9);
+    expect(mid.flap).toBeCloseTo(0.5, 9);
+    expect(run(start, 1, 1.79).flap).toBeLessThan(1);
+    expect(run(start, 1, 1.804).flap).toBe(1);
+    expect(run(start, 0.5, 5).flap).toBe(0.5);
+    // Changing his mind starts from where they are.
+    expect(run(mid, 0, 0.448).flap).toBeCloseTo(0.5 - 112 / 250 / FLAP_TRAVEL_SECONDS, 9);
+    expect(run(mid, 0, 0.91).flap).toBe(0);
+    // Same position, other lever: the step differs only by what the servo moved in it.
+    const up = step(aircraft, mid, controls({ throttle: 0.5, flap: 0.5 }), STILL_AIR);
+    const same = step(aircraft, { ...mid, flap: 0.5 }, controls({ throttle: 0.5, flap: 0.5 }), STILL_AIR);
+    expect(up.velocity.x).toBeCloseTo(same.velocity.x, 12);
+  });
+
+  it('is replayed exactly from any state, half-way out included', () => {
+    const aircraft = loadFlapped();
+    const start = initialState({ position: vec3(0, 0, -400), velocity: vec3(14, 0, 0), flap: 0 });
+    const stick = controls({ throttle: 0.5, flap: 1 });
+    const saved = JSON.parse(JSON.stringify(advance(aircraft, start, stick, 200, STILL_AIR))) as FlightState;
+    expect(saved.flap).toBeGreaterThan(0);
+    expect(saved.flap).toBeLessThan(1);
+    expect(advance(aircraft, saved, stick, 400, STILL_AIR)).toEqual(advance(aircraft, start, stick, 600, STILL_AIR));
+  });
+
+  it('starts with the flaps at the lever when nothing has flown yet, and carries none without flaps', () => {
+    const flapped = loadFlapped();
+    const flying = initialState({ position: vec3(0, 0, -400), velocity: vec3(12, 0, 0) });
+    expect(flying.flap).toBeUndefined();
+    expect(step(flapped, flying, controls({ flap: 0.5 }), STILL_AIR).flap).toBe(0.5);
+    expect(step(flapped, flying, controls(), STILL_AIR).flap).toBe(0);
+    expect('flap' in step(load(), flying, controls(), STILL_AIR)).toBe(false);
+    expect(() => step(flapped, { ...flying, flap: 0.2 }, controls({ flap: Number.NaN }), STILL_AIR)).toThrow(/finite/);
   });
 });

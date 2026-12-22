@@ -118,6 +118,12 @@ export function loadRegistry(sources: readonly AircraftSource[]): readonly Aircr
 /** Every aircraft the project can fly, validated and frozen at load. */
 export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(AIRCRAFT_FILES);
 
+/** The parsed data file behind an airframe, for `config/parts.ts` to build on. Never written to. */
+export function aircraftPayload(id: string): unknown {
+  aircraftById(id);
+  return AIRCRAFT_FILES.find((source) => source.id === id)?.payload;
+}
+
 /** The airframe the page and the terminal demo open with: the first in the list. */
 export function defaultAircraft(): AircraftEntry {
   return AIRCRAFT_REGISTRY[0] as AircraftEntry;

@@ -2,7 +2,7 @@
   "axis": "structure",
   "label": "Structure",
   "question": "What the airframe is built from.",
-  "note": "The base trainer is a foam airframe (docs/adr/0004: EPO foam, and the default configuration is exactly the owner's airframe), so `foam` is this axis's identity item: it declares no delta and the built airframe is the Ranger's own, byte for byte. `balsa` is the same geometry in a different material, written as deltas to §3.1 — never as a second aircraft file (S3). Two things the plan names for this axis are NOT here because the core has no seam for them: STIFFNESS (a stiffer balsa wing) has no aeroelastic state to move — src/core is a rigid-body model — and the damage threshold is not a §3.1 parameter at all. The threshold is carried as each item's `damageThresholdProxy`, a ratio to the base foam airframe that M5's damage model (docs/plan.md §3.3) will consume, and every number below that is not arithmetic from the plan or from a file in this repository is declared provisional with the thing that would settle it.",
+  "note": "The base trainer is a foam airframe (docs/adr/0004: EPO foam, and the default configuration is exactly the owner's airframe), so `foam` is this axis's identity item: it declares no delta and the built airframe is the Ranger's own, byte for byte. `balsa` is the same geometry in a different material, written as deltas to §3.1 and never as a second aircraft file (S3). They are ratios of the airframe's own numbers, so the same item serves the 850, the 1220 and the 1800 (src/data/config/parts.ts). It has to fly differently from foam (S10 of odd/tasks/selector-y-piezas.md), and it does through four things a built-up airframe changes: the structure's share of the mass, the skin's drag, how much the wing twists under its ailerons, and how much of a knock it takes. The last is each item's `damageThresholdProxy`, which src/core/damage.ts multiplies its thresholds by. Every number is provisional and names what would settle it.",
   "items": [
     {
       "id": "foam",
@@ -19,46 +19,55 @@
     {
       "id": "balsa",
       "label": "Balsa",
-      "summary": "The same wing and fuselage in balsa: lighter, smoother, and it gives up sooner.",
-      "assumption": "BALSA: this airframe is the base trainer's geometry built in balsa rather than moulded EPO (docs/plan.md §3.2, structure axis), applied as deltas to the base file rather than written as a second aircraft. Every number the delta moves is provisional: the structure's share of the published 1.090 kg is not in any data file here, so the mass factor is an order-of-magnitude figure a built airframe would settle; the CD0 factor is a surface-relief ratio on a base 0.04 that is itself an estimate bounded by the ~9:1 glide target (docs/calibration/ranger-v2-1220.md A5). The stiffness the plan also names for balsa has no seam in the core — a rigid-body model has no aeroelastic state — and is recorded on the item, not forced into a coefficient that does not mean that.",
+      "summary": "The same wing and fuselage in balsa: lighter, quicker to roll, cleaner, and it gives up sooner.",
+      "assumption": "BALSA: this airframe is the base geometry built in balsa and film rather than moulded in EPO (docs/plan.md §3.2, structure axis), applied as deltas to the base file. Every number the delta moves is provisional. Only the wing, fuselage and tail point masses get lighter: the motor, battery and radio gear are the same ones, so the all-up mass is their sum, the motor's pull in newtons does not change, and the thrust-to-weight ratio rises as the weight falls. The CG stays at the published station because the battery is moved to put it back.",
       "deltas": [
         {
-          "path": "mass.allUpMass",
+          "path": "pointMasses.items[wingLeft,wingRight,fuselage,tail].mass",
           "op": "multiply",
-          "value": 0.88,
-          "rationale": "Lighter (§3.2): a built-up balsa airframe of the same geometry carries less structure mass than a moulded EPO one, so the all-up mass falls by the structure's share.",
+          "value": 0.7,
+          "rationale": "A built-up frame under film weighs about 70 percent of the same shape moulded in EPO. The structure is 45 percent of each Ranger's mass, so the whole model comes out 13 percent lighter, and since the wings are most of the roll inertia that falls by about 29 percent.",
           "provisional": true,
-          "basis": "No built balsa Ranger exists and no data file here states the structure's share of the 1.090 kg. 12 % is the order a balsa airframe of this size sheds against foam. Settled by weighing a built one, or by the owner's own kit if he builds it."
-        },
-        {
-          "path": "pointMasses.items[].mass",
-          "op": "multiply",
-          "value": 0.88,
-          "rationale": "The same factor on every point mass, because the all-up mass and the distribution are one airframe: inertia is derived from these items (src/core/aircraft.ts, inertiaTensor), so scaling only the total would make the distribution contradict it. The loader refuses a sum that disagrees with the total, which is what keeps the two entries one factor.",
-          "provisional": true,
-          "basis": "One structural factor written twice because the schema keeps the total and the distribution apart; the sum check in src/data/config/deltas.ts is what pins them to each other."
+          "basis": "No built balsa Ranger exists to weigh. EPO is moulded at 25 to 30 kg/m3 in thick solid sections, while a balsa wing of this size is mostly air at 0.25 to 0.35 g/cm2 of planform. Settled by weighing a built airframe without its electronics."
         },
         {
           "path": "drag.cd0",
           "op": "multiply",
-          "value": 0.9,
-          "rationale": "Lower CD0 (§3.2): sheeted, film-covered balsa is a smoother surface than the base file's estimate for EPO, which is what the plan means by 'lower CD0' against foam's 'rougher surface'.",
+          "value": 0.8,
+          "rationale": "Shrunk film over sheeted balsa is smoother than moulded beads and keeps a thinner trailing edge, so the parasite drag falls. That is what makes it faster at the same throttle and gives it a better glide.",
           "provisional": true,
-          "basis": "The base 0.04 is itself an estimate (A5, bounded by the glide ratio), and the skin-friction difference between EPO and film-covered balsa is not measured here. Settled by a timed glide of each, motor stopped, over a known height."
+          "basis": "The base CD0 is itself an estimate bounded by the glide ratio. Twenty percent of the total is about a third of the share that is skin and edges, and leaves the wheels, struts and cooling alone. Settled by a timed glide of each, motor stopped, over a known height."
+        },
+        {
+          "path": "thrust.cruiseThrottleFraction",
+          "op": "multiply",
+          "value": 0.84,
+          "rationale": "The throttle that flies level hands off, which is what sets the trim. The same motor on an airframe that needs less lift and less drag holds level with less of it, 42 percent where the foam one uses half. It keeps the wing near the foam one's angle instead of trimming it nose-down for a speed it was not built for, so the glide with the motor off is longer too and not only the polar.",
+          "provisional": true,
+          "basis": "Close to the mass ratio, 0.865, and chosen so that the trimmed speed stays 1 or 2 percent above the foam airframe's. Settled by the pilot's own level-flight throttle on a built one."
+        },
+        {
+          "path": "derivatives.aileronEffectiveness",
+          "op": "multiply",
+          "value": 1.12,
+          "rationale": "The ailerons' effectiveness is a fitted factor that includes the wing twisting against them. A sheeted balsa box is stiffer in torsion than solid foam and gives part of that back, so the same stick rolls it faster.",
+          "provisional": true,
+          "basis": "No torsion test of either wing exists. Twelve percent is a modest recovery for a foam wing with no torsion box. Settled by timing a full roll at the same speed with both."
         }
       ],
       "damageThresholdProxy": {
-        "value": 0.7,
-        "rationale": "Lower damage tolerance (§3.2): balsa cracks and splinters where EPO deforms and springs back, so the same impact energy is likelier to end the flight.",
+        "value": 0.55,
+        "rationale": "Balsa cracks where EPO dents and springs back. The lighter model also arrives with less energy, so a threshold at 55 percent leaves it standing about 64 percent of the drop height the foam one takes.",
         "provisional": true,
-        "basis": "The threshold is M5's to calibrate (docs/plan.md §3.3); 0.7 is the ratio a brittle airframe carries against a foam one in the same impact, declared rather than left to be invented inside the damage model."
+        "basis": "A ratio against thresholds that are provisional themselves (src/data/damage/zones.json). Settled by drop trials of the same wing in both materials."
       },
       "unmodelled": [
         {
-          "what": "Stiffness: a balsa wing is stiffer in torsion and bending than a foam one.",
-          "why": "The flight model is a rigid body (src/core, no aeroelastic state), so a stiffness delta has no parameter to move. Forcing it into a lift slope or a damping derivative would make those numbers mean something else. A flexible-airframe model is out of v1 scope (docs/plan.md §1)."
+          "what": "Stiffness beyond the ailerons: a balsa wing bends and flutters differently from a foam one.",
+          "why": "The flight model is a rigid body (src/core, no aeroelastic state). The twist under aileron load is folded into the aileron effectiveness, and nothing else about stiffness has a parameter to move. A flexible-airframe model is out of v1 scope (docs/plan.md §1)."
         }
-      ]
+      ],
+      "massFollowsPoints": true
     }
   ]
 }

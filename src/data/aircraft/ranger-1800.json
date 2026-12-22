@@ -86,7 +86,7 @@
     },
     "flaps": {
       "provenance": "estimated",
-      "assumption": "Functional flaps are published; their size and travel are provisional. The same plan drawing shows them inboard of the break in the wing's trailing edge, 44 percent of the semi-span, on the ailerons' chord line, 0.060 m. No travel is published: 17 and 35 mm give 16.5 and 35.7 degrees, close to the 16.6 and 34.9 of the Super Cub's file. Settled with a ruler at both servo stops.",
+      "assumption": "Functional flaps are published; their size and travel are provisional. The same plan drawing shows them inboard of the break in the wing's trailing edge, 44 percent of the semi-span, on the ailerons' chord line, 0.060 m. No travel is published: 17 and 35 mm give 16.5 and 35.7 degrees, close to the 16.6 and 34.9 of the Super Cub's file. Settled with a ruler at both servo stops. PITCH, provisional: extending them raises the nose, because their downwash loads the tailplane by more than the flapped section's own nose-down moment. src/core/aero.ts writes the net as half the wing's downwash law, one tuned factor for every aircraft (NET_FLAP_DOWNWASH), and holds no nose-down term. Settled by filming an extension with the sticks centred.",
       "controlSurfaceChordM": 0.06,
       "spanwiseFraction": 0.44,
       "settingsMm": {

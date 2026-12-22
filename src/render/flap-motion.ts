@@ -1,41 +1,44 @@
-import type { Aircraft } from '../core/aircraft';
-import { flapDeflectionRad } from '../core/aircraft';
-import type { AirframeModel } from './airframe';
+import { Mesh, Vector3, type BufferGeometry, type Group } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mount, rod, standard } from './model-parts';
 
-/** Clean to the last setting, the pace of a slow flap servo. */
-export const FLAP_TRAVEL_SECONDS = 1.8;
+/** Where one flap's linkage goes: the servo's axis, the hinge's, and the length of both arms. */
+export interface FlapLinkage {
+  readonly flap: Mesh;
+  /** On the hinge line, in airframe axes. */
+  readonly hinge: Vector3;
+  readonly servo: Vector3;
+  readonly arm: number;
+  /** Size of the small parts, one on a 1.22 m wing. */
+  readonly scale: number;
+}
 
 /**
- * Run the drawn flaps towards the lever instead of jumping to it.
+ * The servo arm, the pushrod and the horn of a fitted flap.
  *
- * The lever stays the one the core flies: this only spreads its steps over time, and a lever that
- * already moves slower than the servo is followed exactly. The first frame, a rewind and a lever
- * moved while no time passes (the hangar, a paused replay) show the lever as it is.
+ * Arm and horn are equal and turn together, so the rod only travels and never stretches. The horn is
+ * part of the flap. Call the returned function after the flap has been set.
  */
-export function withFlapMotion(
-  model: AirframeModel,
-  aircraft: Aircraft,
-  seconds = FLAP_TRAVEL_SECONDS,
-): AirframeModel {
-  const { flaps } = model;
-  if (flaps === undefined) return model;
-  let shown: number | undefined;
-  let lever = 0;
-  let time = 0;
-  return {
-    ...model,
-    update(state, dt, controls) {
-      model.update(state, dt, controls);
-      const target = Math.min(1, Math.max(0, controls.flap ?? 0));
-      if (shown === undefined || state.time < time || (dt <= 0 && target !== lever)) {
-        shown = target;
-      } else {
-        const travel = Math.max(0, dt) / seconds;
-        shown += Math.min(travel, Math.max(-travel, target - shown));
-      }
-      lever = target;
-      time = state.time;
-      flaps.left.rotation.z = flaps.right.rotation.z = flapDeflectionRad(aircraft, shown);
-    },
+export function linkFlap(group: Group, link: FlapLinkage): () => void {
+  const { flap, hinge, servo, arm, scale: k } = link;
+  const nylon = standard(0x23272d, .55), steel = standard(0xc3c9ce, .35, .6);
+  const lever = (): BufferGeometry => mergeGeometries([
+    rod([0,0,0],[0,-arm,0],.0021*k,.0013*k,8).scale(1.5,1,.55),
+    rod([0,-arm,-.0021*k],[0,-arm,.0021*k],.0013*k,.0013*k,8),
+  ]);
+  const horn = mount(flap,'flap-horn',lever().translate(0,0,hinge.z-flap.parent!.position.z),nylon);
+  horn.castShadow = false;
+  const crank = mount(group,'flap-servo-arm',lever(),nylon);
+  crank.position.copy(servo);
+  const run = hinge.x-servo.x;
+  const pushrod = mount(group,'flap-pushrod',mergeGeometries([
+    rod([0,0,0],[run,hinge.y-servo.y,0],.00075*k,.00075*k,8),
+    // A clevis on each end.
+    rod([0,0,0],[run*.12,0,0],.0016*k,.0014*k,8), rod([run,hinge.y-servo.y,0],[run*.88,0,0],.0016*k,.0014*k,8),
+  ]),steel);
+  return () => {
+    const angle = flap.rotation.z;
+    crank.rotation.z = angle;
+    pushrod.position.set(servo.x+arm*Math.sin(angle), servo.y-arm*Math.cos(angle), servo.z);
   };
 }

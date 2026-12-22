@@ -151,7 +151,7 @@
     },
     "flaps": {
       "provenance": "estimated",
-      "assumption": "Published equipment, chord and throws estimated within 20 percent.",
+      "assumption": "Published equipment, chord and throws estimated within 20 percent. PITCH, provisional: extending them raises the nose, because their downwash loads the tailplane by more than the flapped section's own nose-down moment. src/core/aero.ts writes the net as half the wing's downwash law, one tuned factor for every aircraft (NET_FLAP_DOWNWASH), and holds no nose-down term. Settled by filming an extension with the sticks centred. This wing is low, so the flaps' drag does not help as it does on a high one, and the factor rests on the pilot's request for the same behaviour.",
       "controlSurfaceChordM": 0.077,
       "spanwiseFraction": 0.56,
       "settingsMm": {

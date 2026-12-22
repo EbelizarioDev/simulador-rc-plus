@@ -51,18 +51,20 @@ export function cutWing(model: AirframeModel): void {
   parts.wing.geometry = mergeGeometries(fixed);
 }
 
-/** Sprung nose leg, solid metal mains and lights. */
+/** Sprung nose leg when there is one, solid metal mains and lights. */
 export function largeFittings(model: AirframeModel, fit: RangerFit): AirframeModel {
   const { group, steer, parts, dimensions: { gear: g, wing } } = model;
   const metal = standard(0xb4bbc0,.3,.72), dark = standard(0x2b2e34,.5,.3);
-  const top = -.050*fit.height, bottom = g.thirdAxleY+g.thirdWheelRadius+.011;
-  const coil = Array.from({ length: 97 }, (_,i) => new Vector3(
-    -.013+.0105*Math.cos(i*TAU/16), top+(bottom-top)*i/96, .0105*Math.sin(i*TAU/16)));
-  mount(steer,'nose-spring',new TubeGeometry(new CatmullRomCurve3(coil),144,.0018,6,false),metal);
-  // Two links behind the leg keep the wheel from turning on its piston.
-  const knee: Point = [-.037,(top+bottom)/2,0];
-  mount(steer,'torque-link',mergeGeometries([rod([-.016,top-.004,0],knee,.0032),
-    rod(knee,[-.016,bottom,0],.0032), rod([-.037,knee[1],-.005],[-.037,knee[1],.005],.0036)]),dark);
+  if (model.thirdWheelId === 'nose') {
+    const top = -.050*fit.height, bottom = g.thirdAxleY+g.thirdWheelRadius+.011;
+    const coil = Array.from({ length: 97 }, (_,i) => new Vector3(
+      -.013+.0105*Math.cos(i*TAU/16), top+(bottom-top)*i/96, .0105*Math.sin(i*TAU/16)));
+    mount(steer,'nose-spring',new TubeGeometry(new CatmullRomCurve3(coil),144,.0018,6,false),metal);
+    // Two links behind the leg keep the wheel from turning on its piston.
+    const knee: Point = [-.037,(top+bottom)/2,0];
+    mount(steer,'torque-link',mergeGeometries([rod([-.016,top-.004,0],knee,.0032),
+      rod(knee,[-.016,bottom,0],.0032), rod([-.037,knee[1],-.005],[-.037,knee[1],.005],.0036)]),dark);
+  }
 
   const legs: BufferGeometry[] = [];
   const x = g.mainStationX;

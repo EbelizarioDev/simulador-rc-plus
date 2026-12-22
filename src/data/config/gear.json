@@ -14,7 +14,7 @@
       "id": "conventional",
       "label": "Conventional",
       "summary": "Mains ahead of the CG and a small tail wheel behind it: the PA-18's own layout, with the pedal reaching the ground through a wheel behind the CG.",
-      "assumption": "CONVENTIONAL GEAR: the base trainer configured as a taildragger (docs/plan.md §3.2, gear axis), applied as a delta to the base file through the core's own `taildragger` layout — the mechanism the PA-18 file already flies, not a second one. The base file's stations describe the nose wheel this airframe no longer has and are removed; the stations written here are the PA-18's own proportions carried onto the Ranger's 0.947 m length, and every one of them is provisional because no conventional-gear Ranger exists to measure: mains 0.090/1.136 of its length ahead of the CG (0.075 m), tail wheel 0.680/1.136 behind it (0.567 m), its tail leg 0.037/0.120 of the mains' drop below the CG (0.032 m), and the PA-18's small 0.020 m tail wheel. The gear group's own derived consequences — contact points, pedal sign, resting attitude, static load split — are computed by src/core/aircraft.ts and src/core/ground.ts from these stations and are never stored.",
+      "assumption": "CONVENTIONAL GEAR: the base trainer configured as a taildragger (docs/plan.md §3.2, gear axis), applied as a delta to the base file through the core's own `taildragger` layout — the mechanism the PA-18 file already flies, not a second one. The base file's stations describe the nose wheel this airframe no longer has and are removed; the stations written here are the PA-18's own proportions carried onto the Ranger's 0.947 m length, and every one of them is provisional because no conventional-gear Ranger exists to measure: mains 0.090/1.136 of its length ahead of the CG (0.075 m), tail wheel 0.680/1.136 behind it (0.567 m), and a 0.014 m tail wheel whose axle hangs 0.037 m below the CG, clear of the hull above it. The gear group's own derived consequences — contact points, pedal sign, resting attitude, static load split — are computed by src/core/aircraft.ts and src/core/ground.ts from these stations and are never stored.",
       "deltas": [
         {
           "path": "gear.layout",
@@ -44,7 +44,7 @@
           "value": 0.075,
           "rationale": "The mains move ahead of the CG: PA-18 proportion 0.090 m ahead of its CG over its 1.136 m length, carried onto the Ranger's 0.947 m (0.090 / 1.136 x 0.947 = 0.0750 m). That puts the mains under the wing's leading edge, where a conventional gear of this size carries them. A tricycle declares no such arm, so this delta creates the parameter (`create`), which the loader allows only for a gear layout's own stations.",
           "provisional": true,
-          "basis": "No conventional-gear Ranger exists, so this is the PA-18's own rig carried across by length. It is also what makes the static load split a taildragger's: with the tail wheel 0.567 m behind the CG, ~11.7 % of the weight sits on the tail in the level attitude. Settled by measuring a conversion, or by the owner's ruling if he wants the mains at another station."
+          "basis": "No conventional-gear Ranger exists, so this is the PA-18's own rig carried across by length. It is also what makes the static load split a taildragger's: with the tail wheel 0.567 m behind the CG, about 14 % of the weight sits on the tail at rest. Settled by measuring a conversion, or by the owner's ruling if he wants the mains at another station."
         },
         {
           "path": "gear.tailWheelArmBehindCg",
@@ -59,19 +59,19 @@
           "path": "gear.tailWheelRadius",
           "op": "set",
           "create": true,
-          "value": 0.02,
-          "rationale": "A tail wheel, not a second main: the PA-18's own 0.020 m tail wheel is the size this class carries. Keeping the Ranger's 0.028 m main tyre at the back would read as a second main wheel and would flatten the resting attitude.",
+          "value": 0.014,
+          "rationale": "A 28 mm tail wheel, the size sold for models of 1 to 1.5 kg and half the main tyre. The PA-18's 40 mm wheel would sit partly inside this airframe's stern, which is only 17 mm below the CG line there.",
           "provisional": true,
-          "basis": "The PA-18's 0.020 m is itself a placeholder in that file (an 0.8 in wheel). Settled by the wheel actually fitted."
+          "basis": "A shop size, not a measurement. Settled by the wheel actually fitted."
         },
         {
           "path": "gear.tailWheelAxleHeightBelowCg",
           "op": "set",
           "create": true,
-          "value": 0.032,
-          "rationale": "The short leg a tail wheel rides: PA-18 ratio 0.037 / 0.120 of the mains' drop below the CG, carried onto the Ranger's 0.105 m mains' axle line (0.037 / 0.120 x 0.105 = 0.0324 m). This vertical station is what stands a taildragger nose-up (src/core/ground.ts, restingPitchRad): without it the stance is only the two tyre radii, the flat pose the PA-18 work had to fix.",
+          "value": 0.037,
+          "rationale": "The axle hangs low enough for the tyre's top to clear the hull by 6 mm, where the fork's crown and the spring go. This vertical station is what stands a taildragger nose-up (src/core/ground.ts, restingPitchRad): without it the stance is only the two tyre radii.",
           "provisional": true,
-          "basis": "Carried from the PA-18's own estimate by ratio. It puts this airframe about 7.2 deg nose-up at rest with its CG 0.123 m above the strip, the attitude a conventional trainer of this size sits at. Settled by resting it on the strip and measuring the tail-post height."
+          "basis": "Read off the drawn hull. It puts this airframe about 7 deg nose-up at rest with its CG 0.133 m above the mains' contact line. Settled by resting a conversion on the strip and measuring the tail-post height."
         }
       ]
     }

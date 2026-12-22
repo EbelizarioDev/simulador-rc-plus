@@ -11,9 +11,10 @@ import {
 } from '../../src/data/aircraft/registry';
 import { disposeAirframe, type AirframeModel } from '../../src/render/airframe';
 import { CameraRig } from '../../src/render/cameras';
-import { FLAP_TRAVEL_SECONDS } from '../../src/render/flap-motion';
 import { buildFlightModel } from '../../src/render/ranger';
-import { initialState } from '../../src/core/simulation';
+import { initialState, step } from '../../src/core/simulation';
+import { FLAP_TRAVEL_SECONDS } from '../../src/core/flaps';
+import { PA18_ID, T28_ID } from '../../src/data/aircraft/registry';
 
 const neutral = NEUTRAL_CONTROLS;
 const sizes = [RANGER_850_ID, RANGER_1800_ID].map((id) => aircraftById(id));
@@ -148,40 +149,35 @@ describe('what sets the sizes apart', () => {
     disposeAirframe(large);
   });
 
-  it('runs the flaps out and back over time instead of jumping', () => {
-    const { aircraft } = aircraftById(RANGER_1800_ID);
-    const model = build(RANGER_1800_ID);
+  it.each([RANGER_1800_ID, PA18_ID, T28_ID])('draws the flaps of %s where the flight has them', (id) => {
+    const { aircraft } = aircraftById(id);
+    const model = build(id);
     const flap = model.flaps!.left;
-    const full = flapDeflectionRad(aircraft, 1);
-    let time = 0;
-    const frame = (lever: number, dt = 1 / 60) => {
-      time += dt;
-      model.update(initialState({ ...stripState(aircraft), time }), dt, { ...neutral, flap: lever });
+    const drawn = (state: Parameters<typeof model.update>[0], lever: number, dt = 1 / 60) => {
+      model.update(state, dt, { ...neutral, flap: lever });
       return flap.rotation.z;
     };
-    expect(frame(0)).toBe(0);
+    // The lever jumps, the flight does not, and the drawing follows the flight.
+    let state = step(aircraft, stripState(aircraft), neutral);
+    expect(drawn(state, 1)).toBe(0);
     const trailing = reach(flap).min.y;
-    const first = frame(1);
-    expect(first).toBeGreaterThan(0);
-    expect(first).toBeLessThan(0.05 * full);
-    const angles = [first];
-    for (let i = 0; i < 30 * FLAP_TRAVEL_SECONDS; i += 1) angles.push(frame(1));
-    expect(angles.at(-1)).toBeGreaterThan(0.3 * full);
-    expect(angles.at(-1)).toBeLessThan(0.7 * full);
-    for (let i = 0; i < 40 * FLAP_TRAVEL_SECONDS; i += 1) angles.push(frame(1));
-    expect(angles.at(-1)).toBeCloseTo(full, 10);
-    for (let i = 1; i < angles.length; i += 1) expect(angles[i]).toBeGreaterThanOrEqual(angles[i - 1]!);
-    expect(model.flaps!.right.rotation.z).toBeCloseTo(full, 10);
-    // Trailing edge down.
-    expect(reach(flap).min.y).toBeLessThan(trailing - 0.02);
-    expect(frame(0)).toBeGreaterThan(0.95 * full);
-    // Paused frames hold it, and a rewind shows the recorded lever at once.
-    const held = flap.rotation.z;
-    expect(frame(0, 0)).toBe(held);
-    // The hangar moves the lever with the clock stopped.
-    expect(frame(0.5, 0)).toBeCloseTo(flapDeflectionRad(aircraft, 0.5), 10);
-    model.update(stripState(aircraft), 1 / 60, { ...neutral, flap: 1 });
-    expect(flap.rotation.z).toBeCloseTo(full, 10);
+    let last = 0;
+    for (let i = 1; i <= 250 * FLAP_TRAVEL_SECONDS; i += 1) {
+      state = step(aircraft, state, { ...neutral, flap: 1 });
+      if (i % 50 !== 0) continue;
+      const angle = drawn(state, 1);
+      expect(angle).toBeCloseTo(flapDeflectionRad(aircraft, state.flap!), 10);
+      expect(angle).toBeGreaterThan(last);
+      last = angle;
+      if (i === 200) expect(state.flap).toBeCloseTo(200 / 250 / FLAP_TRAVEL_SECONDS, 9);
+    }
+    expect(drawn(state, 1)).toBeCloseTo(flapDeflectionRad(aircraft, 1), 10);
+    expect(model.flaps!.right.rotation.z).toBeCloseTo(last, 10);
+    expect(reach(flap).min.y).toBeLessThan(trailing - 0.015);
+    // A paused frame and a rewind show the recorded position, whatever the lever says.
+    expect(drawn({ ...state, flap: 0.4 }, 0, 0)).toBeCloseTo(flapDeflectionRad(aircraft, 0.4), 10);
+    // In the hangar nothing has flown: the lever is the position.
+    expect(drawn(initialState(), 0.5, 0)).toBeCloseTo(flapDeflectionRad(aircraft, 0.5), 10);
     disposeAirframe(model);
   });
 });
