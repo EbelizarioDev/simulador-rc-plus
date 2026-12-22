@@ -12,7 +12,7 @@ registry, not configurations of the 1220 and not a scale factor applied to it.
 - **Registry.** An entry may name a `family` and its `version` inside it. `aircraftFamilies()` groups
   the list for a menu, versions by wingspan, and an entry without a family is a family of one. The
   1220 stays first, is still the default, and is the only size with generated configurations. The parts any of them can take came later, in
-  [0009](0009-parts-and-the-flap-position.md).
+  [0009](0010-parts-and-the-flap-position.md).
 - **Drawing.** One set of shapes and one paint serve the three. They stay declared in the 1220's
   coordinates, and `src/render/ranger-fit.ts` carries each part by its own dimension. On the 1220
   every ratio is one and its meshes are unchanged. The 1800 replaces what differs: outer wing panels
@@ -26,4 +26,4 @@ registry, not configurations of the 1220 and not a scale factor applied to it.
 - The core's flaps add lift inside the clean wing's CLmax, so they lower the 1800's attitude and its
   speed at a given power but not its 1 g stall speed, as on the Super Cub.
 - The flaps take 1.8 s from clean to landing, drawn and in the core alike
-  ([0009](0009-parts-and-the-flap-position.md)).
+  ([0009](0010-parts-and-the-flap-position.md)).

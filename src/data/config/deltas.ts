@@ -757,6 +757,20 @@ export function weighPoints(payload: Record<string, unknown>): void {
   mass.allUpMass = total;
 }
 
+/**
+ * Restate an engine's pull for the airframe it was bolted to. An engine that sets its own ratio states it
+ * for the stock airframe, `stockMassKg` before its own weight and fuel; the newtons are the same on any other.
+ */
+export function keepEnginePull(payload: Record<string, unknown>, stockMassKg: number): void {
+  const { kind, addedDryMassKg, fuelMassKg } =
+    payload.powerplant as { kind: string; addedDryMassKg: number; fuelMassKg: number };
+  if (kind === 'electric') return;
+  const added = addedDryMassKg + fuelMassKg;
+  const { allUpMass } = payload.mass as { allUpMass: number };
+  const thrust = payload.thrust as { thrustToWeightRatio: number };
+  if (allUpMass !== stockMassKg) thrust.thrustToWeightRatio *= (stockMassKg + added) / (allUpMass + added);
+}
+
 /** Layer one item's deltas onto a payload, in place, with its note on every group they touch. */
 export function layerItem(payload: Record<string, unknown>, item: AxisItem, where: string): void {
   const touched = new Set<string>();
@@ -793,6 +807,8 @@ function applyConfiguration(
     const item = selectedItem(axes, axisId, configuration.selection[axisId], configuration.id);
     layerItem(payload, item, `configuration "${configuration.id}"`);
   }
+  const stockMassKg = (base as { mass?: { allUpMass?: unknown } }).mass?.allUpMass;
+  if (typeof stockMassKg === 'number' && payload.mass && payload.powerplant) keepEnginePull(payload, stockMassKg);
   return payload;
 }
 

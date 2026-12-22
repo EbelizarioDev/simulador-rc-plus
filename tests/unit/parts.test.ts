@@ -22,10 +22,10 @@ describe('which parts an airframe takes', () => {
     }
   });
 
-  it('describes every other airframe as it left the factory, with nothing to choose', () => {
+  it('describes every other airframe as it left the factory, with no choice but the engine', () => {
     for (const { id, aircraft } of AIRCRAFT_REGISTRY.filter((entry) => !rangers.includes(entry.id))) {
       const options = partOptions(id);
-      for (const part of Object.values(options)) expect(part.configurable, id).toBe(false);
+      for (const part of ['structure', 'gear', 'flaps'] as const) expect(options[part].configurable, id).toBe(false);
       expect(options.flaps.factory).toBe(hasFlaps(aircraft) ? 'factory' : 'none');
       expect(options.gear.factory).toBe(aircraft.gear.layout === 'taildragger' ? 'conventional' : 'tricycle');
       expect(composeAircraft(id).aircraft).toBe(aircraft);
@@ -108,5 +108,27 @@ describe('composing an aircraft', () => {
     expect(composedEntryOf(entry.aircraft)).toBe(entry);
     expect(configurationEntryOf(entry.aircraft)).toMatchObject({ baseId: RANGER_850_ID, damageThresholdProxy: 0.55 });
     expect(configurationEntryOf(aircraftById(RANGER_850_ID).aircraft)).toBeUndefined();
+  });
+});
+
+describe('engines on any airframe', () => {
+  it.each(['ranger-v2-1220', 'ranger-1800'])('gives %s the same nitro pull whatever it is made of', (id) => {
+    const pull = (parts: Parameters<typeof composeAircraft>[1]) =>
+      maxStaticThrust(composeAircraft(id, { power: 'nitro', ...parts }).aircraft);
+    const stock = pull({});
+    for (const gear of partOptions(id).gear.options) {
+      for (const structure of partOptions(id).structure.options) {
+        for (const flaps of partOptions(id).flaps.options) expect(pull({ gear, structure, flaps })).toBeCloseTo(stock, 9);
+      }
+    }
+  });
+
+  it('offers each airframe its own engines, the factory one first', () => {
+    const engines = (id: string) => partOptions(id).power.options;
+    expect(engines('pa18-super-cub-1700')).toEqual(['electric', 'nitro']);
+    expect(engines('j3-1300')).toEqual(['electric', 'nitro']);
+    expect(engines('extra-300-2000')).toEqual(['nitro', 'electric']);
+    expect(engines('ranger-850')).toEqual(['electric']);
+    expect(engines('t28-1400')).toEqual(['electric']);
   });
 });

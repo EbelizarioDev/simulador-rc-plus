@@ -148,5 +148,17 @@
     "rudderEffectiveness": 0.45,
     "aileronSpanFraction": 0.56,
     "sideForcePerRad": -0.35
+  },
+  "powerplant": {
+    "provenance": "estimated",
+    "assumption": "Provisional. The charge is timed in full-throttle seconds, and use follows the lever to the power 1.5, a propeller's power against its thrust. Thrust is untouched for the first 80 % of the charge. The loss at the end is the order a pack's voltage falls by, not a measurement. No flight time is published in this file's sources; about 10 minutes of mixed flying at 0.6 throttle is assumed for the 4S 3300-4000 pack. Settled by a timed flight and the charger's reading.",
+    "kind": "electric",
+    "voice": "outrunner",
+    "fullThrottleSeconds": 279,
+    "addedDryMassKg": 0,
+    "fuelMassKg": 0,
+    "idleThrustFraction": 0,
+    "idleLagFactor": 1,
+    "lateThrustLoss": 0.2
   }
 }

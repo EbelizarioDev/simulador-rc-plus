@@ -32,6 +32,7 @@
 import { STILL_AIR, type Atmosphere } from '../core/atmosphere';
 import type { Aircraft } from '../core/aircraft';
 import { degradedAircraft, type DamageState as ZoneDamage, type ImpactEvent } from '../core/damage';
+import { flapsAt } from '../core/flaps';
 import { groundEffectFactor } from '../core/ground-effect';
 import { aerodynamicForce, type ControlInputs } from '../core/forces';
 import {
@@ -46,6 +47,7 @@ import {
   type Vec3,
 } from '../core/frames';
 import { FIXED_STEP_SECONDS, type FlightState } from '../core/simulation';
+import { weighed } from '../core/powerplant';
 import { G } from '../core/units';
 
 /** Samples per simulated second. */
@@ -236,7 +238,7 @@ function sampleFrame(
   const airspeedBody = rotateWorldToBody(state.attitude, sub(state.velocity, wind));
   const channels = appliedChannels(controls);
   const nonGravityBody = add(
-    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, controls.flap ?? 0,
+    aerodynamicForce(aircraft, airspeedBody, atmosphere.density, flapsAt(state, controls),
       groundEffectFactor(aircraft, state, wingAboveCg)),
     vec3(state.thrust, 0, 0),
   );
@@ -254,7 +256,7 @@ function sampleFrame(
     throttle: channels.throttle,
     channels,
     thrust: state.thrust,
-    loadFactor: -nonGravityBody.z / (aircraft.mass.allUpMass * G),
+    loadFactor: -nonGravityBody.z / (weighed(aircraft, state.engine).mass.allUpMass * G),
     damage,
     contacts,
   };

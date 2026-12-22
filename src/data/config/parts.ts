@@ -14,9 +14,10 @@ import { hasFlaps, validateAircraft, type Aircraft } from '../../core/aircraft';
 import { AIRCRAFT_REGISTRY, RANGER_ID, aircraftById, aircraftPayload } from '../aircraft/registry';
 import { AXES, configurationEntry } from './index';
 import {
-  AXIS_ITEM_IDS, appendAssumptions, checkPayload, derivedValuesOf, layerItem, weighPoints,
+  AXIS_ITEM_IDS, appendAssumptions, checkPayload, derivedValuesOf, keepEnginePull, layerItem, weighPoints,
   type Configuration, type ConfigurationDerivedValues, type GearItemId, type PowerItemId, type StructureItemId,
 } from './deltas';
+import { applyPowerplant, availablePowerplants, factoryPowerplant } from './powerplants';
 import data from './parts.json' with { type: 'json' };
 
 export type FlapFit = 'none' | 'factory' | 'kit';
@@ -71,7 +72,6 @@ interface FlapKit {
 }
 interface Offer {
   readonly structure: readonly StructureItemId[];
-  readonly power: readonly PowerItemId[];
   readonly gear: { readonly factory: GearItemId; readonly conventional?: TailWheel | 'axis' };
   readonly flaps: { readonly factory: FlapFit; readonly kit?: FlapKit };
 }
@@ -88,7 +88,6 @@ function stockOffer(baseId: string): Offer {
   const { aircraft } = aircraftById(baseId);
   return {
     structure: ['foam'],
-    power: ['electric'],
     gear: { factory: aircraft.gear.layout === 'taildragger' ? 'conventional' : 'tricycle' },
     flaps: { factory: hasFlaps(aircraft) ? 'factory' : 'none' },
   };
@@ -98,12 +97,13 @@ function stockOffer(baseId: string): Offer {
 export function partOptions(baseId: string): { readonly [P in PartId]: PartOptions<P> } {
   aircraftById(baseId);
   const offer = OFFERS[baseId] ?? stockOffer(baseId);
+  const engine = factoryPowerplant(baseId);
   const list = <T,>(options: readonly T[]) => ({
     options, factory: options[0] as T, configurable: options.length > 1,
   });
   return {
     structure: list(offer.structure),
-    power: list(offer.power),
+    power: list<PowerItemId>([engine, ...availablePowerplants(baseId).filter((power) => power !== engine)]),
     gear: list<GearItemId>(offer.gear.conventional ? [offer.gear.factory, 'conventional'] : [offer.gear.factory]),
     flaps: list<FlapFit>(offer.flaps.kit ? [offer.flaps.factory, 'kit'] : [offer.flaps.factory]),
   };
@@ -149,15 +149,15 @@ function fitFlapKit(payload: Payload, kit: FlapKit): void {
 }
 
 /**
- * **The seam for the powerplants.** The engine goes on last, over the finished airframe.
+ * Put the engine on last, over the finished airframe.
  *
- * `src/data/config/powerplants.ts` will export `applyPowerplant(aircraftId, payload, power)`: call it here,
- * with these same arguments, and offer the new engines in `power` of `parts.json`. Until then this is the
- * power axis the 1220 already has.
+ * `applyPowerplant` states the pull as a ratio to the stock airframe's weight. The engine is the same one
+ * whatever it is bolted to, so on a lighter or heavier airframe the ratio is restated for the same newtons.
  */
 function fitPowerplant(baseId: string, payload: Payload, power: PowerItemId): Payload {
-  layerItem(payload, axisItem('power', power), `"${baseId}"`);
-  return payload;
+  const fitted = applyPowerplant(baseId, payload, power) as Payload;
+  keepEnginePull(fitted, (aircraftPayload(baseId) as { mass: { allUpMass: number } }).mass.allUpMass);
+  return fitted;
 }
 
 const composed = new Map<string, ComposedAircraft>();

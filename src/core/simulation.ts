@@ -63,7 +63,8 @@ import {
 } from './frames';
 import { advanceFlaps } from './flaps';
 import { groundEffectFactor } from './ground-effect';
-import { resolveGround } from './ground';
+import { resolveGround, restHeight } from './ground';
+import { runEngine, weighed, type EngineState, type EngineSwitches } from './powerplant';
 import { angularAcceleration } from './rigid-body';
 import { G } from './units';
 
@@ -92,6 +93,8 @@ export interface FlightState {
    * position is state (`flaps.ts`). Absent on an airframe without flaps and before the first step.
    */
   readonly flap?: number;
+  /** Fuel or charge used, on an airframe with a powerplant. Absent: full. */
+  readonly engine?: EngineState;
 }
 
 /** Initial conditions; every field defaults to "at rest, level, at the origin". */
@@ -103,6 +106,7 @@ export interface InitialConditions {
   readonly rates?: Vec3;
   readonly thrust?: number;
   readonly flap?: number;
+  readonly engine?: EngineState;
 }
 
 /** Build a state, filling in the level-and-still defaults. */
@@ -115,6 +119,7 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
     rates: conditions.rates ?? vec3(0, 0, 0),
     thrust: conditions.thrust ?? 0,
     ...(conditions.flap === undefined ? {} : { flap: conditions.flap }),
+    ...(conditions.engine === undefined ? {} : { engine: conditions.engine }),
   };
 }
 
@@ -137,13 +142,12 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
 export function step(
   aircraft: Aircraft,
   state: FlightState,
-  controls: ControlInputs,
+  controls: ControlInputs & EngineSwitches,
   atmosphere: Atmosphere = STILL_AIR,
   brakes = 0,
   wingAboveCg?: number,
 ): FlightState {
   const dt = FIXED_STEP_SECONDS;
-  const mass = aircraft.mass.allUpMass;
   const { attitude } = state;
   const flap = advanceFlaps(aircraft, state.flap, controls.flap, dt);
 
@@ -157,10 +161,22 @@ export function step(
 
   // Motor: the throttle commands a thrust, the motor reaches it with a lag.
   const commandedThrust = thrustForce(aircraft, controls.throttle, speed);
+  const { engine, output, lag } = runEngine(aircraft, state.engine, {
+    throttle: controls.throttle > 0 ? Math.min(1, controls.throttle) : 0,
+    ignition: controls.ignition ?? true,
+    canFlood: controls.canFlood ?? false,
+    parked: state.engine?.flooded === true && magnitude(state.velocity) < 0.5 &&
+      -state.position.z < restHeight(aircraft) + 0.05,
+    thrust: state.thrust,
+    fullThrust: thrustForce(aircraft, 1, speed),
+  }, dt);
   const thrust = Math.max(
     0,
-    state.thrust + thrustResponseRate(aircraft, state.thrust, commandedThrust) * dt,
+    state.thrust + thrustResponseRate(aircraft, state.thrust, commandedThrust * output) / lag * dt,
   );
+  // The airframe with the fuel it has left, for everything that weighs it.
+  const loaded = weighed(aircraft, engine);
+  const mass = loaded.mass.allUpMass;
 
   // Forces: aerodynamics plus thrust, all in the body frame, then gravity in world.
   const forceBody = add(
@@ -190,7 +206,7 @@ export function step(
     thrustMoment(aircraft, thrust),
   );
   const angularAccelerationBody = angularAcceleration(
-    inertiaTensor(aircraft),
+    inertiaTensor(loaded),
     moment,
     state.rates,
   );
@@ -203,7 +219,7 @@ export function step(
   // position. Airborne it returns exactly what it was handed; on the wheels it
   // returns the velocities and rates the contacts leave behind.
   const contact = resolveGround(
-    aircraft,
+    loaded,
     { position: state.position, velocity: movedVelocity, attitude, rates: movedRates },
     { rudder: controls.rudder, brakes },
     dt,
@@ -221,7 +237,7 @@ export function step(
     z: attitude.z + halfStep * spin.z,
   });
 
-  return {
+  const next = {
     time: state.time + dt,
     position,
     velocity,
@@ -230,6 +246,7 @@ export function step(
     thrust,
     ...(aircraft.control.flaps === undefined ? {} : { flap }),
   };
+  return engine === undefined ? next : { ...next, engine };
 }
 
 /**

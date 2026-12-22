@@ -45,7 +45,9 @@ describe('the Acrobático 2000 is registered and selectable', () => {
     expect(aircraftLabel(entry.aircraft)).toBe('Acrobático 2000');
     expect(entry.aircraft.name.startsWith('Aerobático deportivo 2000 mm')).toBe(true);
     expect(entry.aircraft.geometry.wingspan).toBeCloseTo(2, 2);
-    expect(entry.aircraft.mass.allUpMass).toBeCloseTo(5.4, 2);
+    // The published-class 5.4 kg is the electric build; it now comes with the nitro engine and a full tank.
+    expect(entry.aircraft.powerplant?.kind).toBe('nitro');
+    expect(entry.aircraft.mass.allUpMass).toBeCloseTo(6, 2);
   });
 
   it('is a low-wing taildragger with no flaps and no struts, drawn from its own profile', () => {

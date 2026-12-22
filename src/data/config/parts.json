@@ -6,10 +6,6 @@
         "foam",
         "balsa"
       ],
-      "power": [
-        "electric",
-        "nitro"
-      ],
       "gear": {
         "factory": "tricycle",
         "conventional": "axis"
@@ -38,9 +34,6 @@
       "structure": [
         "foam",
         "balsa"
-      ],
-      "power": [
-        "electric"
       ],
       "gear": {
         "factory": "tricycle",
@@ -76,9 +69,6 @@
       "structure": [
         "foam",
         "balsa"
-      ],
-      "power": [
-        "electric"
       ],
       "gear": {
         "factory": "tricycle",
