@@ -5,6 +5,7 @@ import { buildRig, type AirframeModel } from './airframe';
 import type { AirframeDimensions } from './geometry';
 import { paintRanger } from './ranger-skin';
 import { finishCub } from './cub';
+import { finishExtra } from './extra';
 import { loft, mount, rod, rotor, standard, turn, TAU, type Point } from './model-parts';
 
 // Stations inferred from the supplied lateral and three-quarter views. The forebody and
@@ -171,6 +172,7 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   const model = buildRig(aircraft);
   const { parts:p, dimensions:d } = model;
   if (d.profile.textureStem === 'cub') return finishCub(model);
+  if (d.profile.textureStem === 'extra') return finishExtra(model);
   // These details are now integrated in the shell and its paint.
   for (const piece of [p.cabin,p.canopy,p.canopyFrame,p.wingTipCheckers,p.panelLines,p.fuselageStripe,p.externalHardware]) {
     piece.visible = false;

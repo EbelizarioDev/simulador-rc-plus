@@ -53,7 +53,8 @@ export class Multiplayer {
   private failureSince: number | undefined;
 
   constructor(private viewer: Viewer, private flight: AppFlight,
-      private setup: (field:Field,east:number)=>void) {
+      private setup: (field:Field,east:number)=>void,
+      private readonly resetAircraft?: () => void) {
     for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
       const caption = document.createElement('div');
       caption.textContent = 'Color del Ranger';
@@ -152,7 +153,10 @@ export class Multiplayer {
 
   private browse(on:boolean): void {
     if (this.busy || this.connected) return;
-    if (on && this.viewer.airframe.dimensions.profile.textureStem === 'cub') el('preview-aircraft').click();
+    if (on && this.viewer.airframe.dimensions.profile.textureStem !== 'ranger') {
+      if (this.resetAircraft) this.resetAircraft();
+      else el('preview-aircraft').click();
+    }
     this.lobby.hidden = !on;
     el('onboarding').inert = on;
     if (!on) document.querySelector<HTMLButtonElement>('[data-onboarding-choice]')!.focus();
@@ -186,7 +190,7 @@ export class Multiplayer {
     this.model = this.viewer.airframe;
     repaint(this.model,color);
     el('solo-paint').hidden = el('menu-paint').hidden =
-      this.connected || this.model.dimensions.profile.textureStem === 'cub';
+      this.connected || this.model.dimensions.profile.textureStem !== 'ranger';
   }
 
   private async refresh(): Promise<void> {

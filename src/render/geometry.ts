@@ -674,12 +674,34 @@ export const CUB_LIVERY: LiveryPalette = {
   hardwareLight: 0xdcdcd8,
 };
 
+/**
+ * The aerobatic monoplane's palette: white with red and blue trim.
+ *
+ * The single-colour fields are white because the sunburst and the fuselage stripe are the
+ * finish's own paint (`extra-skin.ts`); the atlas carries the registration, seams and grain.
+ */
+export const EXTRA_LIVERY: LiveryPalette = {
+  body: 0xf2f4f6,
+  underside: 0xf2f4f6,
+  accent: 0xd3262e,
+  glass: 0x0b0f13,
+  spinner: 0xd3262e,
+  hub: 0x2a2d33,
+  propeller: 0x141416,
+  propellerTip: 0xf4f4f0,
+  checkerDark: 0x12306e,
+  checkerLight: 0xf2f4f6,
+  hardwareDark: 0x2a2c30,
+  hardwareMetal: 0x8c9298,
+  hardwareLight: 0xdcdcd8,
+};
+
 /* -------------------------------------------------------------------------- */
 /* The generated livery atlas, its UV regions and the schemes painted into it   */
 /* -------------------------------------------------------------------------- */
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
-export type AirframeTextureStem = 'ranger' | 'cub';
+export type AirframeTextureStem = 'ranger' | 'cub' | 'extra';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -782,6 +804,18 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
     letterHeightPx: 20,
     // 0.68 L is just aft of the Cub's cabin, where its 13 mm cheat line is full height.
     accentBandAxial: 0.68,
+    checkers: false,
+  },
+  extra: {
+    textureStem: 'extra',
+    // Fictional registration for the simulator's own aerobatic paint (rule R8).
+    registration: 'N1200X',
+    registrationAxialFrom: 0.63,
+    registrationCircumferential: 0.32,
+    letterWidthPx: 4,
+    letterHeightPx: 20,
+    // 0.82 L is the tail cone, clear of the bubble canopy and the stripe.
+    accentBandAxial: 0.82,
     checkers: false,
   },
 };
@@ -1771,8 +1805,11 @@ export interface ShapeProfile {
      *
      * `onRoof` — the wing stands **on** the roof, its underside level with the crown and
      * its whole section above it (a Super Cub: you sit under the wing, not in it).
+     *
+     * `lowWing` — the wing sits low on the hull, below the cabin's crown and near the
+     * belly (the aerobatic monoplane): a cantilever low/mid wing with no struts.
      */
-    readonly mount: 'flushCrown' | 'onRoof';
+    readonly mount: 'flushCrown' | 'onRoof' | 'lowWing';
   };
   readonly tailplane: {
     /**
@@ -2231,8 +2268,101 @@ export const CUB_PROFILE: ShapeProfile = {
   markings: { wingTipCheckers: false },
 };
 
-/** Every airframe whose shapes this file can draw. A third aircraft is a third row. */
-export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE];
+/**
+ * The aerobatic monoplane's fuselage stations: a round cowl, a slim body and a tail cone.
+ *
+ * Class proportions for the 1.2 m Extra-300-style airframe: a circular cowl roughly 110 mm across,
+ * a narrow fuselage through the cockpit and a long taper to the tailpost. All stations are the
+ * profile's own estimates (the data file carries no drawing); the sections are rounder at the cowl
+ * and flatter under the cockpit.
+ */
+const EXTRA_FUSELAGE_STATIONS: readonly FractionalFuselageStation[] = [
+  { t: 0.0, halfWidth: 0.05, top: 0.04, bottom: -0.04, shoulder: 0.6, corner: 0.6 },
+  { t: 0.015, halfWidth: 0.35, top: 0.34, bottom: -0.34, shoulder: 0.9, corner: 0.9 },
+  // The cowl grows behind the spinner backplate and reaches full section behind the propeller disc.
+  { t: 0.05, halfWidth: 0.55, top: 0.52, bottom: -0.52, shoulder: 0.95, corner: 0.94 },
+  { t: 0.075, halfWidth: 0.88, top: 0.84, bottom: -0.84, shoulder: 1, corner: 0.98 },
+  { t: 0.1, halfWidth: 0.97, top: 0.96, bottom: -0.94, shoulder: 1, corner: 0.98 },
+  { t: 0.18, halfWidth: 1, top: 1, bottom: -0.97, shoulder: 0.95, corner: 0.9 },
+  { t: 0.28, halfWidth: 1, top: 1, bottom: -0.98, shoulder: 0.8, corner: 0.78 },
+  { t: 0.4, halfWidth: 1, top: 0.96, bottom: -1, shoulder: 0.62, corner: 0.7 },
+  { t: 0.52, halfWidth: 0.98, top: 0.9, bottom: -0.96, shoulder: 0.55, corner: 0.66 },
+  { t: 0.62, halfWidth: 0.88, top: 0.84, bottom: -0.82, shoulder: 0.6, corner: 0.7 },
+  { t: 0.72, halfWidth: 0.66, top: 0.68, bottom: -0.62, shoulder: 0.72, corner: 0.8 },
+  { t: 0.82, halfWidth: 0.42, top: 0.5, bottom: -0.4, shoulder: 0.85, corner: 0.9 },
+  { t: 0.91, halfWidth: 0.26, top: 0.36, bottom: -0.24, shoulder: 0.92, corner: 0.94 },
+  { t: 1.0, halfWidth: 0.13, top: 0.3, bottom: -0.16, shoulder: 0.96, corner: 0.96 },
+];
+
+/**
+ * The aerobatic monoplane's profile (spec S3 of `odd/tasks/misiones-arcade.md`).
+ *
+ * Low wing with slight taper and no dihedral, round cowl, bubble canopy, tall tail with large
+ * elevators and rudder, taildragger gear. Every figure is a class shape estimate tied to the
+ * published 1.2 m span and 1.1 m length; no drawing or product measurement is claimed.
+ */
+export const EXTRA_PROFILE: ShapeProfile = {
+  aircraftNamePrefix: 'Aerobático deportivo 1200 mm',
+  label: 'Acrobático 1200',
+  fuselage: {
+    // A ~114 mm wide hull and ~138 mm deep body, close to the class aerobatic fuselage.
+    widthToWingspan: 0.095,
+    heightToWingspan: 0.115,
+    stations: EXTRA_FUSELAGE_STATIONS,
+  },
+  wing: {
+    // Visible chord 0.24 m over the 1.2 m span: the published mean chord 0.25 m with the
+    // aerobatic panel's slight taper.
+    chordToSpan: 0.2,
+    thicknessToChord: 0.09,
+    taperRatio: 0.88,
+    // Squared tips with a modest radius: the class wing is a straight, thin aerobatic panel.
+    tipCornerToTipChord: 0.35,
+    mount: 'lowWing',
+  },
+  tailplane: {
+    // Large aerobatic stabiliser: tip chord ~58 % of root on the published 0.44 m span.
+    taperRatio: 0.58,
+    tipCornerToTipChord: 0.18,
+  },
+  fin: {
+    // Tall swept fin: 0.58 of the 0.44 m tailplane span (0.255 m) for the 0.030 m2 area.
+    heightToTailplaneSpan: 0.58,
+    taperRatio: 0.52,
+  },
+  elevator: {
+    // A constant share of each station's chord keeps the large auricular elevator on the taper.
+    hinge: 'chordFraction',
+    chordToLocalChordMax: 1,
+  },
+  cabin: {
+    layout: {
+      frontRamp: 0.27,
+      roofFront: 0.34,
+      roofRear: 0.52,
+      rearRamp: 0.6,
+      wingLeadingEdge: 0.3,
+      roofIsChord: false,
+    },
+    base: 'skin',
+    deckFrom: 'skin',
+    riseToFuselageDepth: 0.62,
+    widthToFuselageWidth: 0.72,
+    widthFrom: 'hull',
+    cornerToHalfWidth: 0.78,
+    sillToHeight: 0.1,
+    frontEdgeShare: 0.06,
+  },
+  nose: { spinnerLengthToPropRadius: 0.45, cowling: 'round' },
+  livery: EXTRA_LIVERY,
+  textureStem: 'extra',
+  navLightRadiusToWheelRadius: 0.13,
+  wheelWidthToRadius: 0.68,
+  markings: { wingTipCheckers: false },
+};
+
+/** Every airframe whose shapes this file can draw. A fourth aircraft is a fourth row. */
+export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE];
 
 /**
  * The shape profile of an aircraft, by the `name` its data file carries.
@@ -2947,7 +3077,9 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   const wingMidPlaneY =
     profile.wing.mount === 'onRoof'
       ? cabin.roofY + airfoilLowestHalfThickness(wingRootThickness)
-      : cabin.roofY - wingTopAboveMidPlane;
+      : profile.wing.mount === 'lowWing'
+        ? fuselageShapeAt(frame, layout.wingLeadingEdge).bottom + fuselageHeight * 0.28
+        : cabin.roofY - wingTopAboveMidPlane;
   const wing: PanelDimensions = {
     span: geometry.wingspan,
     rootChord: wingRootChord,
@@ -3161,26 +3293,29 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   const strutTipY = panelUndersideY(wing, strutTipZ, true);
   const strutRootX = wing.rootChord * WING_STRUT_ROOT_SEPARATION_TO_ROOT_CHORD;
   const struts: StrutDimensions[] = [];
-  for (const side of [-1, 1]) {
-    for (const offset of [1, -1]) {
-      const rootX = strutTipX + offset * strutRootX;
-      // On the flat slab side, where the real brace's fitting is bolted — and read from the hull at
-      // the strut's **own** station, not from one width for the whole airframe: the Super Cub's hull
-      // is 0.0696 m a side under the cabin and 0.0598 at the windshield's shoulder, so a scalar would
-      // either float the brace or bury it. On the Ranger that station's share is exactly 1.0, so its
-      // roots are the same two points they have always been.
-      const rootSection = fuselageShapeAt(
-        frame,
-        (noseX - rootX) / geometry.overallLength,
-      );
-      struts.push({
-        root: {
-          x: rootX,
-          y: -fuselageHeight * 0.2,
-          z: side * rootSection.halfWidth,
-        },
-        tip: { x: strutTipX, y: strutTipY, z: side * strutTipZ },
-      });
+  // A cantilever low wing carries no braces: the aerobatic monoplane is clean-winged.
+  if (profile.wing.mount !== 'lowWing') {
+    for (const side of [-1, 1]) {
+      for (const offset of [1, -1]) {
+        const rootX = strutTipX + offset * strutRootX;
+        // On the flat slab side, where the real brace's fitting is bolted — and read from the hull at
+        // the strut's **own** station, not from one width for the whole airframe: the Super Cub's hull
+        // is 0.0696 m a side under the cabin and 0.0598 at the windshield's shoulder, so a scalar would
+        // either float the brace or bury it. On the Ranger that station's share is exactly 1.0, so its
+        // roots are the same two points they have always been.
+        const rootSection = fuselageShapeAt(
+          frame,
+          (noseX - rootX) / geometry.overallLength,
+        );
+        struts.push({
+          root: {
+            x: rootX,
+            y: -fuselageHeight * 0.2,
+            z: side * rootSection.halfWidth,
+          },
+          tip: { x: strutTipX, y: strutTipY, z: side * strutTipZ },
+        });
+      }
     }
   }
 

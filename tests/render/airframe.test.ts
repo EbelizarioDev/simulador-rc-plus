@@ -88,6 +88,9 @@ const DIMENSIONS = airframeDimensions(AIRCRAFT);
 /** The owner's second airframe: the taildragger whose gear the tricycle's names cannot describe. */
 const PA18 = aircraftById('pa18-super-cub-1700').aircraft;
 
+/** The third airframe: the aerobatic monoplane of T7. */
+const EXTRA = aircraftById('extra-300-1200').aircraft;
+
 /**
  * The cabin/wing station table the geometry builds, and the station arithmetic that reads it.
  *
@@ -359,7 +362,7 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
   it('generates the same bytes every time, and the committed assets are those bytes', () => {
     const first = artFiles();
     const second = artFiles();
-    expect(first.length).toBe(6);
+    expect(first.length).toBe(9);
     expect(second.map((file) => file.file)).toEqual(first.map((file) => file.file));
     for (let index = 0; index < first.length; index += 1) {
       const one = first[index] as (typeof first)[number];
@@ -375,7 +378,7 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
   }, 60_000);
 
   it('paints a livery, a roughness map and a bump map for each airframe', () => {
-    for (const aircraft of [AIRCRAFT, PA18]) {
+    for (const aircraft of [AIRCRAFT, PA18, EXTRA]) {
       const profile = airframeDimensions(aircraft).profile;
       const rasters = airframeTextureRasters(profile);
       expect(rasters.map((raster) => raster.kind)).toEqual(['livery', 'roughness', 'bump']);
@@ -699,7 +702,7 @@ describe('the controls and the propeller follow the pilot', () => {
     // function instead of keeping a second copy of "design rpm x throttle". This is
     // the regression that pins the picture: the mesh still turns at exactly that
     // rate, on the airframe's own data, for both models.
-    for (const aircraft of [AIRCRAFT, PA18]) {
+    for (const aircraft of [AIRCRAFT, PA18, EXTRA]) {
       const airframe = buildAirframe(aircraft);
       const seconds = 0.05;
       const throttle = 0.8;
@@ -914,10 +917,10 @@ describe('the taildragger is drawn on its own three wheels', () => {
     return model.group.worldToLocal(new Vector3().setFromMatrixPosition(mesh.matrixWorld));
   };
 
-  it('is built from the dimensions `airframeDimensions` reports, for both aircraft', () => {
+  it('is built from the dimensions `airframeDimensions` reports, for all three aircraft', () => {
     // What the viewer hangs in the scene is `buildAirframe(aircraft).dimensions`, so those have to
     // be the dimensions a test measures rather than a second, independently derived set.
-    for (const aircraft of [AIRCRAFT, PA18]) {
+    for (const aircraft of [AIRCRAFT, PA18, EXTRA]) {
       expect(buildAirframe(aircraft).dimensions).toEqual(airframeDimensions(aircraft));
     }
   });
@@ -2798,9 +2801,10 @@ describe('the compromise the published length forces', () => {
  * vertex is a console warning and a hole in the model, never an error, so it is asserted
  * over every part of both aircraft here.
  */
-describe('both airframes are assembled from their own shapes', () => {
+describe('all three airframes are assembled from their own shapes', () => {
   const ranger = buildAirframe(AIRCRAFT);
   const cub = buildAirframe(PA18);
+  const extra = buildAirframe(EXTRA);
 
   /** Every mesh of a model, as the model's own parts plus the groups it mounts them on. */
   function meshesOf(model: ReturnType<typeof buildAirframe>): Mesh[] {
@@ -2813,8 +2817,8 @@ describe('both airframes are assembled from their own shapes', () => {
     return meshes;
   }
 
-  it('emits no non-finite vertex anywhere on either aircraft', () => {
-    for (const model of [ranger, cub]) {
+  it('emits no non-finite vertex anywhere on any aircraft', () => {
+    for (const model of [ranger, cub, extra]) {
       const meshes = meshesOf(model);
       expect(meshes.length).toBeGreaterThan(20);
       for (const part of meshes) {
@@ -2841,15 +2845,25 @@ describe('both airframes are assembled from their own shapes', () => {
       }
       expect(count(cub, part), part).toBeGreaterThan(0);
     }
-    // The Cub is single-colour: its checker part exists (every model has the same named
-    // parts, so a reader can look one up) and holds no geometry at all.
+    for (const part of Object.keys(extra.parts) as AirframePartName[]) {
+      if (part === 'wingTipCheckers' || part === 'wingStruts') {
+        continue;
+      }
+      expect(count(extra, part), `extra ${part}`).toBeGreaterThan(0);
+    }
+    // A cantilever low wing carries no wing struts.
+    expect(count(extra, 'wingStruts')).toBe(0);
+    // The Cub is single-colour and the Extra carries no checker block: the part exists (every model
+    // has the same named parts, so a reader can look one up) and holds no geometry at all.
     expect(count(cub, 'wingTipCheckers')).toBe(0);
+    expect(count(extra, 'wingTipCheckers')).toBe(0);
     expect(count(ranger, 'wingTipCheckers')).toBeGreaterThan(0);
   });
 
   it('carries each model the profile its airframe declares', () => {
     expect(ranger.dimensions.profile.label).toBe('Ranger V2 1220');
     expect(cub.dimensions.profile.label).toBe('PA-18 Super Cub 1700');
+    expect(extra.dimensions.profile.label).toBe('Acrobático 1200');
     // Not one set of shapes at two scales: the hulls are different sections, the cabins are
     // different volumes, and the tail is the drawing's.
     expect(cub.dimensions.fuselageWidth).not.toBeCloseTo(
@@ -2862,6 +2876,17 @@ describe('both airframes are assembled from their own shapes', () => {
     expect(ranger.dimensions.cabin.height / ranger.dimensions.fuselageHeight).toBeCloseTo(0.42, 9);
     expect(cub.dimensions.wing.midPlaneY).toBeGreaterThan(cub.dimensions.cabin.roofY);
     expect(ranger.dimensions.wing.midPlaneY).toBeLessThan(ranger.dimensions.cabin.roofY);
+  });
+
+  it('fits every airframe inside the span and the length its own data publishes', () => {
+    const extraBox = verticesBox(extra.group);
+    expect(extraBox.max.z - extraBox.min.z).toBeCloseTo(EXTRA.geometry.wingspan, 5);
+    expect(extraBox.max.x - extraBox.min.x).toBeCloseTo(EXTRA.geometry.overallLength, 5);
+    const extraDimensions = extra.dimensions;
+    // Low wing: below the canopy crown, with no struts and no flaps.
+    expect(extraDimensions.wing.midPlaneY).toBeLessThan(extraDimensions.cabin.roofY);
+    expect(extraDimensions.flaps).toBeUndefined();
+    expect(extraDimensions.struts).toEqual([]);
   });
 
   it('fits the Cub inside the span and the length its own data publishes', () => {

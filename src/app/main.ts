@@ -167,7 +167,7 @@ import { RingPanel } from './ring-panel';
 import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
-import { PA18_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, nextAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -449,7 +449,9 @@ export function startViewer(host: FrameHost): void {
       deck.sticks.release();
       deck.practice(false);
       selected = aircraftById(state.aircraftId);
-      menuElement('#preview-name').textContent = selected.id === PA18_ID ? 'Super Cub · 1700 mm' : 'Ranger V2 · 1220 mm';
+      menuElement('#preview-name').textContent = selected.id === PA18_ID
+        ? 'Super Cub · 1700 mm'
+        : selected.id === EXTRA_ID ? 'Acrobático · 1200 mm' : 'Ranger V2 · 1220 mm';
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -489,6 +491,8 @@ export function startViewer(host: FrameHost): void {
     selector.setLocked(true);
     fields.join(field);
     lastDraw = -Infinity;
+  }, () => {
+    if (selected.id !== RANGER_ID) selector.chooseAircraft(RANGER_ID);
   });
   const lessonTitle = menuElement('#lesson-title');
   const lessonSummary = menuElement('#lesson-summary');
@@ -720,6 +724,10 @@ export function startViewer(host: FrameHost): void {
     yaUntil = undefined;
     rings.countdown = undefined;
   };
+  // The aerobatic monoplane's trim cruise is faster than the Ranger's: give it a sensible
+  // mission start speed without changing the Ranger's 13.5 m/s or the Cub's 16.1 m/s.
+  const withExtraStart = <T extends { airspeedMs: number }>(start: T): T =>
+    selected.id === EXTRA_ID ? { ...start, airspeedMs: 16 } : start;
   const startRings = (course: Circuit): boolean => {
     if (lesson.active) return false;
     clearCountdown();
@@ -730,7 +738,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(ringStart(selected.id === PA18_ID));
+    flight.startAt(withExtraStart(ringStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     viewer.cameras.setMode('chase');
     reposition();
@@ -820,7 +828,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(limboStart(selected.id === PA18_ID));
+    flight.startAt(withExtraStart(limboStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -833,7 +841,7 @@ export function startViewer(host: FrameHost): void {
   const nextLimboAttempt = (): void => {
     if (!limbo.practice.run) return;
     pilot.centre();
-    flight.startAt(limboStart(selected.id === PA18_ID));
+    flight.startAt(withExtraStart(limboStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -862,7 +870,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(balloonStart(selected.id === PA18_ID));
+    flight.startAt(withExtraStart(balloonStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -882,7 +890,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(bagStart(selected.id === PA18_ID));
+    flight.startAt(withExtraStart(bagStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');

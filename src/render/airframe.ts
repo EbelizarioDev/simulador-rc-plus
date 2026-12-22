@@ -277,6 +277,11 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
     roughness: 'cub-roughness.png',
     bump: 'cub-bump.png',
   },
+  extra: {
+    livery: 'extra-livery.png',
+    roughness: 'extra-roughness.png',
+    bump: 'extra-bump.png',
+  },
 };
 
 /**
@@ -298,6 +303,11 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
       livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
       bump: new URL('../assets/airframe/cub-bump.png', import.meta.url).href,
+    },
+    extra: {
+      livery: new URL('../assets/airframe/extra-livery.png', import.meta.url).href,
+      roughness: new URL('../assets/airframe/extra-roughness.png', import.meta.url).href,
+      bump: new URL('../assets/airframe/extra-bump.png', import.meta.url).href,
     },
   };
 }

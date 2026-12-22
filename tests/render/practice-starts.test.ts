@@ -7,10 +7,11 @@ import approach from '../../src/lessons/definitions/approach-and-landing.json' w
 import cruise from '../../src/lessons/definitions/straight-and-level.json' with { type: 'json' };
 
 const cub = aircraftById(PA18_ID).aircraft;
+const extra = aircraftById('extra-300-1200').aircraft;
 
 describe('free practice placements', () => {
   it('uses each aircraft’s trim in calm cruise, including all eight Ranger configurations', () => {
-    for (const aircraft of [cub, ...CONFIGURATION_ENTRIES.map(e => e.aircraft)]) {
+    for (const aircraft of [cub, extra, ...CONFIGURATION_ENTRIES.map(e => e.aircraft)]) {
       const flight = new AppFlight(false, aircraft);
       flight.startPractice('cruise', cruise.start);
       const speed = flight.readings().airspeed;

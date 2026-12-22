@@ -52,6 +52,11 @@ const PA18_RAW = readFileSync(
   'utf8',
 );
 
+const EXTRA_RAW = readFileSync(
+  new URL('../../src/data/aircraft/extra-300-1200.json', import.meta.url),
+  'utf8',
+);
+
 /** The owner's airframe as its own file validates it: the base every delta lands on. */
 function baseAircraft(): Aircraft {
   return validateAircraft(JSON.parse(BASE_RAW));
@@ -293,14 +298,16 @@ describe('the default configuration is the base trainer, bit for bit', () => {
     expect(JSON.stringify(payload)).toBe(before);
   });
 
-  it('keeps the two real aircraft exactly as their own files validate', () => {
+  it('keeps the three real aircraft exactly as their own files validate', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toEqual([
       'ranger-v2-1220',
       'pa18-super-cub-1700',
+      'extra-300-1200',
     ]);
-    const [ranger, pa18] = AIRCRAFT_REGISTRY;
+    const [ranger, pa18, extra] = AIRCRAFT_REGISTRY;
     expect(ranger?.aircraft).toEqual(validateAircraft(JSON.parse(BASE_RAW)));
     expect(pa18?.aircraft).toEqual(validateAircraft(JSON.parse(PA18_RAW)));
+    expect(extra?.aircraft).toEqual(validateAircraft(JSON.parse(EXTRA_RAW)));
     // And the base trainer's own numbers are the ones the calibration document
     // pins, so a delta layer that rewrote them would fail here as well.
     const base = baseAircraft();
