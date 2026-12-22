@@ -40,3 +40,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **L4** (piloto): "Dime que podemos hacer con el motor nitro además del sonido para que sea diferente".
 - **L5** (piloto): "Para las siguientes tareas, necesito que uses el nuevo perfil. Es uno más potente y traete la skill de profile advisory también de bush pilot. Aunque lo más probable es que solo usemos full opus porque ya no hay sub de gpt hasta las 3pm". Perfil: `Premium-Full-Opus`, desde T4. T2 y T3 empezaron con `Full-Eco`.
 - **L6** T2 y T3: 1841 pruebas aprobadas, 3 omitidas; multijugador 11. La versión web abre el inicio y no la lista de salas, salvo con invitación. Salida de sala comprobada en navegador con servidor simulado, no con el real.
+- **L7** (piloto): "Busca el ranger FMS 850 mm, es diferente su dseño, replicalo." Reabre T5 solo para el aspecto del 850 mm, que hoy usa las formas y la pintura del 1220.
