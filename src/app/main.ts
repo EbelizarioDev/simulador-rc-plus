@@ -156,6 +156,8 @@ import { ObserverPanel } from './observer-panel';
 import { KeyboardPanel } from './keyboard-practice';
 import { FlightHistory, type Checkpoint } from './history';
 import cruise from '../lessons/definitions/straight-and-level.json' with { type: 'json' };
+import { BalloonPanel } from './balloon-panel';
+import { balloonReach, balloonStart } from './balloon-practice';
 import { LandingPanel } from './landing-panel';
 import { LimboPanel } from './limbo-panel';
 import { limboAirframeHalfHeight, limboStart } from './limbo-practice';
@@ -687,7 +689,9 @@ export function startViewer(host: FrameHost): void {
   const limbo = new LimboPanel(flight, history,
     () => viewer.fields.invalidateObstacles(),
     () => limboAirframeHalfHeight(viewer.airframe.dimensions));
-  viewer.scene.add(landing.guide.group, rings.guide.group, limbo.bar.group);
+  const balloons = new BalloonPanel(flight, history,
+    () => balloonReach(viewer.airframe.dimensions));
+  viewer.scene.add(landing.guide.group, rings.guide.group, limbo.bar.group, balloons.view.group);
   let contestNextAt: number | undefined;
   let contestResumeAt: number | undefined;
   let contestDone = false;
@@ -720,6 +724,7 @@ export function startViewer(host: FrameHost): void {
     clearLimboPause();
     landing.close();
     limbo.close();
+    balloons.close();
     pilot.centre();
     flight.startAt(ringStart(selected.id === PA18_ID));
     pilot.setThrottle(flight.controls.throttle);
@@ -756,6 +761,7 @@ export function startViewer(host: FrameHost): void {
     rings.close();
     landing.close();
     limbo.close();
+    balloons.close();
     pilot.centre();
     flight.startPractice('final', approach.start);
     pilot.setThrottle(flight.controls.throttle);
@@ -772,6 +778,7 @@ export function startViewer(host: FrameHost): void {
     rings.close();
     landing.close();
     limbo.close();
+    balloons.close();
     pilot.centre();
     flight.startPractice('final', approach.start);
     pilot.setThrottle(flight.controls.throttle);
@@ -804,6 +811,7 @@ export function startViewer(host: FrameHost): void {
     landing.close();
     rings.close();
     limbo.close();
+    balloons.close();
     pilot.centre();
     flight.startAt(limboStart(selected.id === PA18_ID));
     pilot.setThrottle(flight.controls.throttle);
@@ -836,6 +844,28 @@ export function startViewer(host: FrameHost): void {
   deck.bind('mission-limbo', beginLimbo);
   deck.bind('limbo-again', beginLimbo);
   deck.bind('limbo-close', () => { clearLimboPause(); limbo.close(); });
+  const beginBalloons = (): void => {
+    if (lesson.active) return;
+    clearLimboPause();
+    clearContestPause();
+    clearCountdown();
+    landing.close();
+    rings.close();
+    limbo.close();
+    balloons.close();
+    pilot.centre();
+    flight.startAt(balloonStart(selected.id === PA18_ID));
+    pilot.setThrottle(flight.controls.throttle);
+    pilot.windOn = flight.windOn;
+    viewer.cameras.setMode('chase');
+    reposition();
+    balloons.start();
+    pause(false);
+    lastDraw = -Infinity;
+  };
+  deck.bind('mission-balloons', beginBalloons);
+  deck.bind('balloon-again', beginBalloons);
+  deck.bind('balloon-close', () => balloons.close());
 
   const changeFault = (mode: Exclude<Fault,'armed'>): void => {
     if (lesson.active || calibration.isOpen || flight.crashed) return;
@@ -856,6 +886,7 @@ export function startViewer(host: FrameHost): void {
     landing.close();
     rings.close();
     limbo.close();
+    balloons.close();
     pilot.centre();
     flight.startGlide();
     pilot.setThrottle(flight.commanded.throttle);
@@ -870,6 +901,7 @@ export function startViewer(host: FrameHost): void {
     const contesting = landing.contest.active && landing.contest.run !== undefined;
     const racing = rings.practice.active;
     const limboing = limbo.practice.active && limbo.practice.run !== undefined;
+    const ballooning = balloons.practice.active && balloons.practice.run !== undefined;
     const sample = history.rewind(flight, point);
     if (!sample) return;
     pilot.restore(sample);
@@ -877,6 +909,7 @@ export function startViewer(host: FrameHost): void {
     if (guided || contesting) landing.rewind();
     if (racing) rings.rewind();
     if (limboing) { clearLimboPause(); limbo.rewind(); }
+    if (ballooning) balloons.rewind();
   };
   const changeRate = (): void => {
     if (!lesson.active) slow = !slow;
@@ -913,6 +946,7 @@ export function startViewer(host: FrameHost): void {
         landing.close();
         rings.close();
         limbo.close();
+        balloons.close();
         flight.restore(point);
         pilot.restore(point);
         viewer.cameras.setMode('chase');
@@ -933,6 +967,7 @@ export function startViewer(host: FrameHost): void {
     deck.practice(false);
     landing.guide.show(undefined);
     rings.guide.hide();
+    balloons.close();
     perf.cancel('reset');
     const report = landing.practice.reviewable ? landing.practice.report : undefined;
     replay.open(frames, selected.id, configurationEntryOf(flight.aircraft)?.configuration.id ?? 'serie',
@@ -948,6 +983,7 @@ export function startViewer(host: FrameHost): void {
     deck.practice(false);
     landing.guide.show(undefined);
     rings.guide.hide();
+    balloons.close();
     perf.cancel('reset');
     const demo = flyExample(kind);
     const base = defaultAircraft();
@@ -1410,7 +1446,8 @@ export function startViewer(host: FrameHost): void {
           const contact = landing.practice.observe();
           const crossing = rings.practice.observe();
           const limboCrossing = limbo.practice.observe();
-          history.observe(flight, pilot.brakesOn, contact || crossing || limboCrossing);
+          const balloonPop = balloons.observe(now);
+          history.observe(flight, pilot.brakesOn, contact || crossing || limboCrossing || balloonPop);
         }
         lesson.observe();
       });
@@ -1419,6 +1456,8 @@ export function startViewer(host: FrameHost): void {
         if (!lesson.active) {
           if (limbo.practice.run) {
             beginLimbo();
+          } else if (balloons.practice.run) {
+            beginBalloons();
           } else if (landing.contest.open) {
             beginContest();
           } else {
@@ -1461,6 +1500,11 @@ export function startViewer(host: FrameHost): void {
         if (lesson.active || !limbo.practice.active) { clearLimboPause(); limbo.close(); }
         else if (now - lastHud >= HUD_PERIOD_MS) limbo.update();
       }
+      if (balloons.practice.run && !replay.active) {
+        if (lesson.active || !balloons.practice.active) balloons.close();
+        else if (now - lastHud >= HUD_PERIOD_MS) balloons.update();
+      }
+      balloons.animate(now);
 
       // The model is placed from the core's state every frame; real time only drives
       // the propeller and the wheels, so it is clamped as the physics clock clamps it.

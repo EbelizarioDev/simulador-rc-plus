@@ -30,6 +30,15 @@ describe('Limbo mission', () => {
   });
 });
 
+describe('Revienta globos mission', () => {
+  it('offers the balloons mission beside the other arcade missions with its card', () => {
+    expect(INDEX).toMatch(
+      /<button class="mission" id="mission-balloons" data-free><strong>Revienta globos<\/strong><span>12 globos · Contador y tiempo<\/span><\/button>/,
+    );
+    expect(INDEX).toMatch(/id="balloon-card"[\s\S]*id="balloon-title"[\s\S]*id="balloon-live"[\s\S]*id="balloon-again">Repetir<\/button>/);
+  });
+});
+
 describe('guided landing remains available', () => {
   it('keeps the guided landing button in the fly tab unchanged', () => {
     expect(INDEX).toContain('<button class="mission" id="guided-final"><strong>Aterrizaje guiado</strong><span>4 puertas · Diana y trazo anterior</span></button>');

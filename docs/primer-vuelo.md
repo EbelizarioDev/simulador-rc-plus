@@ -35,6 +35,10 @@ En **Práctica → Misiones** elige **Concurso de toma**. Se juegan cinco intent
 
 En **Práctica → Misiones** elige **Limbo**. La barra cruza la pista entre dos postes y empieza a 6 m de altura; cada nivel superado la baja 0.75 m hasta un mínimo de 1.5 m. Pasa por debajo y entre los postes. Si pasas por encima de la barra o fuera de los postes la pasada falla, y si tocas la barra o los postes el avión se rompe con el despiece. La tarjeta muestra el nivel, la altura de la barra, el último margen bajo la barra y la mejor marca de la sesión: más niveles y, a igualdad, menor margen en el último. **Repetir** o **R** reinicia la misión y **Z** invalida el récord de la pasada.
 
+## Revienta globos
+
+En **Práctica → Misiones** elige **Revienta globos**. Hay doce globos repartidos por el campo, a más de 6 m de altura y lejos de la pista; estallan al tocarlos y no dañan el avión. El cronómetro arranca al empezar la misión y se detiene al reventar el último globo. La tarjeta muestra el contador (por ejemplo 7 / 12), el tiempo, la mejor marca de la sesión y la distancia y dirección al globo más cercano. La mejor marca se ordena por más globos reventados y, con los doce, por menor tiempo. **Repetir** o **R** reinicia la misión y **Z** devuelve los globos reventados después del punto restaurado e invalida el récord de la pasada.
+
 ## Una visita al estacionamiento
 
 En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.
