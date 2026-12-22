@@ -24,7 +24,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 | T2 | S1, S5 | worker (context backstop) | hecho | f948f38 |
 | T3 | S1, S5 | worker (context backstop) | hecho | 8127ce6 |
 | T4 | S2, S5 | worker (context backstop) | hecho | eef7ba1 |
-| T5 | S2, S5 | inline | pendiente | |
+| T5 | S2, S5 | worker (context backstop) | hecho | 2ce5753 |
 | T6 | S3, S5 | por decidir | pendiente | |
 | T7 | S3, S5 | por decidir | pendiente | |
 | T8 | S4, S5 | por decidir | pendiente | |
@@ -34,7 +34,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 - T2: concurso de toma de precisión. Rebote desde 5 cm (`CONTEST_BOUNCE_HEIGHT_M`), ajustable tras la prueba del piloto.
 - T3: limbo con barra física (índice de obstáculos y despiece) y paso puntuado.
 - T4: revienta globos. Mejoras posibles tras la prueba del piloto: pista al globo más cercano relativa al rumbo (hoy en puntos cardinales) y arranque sin pausa.
-- T5: bombardeo de saquito.
+- T5: bombardeo de saquito. Tecla N (B son frenos y G viento) y botón táctil «Soltar».
 - T6: avión deportivo, datos de vuelo, registro y pruebas de física.
 - T7: avión deportivo, modelo 3D, pintura, hangar y selector.
 - T8: carrera multijugador sobre las salas existentes.
