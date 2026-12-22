@@ -1,5 +1,5 @@
-/** The 850 and the 1800 as copies of the real models (S6, L7-L9 of `odd/tasks/selector-y-piezas.md`). */
-import { Box3, Color, Mesh, MeshStandardMaterial, Scene, SRGBColorSpace, Vector3 } from 'three';
+/** The three Rangers as copies of the real models (S6, L7-L9 of `odd/tasks/selector-y-piezas.md`). */
+import { Box3, Color, Mesh, MeshStandardMaterial, Object3D, Scene, SRGBColorSpace, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { stripState } from '../../src/app/flight';
@@ -11,10 +11,11 @@ import {
 import { composeAircraft, partOptions } from '../../src/data/config/parts';
 import { disposeAirframe, type AirframeModel } from '../../src/render/airframe';
 import { Breakup } from '../../src/render/breakup';
+import { airframeDimensions } from '../../src/render/geometry';
 import { factoryAccent } from '../../src/render/ranger-livery';
 import { buildFlightModel } from '../../src/render/ranger';
 
-const sizes = [RANGER_850_ID, RANGER_1800_ID];
+const sizes = [RANGER_850_ID, RANGER_ID, RANGER_1800_ID];
 const build = (id: string) => buildFlightModel(aircraftById(id).aircraft);
 
 function meshes(model: AirframeModel): Mesh[] {
@@ -32,6 +33,18 @@ function program(material: MeshStandardMaterial) {
   };
   material.onBeforeCompile(shader as never, undefined as never);
   return shader;
+}
+
+/** What the visible meshes under an object span, in the airframe's axes. */
+function box(root: Object3D): Box3 {
+  root.updateWorldMatrix(true, true);
+  const out = new Box3(), point = new Vector3();
+  root.traverseVisible((object) => {
+    if (!(object instanceof Mesh)) return;
+    const p = object.geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i += 1) out.expandByPoint(point.fromBufferAttribute(p, i).applyMatrix4(object.matrixWorld));
+  });
+  return out;
 }
 
 /** Height and half width of the hull at a share of its own length, over that length. */
@@ -117,28 +130,21 @@ describe('the factory colours', () => {
 });
 
 describe('the shapes', () => {
-  it('are each version’s own and not the 1220’s resized', () => {
+  it('are each version’s own and not one resized', () => {
     const models = [RANGER_850_ID, RANGER_ID, RANGER_1800_ID].map(build);
     const [small, middle, large] = models.map(outline) as [number[], number[], number[]];
     const apart = (a: number[], b: number[]) => Math.max(...a.map((value, i) => Math.abs(value - b[i]!)));
     for (const [a, b] of [[small, middle], [middle, large], [small, large]] as const) expect(apart(a, b)).toBeGreaterThan(0.01);
-    // The wing sits nearer the nose on the drawn sizes, nearest on the 850.
-    const nose = models.map(({ dimensions: d }) => (d.noseX - d.wing.leadingEdgeX) / d.length);
+    // From the spinner's tip to the wing's leading edge, over the published length.
+    const nose = models.map((model) => (box(model.propeller).max.x - model.dimensions.wing.leadingEdgeX) / model.dimensions.length);
     expect(nose[0]).toBeCloseTo(0.21, 3);
+    expect(nose[1]).toBeCloseTo(0.2323, 3);
     expect(nose[2]).toBeCloseTo(0.2424, 3);
-    expect(nose[0]).toBeLessThan(nose[2]!);
-    expect(nose[2]).toBeLessThan(nose[1]! - 0.03);
     for (const model of models) disposeAirframe(model);
   });
 
-  it.each(sizes)('of %s sweep the fin past the stern and taper the wing beyond its break', (id) => {
+  it.each([RANGER_850_ID, RANGER_1800_ID])('of %s sweep the fin past the stern and taper the wing beyond its break', (id) => {
     const model = build(id);
-    const box = (mesh: Mesh) => {
-      mesh.updateWorldMatrix(true, false);
-      const out = new Box3(), point = new Vector3(), p = mesh.geometry.getAttribute('position');
-      for (let i = 0; i < p.count; i += 1) out.expandByPoint(point.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld));
-      return out;
-    };
     const { dimensions: d, parts } = model;
     expect(box(parts.rudder).min.x).toBeLessThan(box(parts.fuselage).min.x - 0.05 * d.length);
     // The rudder closes the stern down to its underside.
@@ -191,5 +197,88 @@ describe('the shapes', () => {
         disposeAirframe(model);
       }
     }
+  });
+});
+
+describe('the 1220 V2', () => {
+  const { aircraft } = aircraftById(RANGER_ID);
+  const wheel = (mesh: Mesh) => ({ ...box(mesh), centre: box(mesh).getCenter(new Vector3()) });
+
+  it('fills the published span, length and wing area with its own outline', () => {
+    const model = build(RANGER_ID);
+    const whole = box(model.group);
+    expect(whole.max.z - whole.min.z).toBeCloseTo(1.22, 5);
+    expect(whole.max.x - whole.min.x).toBeCloseTo(0.947, 5);
+    // The published length runs from the spinner to the swept fin, well past the stern.
+    expect(box(model.parts.rudder).min.x).toBeCloseTo(whole.min.x, 6);
+    expect(box(model.parts.fuselage).min.x - whole.min.x).toBeGreaterThan(0.09);
+    // The upper skins seen from above, with the part cut away over the cabin put back.
+    let plan = 0;
+    const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+    for (const mesh of [model.parts.wing, model.parts.aileronLeft, model.parts.aileronRight]) {
+      mesh.updateWorldMatrix(true, false);
+      const { index } = mesh.geometry, p = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < index!.count; i += 3) {
+        [a, b, c].forEach((v, j) => v.fromBufferAttribute(p, index!.getX(i + j)).applyMatrix4(mesh.matrixWorld));
+        plan += Math.max(0, ((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)) / 2);
+      }
+    }
+    expect(plan + 0.117 * 0.0605).toBeGreaterThan(aircraft.geometry.wingArea - 0.002);
+    expect(plan + 0.117 * 0.0605).toBeLessThan(aircraft.geometry.wingArea + 0.002);
+    disposeAirframe(model);
+  });
+
+  it.each(['tricycle', 'conventional'] as const)('stands on the points the flight model touches the strip with, %s', (gear) => {
+    const craft = composeAircraft(RANGER_ID, { gear }).aircraft;
+    const model = buildFlightModel(craft);
+    const { gear: g } = model.dimensions;
+    for (const [mesh, x, z, bottom] of [
+      [model.wheels.mainLeft, g.mainStationX, -g.halfTrack, g.axleY - g.wheelRadius],
+      [model.wheels.mainRight, g.mainStationX, g.halfTrack, g.axleY - g.wheelRadius],
+      [model.thirdWheel, g.thirdStationX, 0, g.thirdAxleY - g.thirdWheelRadius],
+    ] as const) {
+      const { centre, min } = wheel(mesh);
+      expect(centre.x).toBeCloseTo(x, 6);
+      expect(centre.z).toBeCloseTo(z, 6);
+      expect(min.y).toBeCloseTo(bottom, 6);
+    }
+    disposeAirframe(model);
+  });
+
+  it('has larger main tyres than nose tyre, on a sprung leg that turns with it', () => {
+    const model = build(RANGER_ID);
+    const height = (mesh: Mesh) => box(mesh).max.y - box(mesh).min.y;
+    expect(height(model.wheels.mainLeft)).toBeGreaterThan(1.2 * height(model.thirdWheel));
+    let owner = model.group.getObjectByName('nose-spring')?.parent ?? null;
+    while (owner && owner !== model.steer) owner = owner.parent;
+    expect(owner).toBe(model.steer);
+    disposeAirframe(model);
+  });
+
+  it('changes nothing the flight, the collisions or the lessons read', () => {
+    for (const flaps of ['none', 'kit'] as const) {
+      const craft = composeAircraft(RANGER_ID, { flaps }).aircraft;
+      const model = buildFlightModel(craft);
+      expect(model.dimensions).toEqual(airframeDimensions(craft));
+      disposeAirframe(model);
+    }
+  });
+
+  it('leaves the white and the navy alone when the accent changes', () => {
+    const model = build(RANGER_ID);
+    for (const mesh of [model.parts.fuselage, model.parts.wing, model.parts.tailplane, model.parts.fin]) {
+      const { fragmentShader, uniforms } = program(mesh.material as MeshStandardMaterial);
+      // The accent is the paint's only input: white is the ground and navy a constant.
+      expect(Object.keys(uniforms), mesh.name).toEqual(['rangerPaint']);
+      const [ground, dye] = fragmentShader.split('float glass=0.;') as [string, string];
+      expect(ground).toMatch(/const vec3 ivory[\s\S]*const vec3 navy[\s\S]*vec3 paint=ivory;/);
+      expect(dye).toContain('rangerPaint');
+      if (mesh !== model.parts.tailplane) expect(dye, mesh.name).toContain('navy');
+    }
+    // The stock propeller, spinner and gear carry no accent.
+    for (const mesh of [model.propeller.getObjectByName('spinner'), model.parts.mainGear, model.parts.wingStruts]) {
+      expect(((mesh as Mesh).material as MeshStandardMaterial).userData.rangerPaint).toBeUndefined();
+    }
+    disposeAirframe(model);
   });
 });

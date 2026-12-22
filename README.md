@@ -91,10 +91,15 @@ tyres): two data files read by the same typed accessors, and `M` chooses which o
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
 
+The Ranger is drawn as the V2 is, from its manual's drawings and photographs of the red one: red
+over a white belly, a navy stripe with chequers at the nose and the tips, and a sprung nose leg. Its
+flight numbers predate that drawing and are untouched, so the wheels stay where the model touches the
+strip, closer together and on shorter legs than the real ones.
+
 The Ranger's other two sizes are separate airframes, each drawn as the real model: the **850 mm**,
 white with orange, black and grey strokes, is light, quick to roll and easily moved by the wind, and
 the **1800 mm**, white with green bands and chequers, is the steady one and the only one with flaps.
-Picking a paint replaces the orange or the green and leaves the rest of the scheme. Many of their numbers are provisional, each with its basis in
+Picking a paint replaces the red, the orange or the green and leaves the rest of the scheme. Many of their numbers are provisional, each with its basis in
 `src/data/aircraft/ranger-850.json` and `ranger-1800.json`
 ([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
 
@@ -224,8 +229,8 @@ there plus its data file — nothing in the app names an airframe. Switching is 
 aircraft's own data, gear, HUD and physics, back on the strip at rest with the sticks centred and the
 flaps up, and the model rebuilt from the new dimensions. Its HUD row says which aircraft you are
 flying, and a second row says whose **shapes** are on the screen: each airframe is drawn from its own
-profile in `src/render/geometry.ts` — the Ranger's traced stations and cabin, the Cub's
-drawing-measured ones and the Acrobático 2000's low-wing aerobatic proportions — and that row reads
+profile in `src/render/geometry.ts` — the Ranger's, whose visible shapes come from
+`src/render/ranger-drawings.ts`, the Cub's drawing-measured ones and the Acrobático 2000's low-wing aerobatic proportions — and that row reads
 the profile the model was built from, so a model that ever
 fell back on another aircraft's shapes would be named as such instead of passed off as its own.
 

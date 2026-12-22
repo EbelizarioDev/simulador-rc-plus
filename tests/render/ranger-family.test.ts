@@ -125,7 +125,8 @@ describe('what sets the sizes apart', () => {
     for (const name of ['nose-spring', 'antenna', 'strobes']) {
       expect(large!.group.getObjectByName(name), name).toBeDefined();
       expect(small!.group.getObjectByName(name), name).toBeUndefined();
-      expect(middle!.group.getObjectByName(name), name).toBeUndefined();
+      // The 1220's nose leg is sprung too.
+      if (name !== 'nose-spring') expect(middle!.group.getObjectByName(name), name).toBeUndefined();
     }
     // The spring turns with the wheel it carries.
     let owner = large!.group.getObjectByName('nose-spring')!.parent;

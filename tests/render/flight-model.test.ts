@@ -144,26 +144,35 @@ describe('the flyable airframes', () => {
     disposeAirframe(model);
   });
 
-  it('exposes the taller legs and starts the windshield ahead of the nose axle', () => {
+  it('exposes the legs under the keel and starts the windshield where the manual draws it', () => {
     const model = buildFlightModel(ranger);
     const body = model.parts.fuselage.geometry.getAttribute('position');
     const points = Array.from({ length: body.count }, (_, i) => new Vector3().fromBufferAttribute(body, i));
     const keel = Math.min(...points.map(p => p.y));
-    expect(keel - model.dimensions.gear.axleY).toBeCloseTo(.058, 5);
-    const foot = Math.max(...points.filter(p => p.y >= .039 - 1e-7).map(p => p.x));
-    expect(foot).toBeCloseTo(.124, 5);
-    expect(foot).toBeGreaterThan(model.dimensions.gear.thirdStationX);
+    const { gear, wing } = model.dimensions;
+    // At least a tyre and a half of leg between the belly and the strip.
+    expect(keel - (gear.axleY - gear.wheelRadius)).toBeGreaterThan(.08);
+    // The glass leaves the cowl 49 mm ahead of the wing and climbs to it.
+    const top = (x: number) => Math.max(...points.filter(p => Math.abs(p.x - x) < .004).map(p => p.y));
+    expect(top(wing.leadingEdgeX) - top(wing.leadingEdgeX + .053)).toBeGreaterThan(.04);
+    expect(top(wing.leadingEdgeX + .053) - top(wing.leadingEdgeX + .09)).toBeLessThan(.005);
     disposeAirframe(model);
   });
 
   it('attaches the livery to the neutral-position vertices of each moving panel', () => {
     const model = buildFlightModel(ranger);
     model.group.updateMatrixWorld(true);
-    for (const surface of Object.values(model.surfaces)) {
+    // Shares of the half span on the wing and the tailplane, metres across the rudder.
+    for (const [surface, half] of [[model.surfaces.aileronLeft,.61],[model.surfaces.aileronRight,.61],
+      [model.surfaces.elevator,.21],[model.surfaces.rudder,1]] as const) {
       const painted = surface.geometry.getAttribute('paintPoint');
-      const p = new Vector3().fromBufferAttribute(surface.geometry.getAttribute('position'),4);
-      const atRest = new Vector3().fromBufferAttribute(painted,4);
-      expect(p.applyMatrix4(surface.matrixWorld).distanceTo(atRest)).toBeLessThan(1e-6);
+      const points = surface.geometry.getAttribute('position');
+      expect(painted.count).toBe(points.count);
+      const p = new Vector3();
+      for (let i=0;i<points.count;i+=7) {
+        p.fromBufferAttribute(points,i).applyMatrix4(surface.matrixWorld);
+        expect(painted.getZ(i)*half).toBeCloseTo(p.z,6);
+      }
     }
     const rudder = model.surfaces.rudder;
     const original = rudder.geometry.getAttribute('paintPoint');

@@ -1,8 +1,10 @@
-import type { PanelDimensions } from './geometry';
+import { planformMeanChordRatio, type PanelDimensions } from './geometry';
+
+export type RangerSize = 'ranger' | 'ranger850' | 'ranger1800';
 
 /** [station, crown, keel] in the drawing's own units, then the half width in metres, how round the
- * section is (1 an ellipse, 0.3 nearly a box) and how much its roof narrows. */
-export type HullStation = readonly [number, number, number, number, number, number];
+ * section is (1 an ellipse, 0.3 nearly a box), how much its roof narrows and how much its belly does. */
+export type HullStation = readonly [number, number, number, number, number, number, number?];
 /** [height, leading edge, hinge line, trailing edge] of the fin and its rudder. */
 export type FinLevel = readonly [number, number, number, number];
 
@@ -18,6 +20,8 @@ export interface RangerDrawing {
   readonly metresPerUnit: number;
   readonly leadingEdge: number;
   readonly thrustLine: number;
+  /** Height of the thrust line over the CG in metres. */
+  readonly lift?: number;
   readonly hull: readonly HullStation[];
   /** The rudder's lower end, which closes the stern. */
   readonly stern: readonly HullStation[];
@@ -31,21 +35,34 @@ export interface RangerDrawing {
     readonly split: number;
     readonly aileronInner: number;
     readonly aileronChord: number;
+    readonly aileronOuter?: number;
     readonly droop: number;
+    /** How much of the thickness the last few centimetres lose. */
+    readonly fade?: number;
+    /** The wing as drawn, where the flight data's own outline is another. */
+    readonly panel?: Pick<PanelDimensions, 'rootChord' | 'planform' | 'dihedralRad'>;
     /** The one-piece wing is cut back over the cabin: from the leading and the trailing edge. */
     readonly notch?: { readonly halfWidth: number; readonly front: number; readonly rear: number };
   };
   readonly tail: { readonly span: number; readonly rootChord: number; readonly leading: number;
-    readonly height: number; readonly hinge: number; readonly half: number };
+    readonly height: number; readonly hinge: number; readonly half: number;
+    readonly outline?: NonNullable<PanelDimensions['planform']>;
+    /** The elevator's halves stand clear of the rudder: half the gap at the hinge, and its growth aft. */
+    readonly gap?: readonly [number, number] };
   readonly strut: { readonly foot: readonly [number, number, number]; readonly tip: readonly [number, number];
     readonly radius: number };
-  readonly gear: { readonly hip: readonly [number, number, number]; readonly noseTop: readonly [number, number] };
-  readonly spinner: { readonly length: number; readonly radius: number };
+  readonly gear: { readonly hip: readonly [number, number, number]; readonly noseTop: readonly [number, number];
+    /** Radius and width of the tyres, where they are not the flight data's. */
+    readonly mainTyre?: readonly [number, number]; readonly noseTyre?: readonly [number, number] };
+  /** `tip` and `disc` are the stations of its point and of the propeller, unless the data gives them. */
+  readonly spinner: { readonly length: number; readonly radius: number; readonly tip?: number; readonly disc?: number };
+  /** The catch of the battery hatch, on the cowl: its two ends. */
+  readonly latch?: readonly [number, number, number, number];
   /** The landing light, low in the cowl. */
-  readonly lamp: readonly [number, number];
+  readonly lamp?: readonly [number, number];
 }
 
-/** Both sizes carry the same tailplane outline, drawn on page 3 of the larger one's manual. */
+/** The 850 and the 1800 carry the same tailplane outline, drawn on page 3 of the larger one's manual. */
 export const TAIL_OUTLINE: NonNullable<PanelDimensions['planform']> = [
   { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
   { u: .107, chordToRootChord: .982, leadingShiftToRootChord: 0 },
@@ -133,4 +150,88 @@ export const RANGER_1800_DRAWING: RangerDrawing = {
   gear: { hip: [741,384,.058], noseTop: [345,392] },
   spinner: { length: 80, radius: .0275 },
   lamp: [160,322],
+};
+
+/** The V2's wing in plan (page 10 of its manual): straight to the break, then two sweeps and the tip. */
+const PLAN_1220: NonNullable<PanelDimensions['planform']> = [
+  { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+  { u: .4244, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+  { u: .9552, chordToRootChord: .795, leadingShiftToRootChord: .0595 },
+  { u: .9731, chordToRootChord: .775, leadingShiftToRootChord: .0744 },
+  { u: .9843, chordToRootChord: .742, leadingShiftToRootChord: .104 },
+  { u: .9922, chordToRootChord: .695, leadingShiftToRootChord: .149 },
+  { u: .9978, chordToRootChord: .641, leadingShiftToRootChord: .202 },
+  { u: 1, chordToRootChord: .589, leadingShiftToRootChord: .253 },
+];
+
+/**
+ * The 1220 V2, from the front and rear fuselage on page 3 of its manual joined at their seam. The
+ * whole side view, spinner to fin, is the published 947 mm.
+ *
+ * The flight data was estimated before this drawing was read, and it stays as it is: the drawing is
+ * placed by the wing. Its leading edge is where the CG range puts it and its middle at the height the
+ * flight gives it, which leaves the thrust line 13 mm above the CG. The wheels stand where the core
+ * touches the strip, so their stations and track are the data's; the tyres are the real sizes.
+ */
+export const RANGER_1220_DRAWING: RangerDrawing = {
+  metresPerUnit: .947/1966,
+  leadingEdge: 496.6,
+  thrustLine: 340,
+  lift: .013,
+  hull: [
+    [144,338,340,.0001,1,0], [144.4,304,358,.026,.8,0], [145.5,291,371,.0385,.68,0,.06],
+    [148,286,378.5,.0448,.62,0,.12], [153,282.5,385,.0484,.59,0,.16], [161,279,393,.0511,.57,0,.18],
+    [174,275.5,406,.0536,.56,0,.20], [190,272.5,420,.0553,.55,0,.22], [212,269.5,434,.0565,.58,0,.27],
+    [240,266,446.5,.0573,.57,0,.27], [272,262.5,454.5,.0577,.56,0,.27], [310,258.5,459,.0580,.55,0,.27],
+    [355,254.5,462,.0582,.54,0,.27], [393,251.5,464,.0583,.53,0,.23], [402,242.5,464.3,.0583,.51,.02,.22],
+    [420,221,465,.0583,.48,.05,.21], [450,193,466,.0584,.44,.06,.18], [470,176,466.5,.0584,.38,.06,.16],
+    [485,164.5,466.5,.0584,.35,.05,.14], [500,155.5,466.3,.0584,.29,.03,.13], [517,148.5,466,.0584,.23,.01,.13],
+    [534,144,465.8,.0584,.19,0,.13], [556,144,465.3,.0584,.19,0,.13], [574,154,465,.0584,.25,0,.13],
+    [600,161,464,.0584,.32,0,.13], [700,161,459,.0583,.34,.01,.13], [785,161,451.5,.0575,.36,.03,.13],
+    [840,163,446,.0561,.38,.06,.13], [872,166,443,.0545,.45,.10,.13], [895,170.5,440.5,.0530,.48,.12,.13],
+    [920,179,438,.0514,.51,.13,.13], [945,189.5,435.5,.0498,.54,.12,.13], [970,203,433,.0483,.57,.10,.13],
+    [995,218,430.5,.0472,.60,.07,.13], [1018,233.5,428,.0463,.60,.03,.13], [1033,241.5,426.5,.0458,.62,0,.13],
+    [1050,242,425,.0452,.63,0,.13], [1080,242,421,.0441,.64,0,.13], [1200,242.5,408.5,.0392,.66,0,.13],
+    [1350,243,393,.0328,.69,0,.13], [1500,243.5,378,.0267,.73,0,.13], [1650,243.5,362.5,.0208,.77,0,.13],
+    [1768,244,350.5,.0148,.80,0,.13], [1770,244,350.3,.0147,.80,0,.13],
+  ],
+  stern: [
+    [1770.7,244,350,.0142,.80,0,.08], [1795,244,344.5,.0122,.80,0,.08], [1816,244,338,.0104,.81,0,.08],
+    [1832,244,331.5,.0090,.82,0,.06], [1846,244,324,.0076,.84,0], [1861,244,312,.0060,.87,0],
+    [1874,244,290,.0044,.90,0], [1881,244,268,.0030,.93,0], [1886,244.5,253,.0016,.96,0], [1888,245.5,247,.0005,1,0],
+  ],
+  fin: [
+    [270,1116,1751.5,1880], [242,1116,1767,1889], [229,1227,1774.5,1893], [217,1329,1781,1897.5],
+    [202,1457,1789,1903], [190,1563,1795.5,1907.5], [186,1594,1798,1909], [172,1608,1805.5,1914],
+    [143,1632,1821.5,1925], [72,1692,1860.5,1951.7], [-8,1758,1904.5,1981.5], [-14.5,1764,1908,1984],
+    [-16,1765,1905.5,1984.5], [-40,1785,1858,1993.5], [-48,1792,1862.5,1997], [-58,1801.5,1868,2001],
+    [-66,1813.5,1872.5,2004], [-69,1819,1874,2006], [-72.5,1827,1876,1974], [-75.5,1838,1878,1940],
+    [-77.5,1850,1880,1912], [-78.5,1862,1881,1886],
+  ],
+  finHalfThickness: .0056,
+  wing: {
+    half: .0118, camber: .003, rootZ: .0585, split: .2589, aileronInner: .2589, aileronOuter: .518, aileronChord: .0438,
+    droop: .015, fade: .25, notch: { halfWidth: .0585, front: .0262, rear: .0343 },
+    // The outline encloses the published 25.4 dm2.
+    panel: { planform: PLAN_1220, rootChord: .254/1.22/planformMeanChordRatio(PLAN_1220), dihedralRad: .015 },
+  },
+  tail: {
+    span: .42, rootChord: .1431, leading: 1587, height: 311, hinge: 1761, half: .0068, gap: [.0149,.32],
+    outline: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: .0913, chordToRootChord: .9675, leadingShiftToRootChord: .0171 },
+      { u: .913, chordToRootChord: .6726, leadingShiftToRootChord: .1724 },
+      { u: .9456, chordToRootChord: .651, leadingShiftToRootChord: .1838 },
+      { u: .961, chordToRootChord: .621, leadingShiftToRootChord: .2165 },
+      { u: .9728, chordToRootChord: .541, leadingShiftToRootChord: .2365 },
+      { u: .9883, chordToRootChord: .379, leadingShiftToRootChord: .2906 },
+      { u: .996, chordToRootChord: .214, leadingShiftToRootChord: .342 },
+      { u: 1, chordToRootChord: .05, leadingShiftToRootChord: .42 },
+    ],
+  },
+  strut: { foot: [511,419,.0490], tip: [.162,.283], radius: .0029 },
+  // Both legs keep the rake and the shape they have on the real one, over the data's wheels.
+  gear: { hip: [668,437,.0445], noseTop: [397,459], mainTyre: [.0325,.0205], noseTyre: [.025,.0155] },
+  spinner: { length: 93, radius: .0203, tip: 40, disc: 113 },
+  latch: [272,266,257,258],
 };

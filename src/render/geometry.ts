@@ -4480,21 +4480,9 @@ function sectionOutline(spec: {
   u1: number;
   y: number;
   z: number;
-  /** End on a wall as tall as the section there, where a hinged part takes over. */
-  wall?: boolean;
 }): Vector3[] {
-  const { leadingX, chord, thickness, u0, u1, y, z, wall } = spec;
+  const { leadingX, chord, thickness, u0, u1, y, z } = spec;
   const points: Vector3[] = [];
-  if (wall) {
-    // The whole section's own samples, stopped at the wall, so the skin ahead of the cut is exactly
-    // the skin beside it and the loft leaves no sliver between the two.
-    const sample = (fraction: number, up: 1 | -1): Vector3 => {
-      const u = Math.min(fraction, u1);
-      return new Vector3(leadingX - u * chord, y + up * airfoilHalfThicknessOnSkin(u, thickness), z);
-    };
-    return [...CHORDWISE.map((fraction) => sample(fraction, 1)),
-      ...CHORDWISE.slice(1).reverse().map((fraction) => sample(fraction, -1))];
-  }
   const last = CHORDWISE[CHORDWISE.length - 1] as number;
   const previous = CHORDWISE[CHORDWISE.length - 2] as number;
   // The trailing edge is a **land**, not a point: a zero-thickness edge is the knife edge S2 names.
@@ -4537,7 +4525,6 @@ interface PanelStation {
   readonly z: number;
   readonly u0: number;
   readonly u1: number;
-  readonly wall?: boolean;
 }
 
 /** The loops of a tapered horizontal panel, per side, with an optional notch. */
@@ -4557,33 +4544,8 @@ function panelLoops(
       u1: station.u1,
       y: dihedral ? wingMidPlaneY(absZ, panel) : panel.midPlaneY,
       z: station.z,
-      ...(station.wall ? { wall: true } : {}),
     });
   });
-}
-
-/** Both skins of the wing at a chordwise fraction: the surface the loft draws, for parts set on it. */
-export function wingSkinAt(
-  wing: PanelDimensions,
-  u: number,
-  absZ: number,
-): { readonly middle: number; readonly half: number } {
-  return {
-    middle: wingMidPlaneY(absZ, wing),
-    half: airfoilHalfThicknessOnSkin(u, panelThicknessAt(wing, absZ)),
-  };
-}
-
-/** A closed solid through a series of equal sections, both ends capped, creases kept hard. */
-export function closedLoft(loops: readonly (readonly Vector3[])[]): BufferGeometry {
-  return finish(loftClosed(loops, true));
-}
-
-/** A cut in the wing's trailing edge: its span, and the chordwise fraction it leaves standing. */
-export interface WingBay {
-  readonly innerZ: number;
-  readonly outerZ: number;
-  readonly keep: (absZ: number) => number;
 }
 
 /**
@@ -4659,7 +4621,7 @@ function panelTipChamfer(loops: readonly Vector3[][], width: number): Vector3[][
  * chord and a full one at the same z the loft builds the wall the aileron's tip
  * closes against, which is what a real wing's aileron bay looks like.
  */
-function wingStations(dimensions: AirframeDimensions, side: 1 | -1, bay?: WingBay): PanelStation[] {
+function wingStations(dimensions: AirframeDimensions, side: 1 | -1): PanelStation[] {
   const wing = dimensions.wing;
   const semi = wing.span / 2;
   const inner = dimensions.aileron.innerZ;
@@ -4690,17 +4652,7 @@ function wingStations(dimensions: AirframeDimensions, side: 1 | -1, bay?: WingBa
     stations.push({ z: side * (outer + (semi - outer) * fraction), u0: 0, u1: 1 });
   }
   stations.push({ z: side * semi, u0: 0, u1: 1 });
-  if (bay === undefined) return stations;
-  // Two stations at each end of the bay, whole and cut: the loft closes the walls between them.
-  const cut = (absZ: number): PanelStation => ({ z: side * absZ, u0: 0, u1: bay.keep(absZ), wall: true });
-  const { innerZ, outerZ } = bay;
-  return [
-    ...stations.filter(({ z }) => Math.abs(z) < innerZ),
-    { z: side * innerZ, u0: 0, u1: 1 },
-    ...[0, 0.25, 0.5, 0.75, 1].map((t) => cut(innerZ + (outerZ - innerZ) * t)),
-    { z: side * outerZ, u0: 0, u1: 1 },
-    ...stations.filter(({ z }) => Math.abs(z) > outerZ),
-  ];
+  return stations;
 }
 
 /**
@@ -4708,15 +4660,14 @@ function wingStations(dimensions: AirframeDimensions, side: 1 | -1, bay?: WingBa
  *
  * Dihedral is applied as a shear, so the model's projected span stays exactly the
  * published wingspan; see `WING_DIHEDRAL_RAD`. Each half is lofted separately, so
- * the two-piece wing keeps the seam it has on the real model. `bay` cuts the trailing edge open for
- * a fitted flap and leaves the rest of the panel as it is.
+ * the two-piece wing keeps the seam it has on the real model.
  */
-export function wingGeometry(dimensions: AirframeDimensions, bay?: WingBay): BufferGeometry {
+export function wingGeometry(dimensions: AirframeDimensions): BufferGeometry {
   const halves = [1, -1].map((side) =>
     finish(
       loftClosed(
         panelTipChamfer(
-          panelLoops(dimensions.wing, wingStations(dimensions, side as 1 | -1, bay), true),
+          panelLoops(dimensions.wing, wingStations(dimensions, side as 1 | -1), true),
           CHAMFER_WIDTH_M,
         ),
         true,
