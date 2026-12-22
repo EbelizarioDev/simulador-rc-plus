@@ -139,12 +139,12 @@ class chosen. **Multijugador** stays on the board and the colour picker is shown
 Ranger, each keeping its own colour; **De fábrica** is the model's own scheme. The twelve activities launch their existing features, and the entries limited to the Ranger
 say so, are flown with the default Ranger and give the pilot's own aircraft and parts back on the way out.
 
-In flight **☰ Menú** opens **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades**
+In flight, use the top-right arrow. **☰ Menú** opens **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades**
 and **Volver al inicio**; returning home ends the lesson, mission, replay or room cleanly and resets
-the flight without reloading. The slim top strip shows speed, height and motor, and the fuel of a nitro
-engine or a battery that is running low; **Más** reveals the horizon, climb, heading, the minutes of
-fuel or battery left and the existing map, practice, menu and legend controls. On phones the touch
-sticks and Freno, Flaps and Soltar buttons stay clear of the strip and of each other. Warnings
+the flight without reloading. The arrow opens ten optional readings: speed, height, motor, map,
+heading, climb, horizon, fuel or battery, instruments and the control guide. None are selected
+initially. They remain visible when the drawer closes and are saved locally when available.
+The drawer also contains the flight actions, practice and garage. Warnings
 (a stall, a lost device, a diagnosis), lesson/mission cards and the frame test stay reachable.
 
 ```

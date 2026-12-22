@@ -801,37 +801,46 @@
     </section>
     <main id="inflight" hidden>
     <div id="hud-strip" class="strip">
-      <button id="menu-open" class="ghost" type="button" aria-haspopup="dialog" aria-controls="flight-menu">☰ Menú</button>
       <div id="deck" role="group" aria-label="Lecturas de vuelo">
-        <div class="hud-main">Vel <strong id="speed"></strong> km/h</div>
-        <div class="hud-main">Alt <strong id="height"></strong> m</div>
-        <div class="hud-main">Motor <strong id="power"></strong> %<i id="power-bar"></i></div>
-        <div class="hud-main" id="tank" hidden><span id="tank-label"></span> <strong id="tank-value"></strong> %</div>
+        <div hidden id="reading-speed">Vel <strong id="speed"></strong> km/h</div>
+        <div hidden id="reading-height">Alt <strong id="height"></strong> m</div>
+        <div hidden id="reading-power">Motor <strong id="power"></strong> %<i id="power-bar"></i></div>
         <aside id="emergency-alert" hidden>
           <div><b id="fault-label" role="status"></b><span id="fault-detail"></span></div>
           <button id="fault-clear" title="Desactivar el fallo simulado (Y)">Quitar fallo</button>
         </aside>
         <span id="key-status" hidden></span>
       </div>
-      <button id="hud-more-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="hud-more-panel">Más</button>
+      <div id="deck-extra">
+        <div hidden id="attitude" aria-label="Horizonte artificial"><div id="sky"></div></div>
+        <div id="reading-climb" hidden>Ascenso <strong id="climb"></strong> m/s</div>
+        <div id="reading-heading" hidden>Rumbo <strong id="heading"></strong></div>
+        <div hidden id="energy"></div>
+      </div>
+      <button id="hud-more-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="hud-more-panel" aria-label="Opciones de vuelo">⌄</button>
     </div>
     <div id="hud-more-panel" hidden>
-      <div id="deck-extra">
-        <div data-hud-extra hidden id="attitude" aria-label="Horizonte artificial"><div id="sky"></div></div>
-        <div data-hud-extra hidden>Ascenso <strong id="climb"></strong> m/s</div>
-        <div data-hud-extra hidden>Rumbo <strong id="heading"></strong></div>
-        <div data-hud-extra hidden id="energy"></div>
-      </div>
-      <div id="toolbar" role="toolbar" aria-label="Menús">
+      <div id="toolbar">
+        <fieldset><legend>Mostrar en vuelo</legend>
+          <label><input type="checkbox" data-reading="reading-speed">Velocidad</label>
+          <label><input type="checkbox" data-reading="reading-height">Altura</label>
+          <label><input type="checkbox" data-reading="reading-power">Motor</label>
+          <label><input type="checkbox" data-reading="radar">Mapa</label>
+          <label><input type="checkbox" data-reading="reading-heading">Rumbo</label>
+          <label><input type="checkbox" data-reading="reading-climb">Ascenso</label>
+          <label><input type="checkbox" data-reading="attitude">Horizonte</label>
+          <label><input type="checkbox" data-reading="energy">Combustible o batería</label>
+          <label><input type="checkbox" data-menu="instruments">Instrumentos</label>
+          <label><input type="checkbox" data-menu="controls">Guía de controles</label>
+        </fieldset>
+        <button id="menu-open" class="ghost" type="button" aria-haspopup="dialog" aria-controls="flight-menu">☰ Menú</button>
+        <button id="practice-toggle" aria-expanded="false" aria-controls="starts">Práctica ▾</button>
         <button type="button" id="squad" hidden aria-expanded="false">Sala</button>
-        <button type="button" data-menu="instruments" aria-pressed="false">Instrumentos</button>
         <button type="button" id="open-garage" title="Cambiar de avión y de piezas (M)">Taller</button>
-        <button type="button" data-menu="controls" aria-pressed="false">Controles</button>
         <button type="button" data-menu="input" aria-pressed="false">Dispositivos</button>
         <button type="button" data-menu="lesson" aria-controls="menu-lesson" aria-pressed="false">Lección</button>
       </div>
       <div id="actions" aria-label="Vuelo" role="group">
-        <button id="map-toggle" aria-pressed="true">Mapa</button>
         <button id="camera" title="Cambiar cámara (C)">Cámara</button>
         <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
         <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
@@ -841,45 +850,7 @@
     <div id="stack">
       <div id="hud" class="panel"></div>
       <div id="attempt" hidden><span id="attempt-title"></span> · <span id="attempt-time"></span><button id="quick-finish">Finalizar</button></div>
-      <div id="menu-instruments" class="panel" hidden><div id="hud-instruments"></div></div>
-      <section id="menu-lesson" class="panel" aria-labelledby="lesson-title" hidden>
-        <div id="lesson-summary" aria-live="polite"></div>
-        <!--
-          The progress file (M9, T5). Export serializes the record and downloads it; import reads a
-          chosen JSON file strictly and, after the confirmation below, REPLACES the stored progress.
-          Everything here is text: the panel writes reasons and numbers with textContent, never HTML.
-        -->
-        <div id="progress-transfer" role="group" aria-label="Progreso en un archivo">
-          <button type="button" id="progress-export">Exportar progreso</button>
-          <button type="button" id="progress-import">Importar progreso</button>
-          <input type="file" id="progress-file" accept=".json,application/json" hidden />
-          <p id="progress-status" role="status" aria-live="polite"></p>
-          <section id="progress-confirm" aria-labelledby="progress-confirm-title" hidden>
-            <strong id="progress-confirm-title">Reemplazar el progreso guardado</strong>
-            <p id="progress-confirm-current"></p>
-            <p id="progress-confirm-file"></p>
-            <p id="progress-confirm-warning" hidden></p>
-            <div class="progress-transfer__actions">
-              <button type="button" id="progress-replace">Reemplazar</button>
-              <button type="button" id="progress-cancel">Cancelar</button>
-              <button type="button" id="progress-export-first">Exportar el actual primero</button>
-            </div>
-          </section>
-        </div>
-        <div id="lesson-list" role="group" aria-label="Lecciones"></div>
-        <strong id="lesson-title"></strong>
-        <div id="lesson-lines" aria-live="polite"></div>
-        <button type="button" id="lesson-start">Empezar</button>
-        <button type="button" id="lesson-finish" hidden>Finalizar</button>
-        <button type="button" id="lesson-abort" hidden>Cancelar y salir</button>
-        <button type="button" id="lesson-brief" hidden>Preparar otro intento</button>
-      </section>
-    </div>
-    <!--
-      `white-space: pre`: every source line below is a line on screen, so keep each
-      one whole. The sticks spring back on their own; the throttle is a lever.
-    -->
-    <div id="legend" class="panel" hidden>
+      <div id="legend" class="panel" hidden>
       <div id="coach"></div>
       <details>
         <summary>Guía de controles</summary>
@@ -933,10 +904,48 @@
         </div></details>
       </details>
     </div>
+      <div id="menu-instruments" class="panel" hidden><div id="hud-instruments"></div></div>
+      <section id="menu-lesson" class="panel" aria-labelledby="lesson-title" hidden>
+        <div id="lesson-summary" aria-live="polite"></div>
+        <!--
+          The progress file (M9, T5). Export serializes the record and downloads it; import reads a
+          chosen JSON file strictly and, after the confirmation below, REPLACES the stored progress.
+          Everything here is text: the panel writes reasons and numbers with textContent, never HTML.
+        -->
+        <div id="progress-transfer" role="group" aria-label="Progreso en un archivo">
+          <button type="button" id="progress-export">Exportar progreso</button>
+          <button type="button" id="progress-import">Importar progreso</button>
+          <input type="file" id="progress-file" accept=".json,application/json" hidden />
+          <p id="progress-status" role="status" aria-live="polite"></p>
+          <section id="progress-confirm" aria-labelledby="progress-confirm-title" hidden>
+            <strong id="progress-confirm-title">Reemplazar el progreso guardado</strong>
+            <p id="progress-confirm-current"></p>
+            <p id="progress-confirm-file"></p>
+            <p id="progress-confirm-warning" hidden></p>
+            <div class="progress-transfer__actions">
+              <button type="button" id="progress-replace">Reemplazar</button>
+              <button type="button" id="progress-cancel">Cancelar</button>
+              <button type="button" id="progress-export-first">Exportar el actual primero</button>
+            </div>
+          </section>
+        </div>
+        <div id="lesson-list" role="group" aria-label="Lecciones"></div>
+        <strong id="lesson-title"></strong>
+        <div id="lesson-lines" aria-live="polite"></div>
+        <button type="button" id="lesson-start">Empezar</button>
+        <button type="button" id="lesson-finish" hidden>Finalizar</button>
+        <button type="button" id="lesson-abort" hidden>Cancelar y salir</button>
+        <button type="button" id="lesson-brief" hidden>Preparar otro intento</button>
+      </section>
+    </div>
+    <!--
+      `white-space: pre`: every source line below is a line on screen, so keep each
+      one whole. The sticks spring back on their own; the throttle is a lever.
+    -->
     <aside id="observer" hidden aria-label="Visor ampliado desde tierra">
       <span id="observer-label"></span>
     </aside>
-    <div id="radar">
+    <div id="radar" hidden>
       <svg viewBox="-100 -100 200 200" role="img" aria-label="Campo, piloto y trayectoria reciente con el norte arriba">
         <circle r="72"/><circle r="36"/><path d="M0 -76V80M-88 0H88"/>
         <text x="0" y="-83">N</text>
@@ -956,7 +965,6 @@
       <div id="wind-info" hidden><span id="wind-arrow">↑</span><span id="wind-speed"></span></div>
     </div>
     <div id="practice">
-      <button id="practice-toggle" aria-expanded="false" aria-controls="starts">Práctica ▴</button>
       <div id="starts" hidden>
         <div class="practice-header">
           <strong>Práctica libre</strong>

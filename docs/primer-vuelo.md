@@ -15,7 +15,7 @@ La demostración exagera la actitud de forma temporal para ver la respuesta de u
 
 Al salir con **Esc**, vuelves al vuelo o al tablero desde donde abriste el tutorial. El control activo se indica en **Control: Teclado** del tablero y se cambia desde ahí. Si ya estabas volando, **Práctica → Escuela → Aprende los controles** deja tu vuelo en pausa y utiliza una copia independiente de los mandos. Si aplicaste una calibración en **Dispositivos**, puedes elegir **Usar radio o mando calibrado** en el tutorial. Antes de reanudar, comprueba la posición del acelerador de tu emisora.
 
-En vuelo, **☰ Menú** reúne **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades** y **Volver al inicio**; **Volver al inicio** termina la lección, misión, repetición o sala y reinicia el vuelo sin recargar la página. El botón **Más** de la franja superior muestra el horizonte, el ascenso, el rumbo y los accesos existentes de mapa, práctica y menús. En el celular las palancas y los botones **Freno**, **Flaps** y **Soltar** quedan libres de la franja y no se superponen entre sí.
+En vuelo, pulsa la **flecha de la esquina superior derecha**. **☰ Menú** reúne **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades** y **Volver al inicio**; **Volver al inicio** termina la lección, misión, repetición o sala y reinicia el vuelo sin recargar la página. En **Mostrar en vuelo** marca velocidad, altura, motor, mapa, rumbo, ascenso, horizonte, combustible o batería, instrumentos o guía de controles. Al cerrar la flecha solo quedan las lecturas elegidas. La primera vez no hay ninguna marcada. El navegador recuerda tu elección si permite el almacenamiento local. Los avisos importantes no requieren casilla. En el mismo panel están Práctica, Taller, Dispositivos, Lección, Cámara, cámara lenta, retroceso y pausa.
 
 ## Una vuelta con la Super Cub
 
@@ -46,7 +46,7 @@ Las barras comparan crucero, pérdida, empuje, alabeo y peso entre todos los avi
 
 ## Volar con motor nitro
 
-La franja superior muestra **Combustible**. Un tanque dura unos 8 minutos a fondo y el avión se aligera al gastarlo. Al 20 % aparece un aviso; si se vacía, el motor se para y hay que planear hasta aterrizar. **R** vuelve a la pista con el tanque lleno. En **Más** ves los minutos que quedan, también los de la batería en un avión eléctrico.
+Marca **Combustible o batería** para ver el nivel y los minutos estimados. Un tanque dura unos 8 minutos a fondo y el avión se aligera al gastarlo. Al 20 % aparece un aviso; si se vacía, el motor se para y hay que planear hasta aterrizar. **R** vuelve a la pista con el tanque lleno.
 
 Con el gas cerrado el motor sigue en ralentí y empuja un poco. Al acelerar tarda en tomar fuerza: adelanta el gas antes de necesitarlo. El humo se quita con **Gráficos ligeros**.
 

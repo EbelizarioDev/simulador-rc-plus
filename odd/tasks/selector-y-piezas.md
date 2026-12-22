@@ -30,9 +30,9 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T3 HUD despejado y móvil | S4, S9 | hecho | a0f72e7 |
 | T4 Taller con flechas y estadísticas | S5, S9 | hecho | e7fe73a |
 | T5 Ranger de 850 y 1800 mm | S6 | vuelo 8f00f2f; aspecto real en curso | |
-| T6 Rueda de cola y flaps como piezas | S7 | hecho en datos y modelo; falta el taller | plus-ranger |
-| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho en datos; falta conectarlo | ea6b30e |
-| T8 Efecto de los flaps | S8 | hecho | plus-ranger |
+| T6 Rueda de cola y flaps como piezas | S7 | hecho | 6b09c33, 10b9808 |
+| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho | ea6b30e, 10b9808 |
+| T8 Efecto de los flaps | S8 | hecho | 6b09c33 |
 | T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
 | T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | en curso, preferencias y pruebas | |
 

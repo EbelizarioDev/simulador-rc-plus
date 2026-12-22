@@ -110,7 +110,6 @@
 #sticks span { position:absolute; bottom:-20px; width:100%; text-align:center; font:bold 11px var(--ui); text-shadow:0 1px 3px black }
 #sticks button { position:fixed; bottom:calc(30px + var(--size)); background:var(--glass) }
 #brake { left:22px } #flap { right:22px } #bag-release { left:50%; transform:translateX(-50%) }
-body:has(#sticks:not([hidden])) #practice { bottom:calc(32px + var(--size)); right:100px }
 body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #stack:has(#menu-lesson:not([hidden]), #menu-instruments:not([hidden])) { background:transparent }
 #stack:has(.panel:not(#hud):not([hidden])) #toolbar { position:sticky; top:0; z-index:1 }
@@ -123,7 +122,7 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #lesson-lines { line-height:1.5 }
 #attempt { background:var(--glass); border-radius:10px; font-size:13px; padding:10px; max-width:calc(100vw - 20px) }
 #attempt button { margin-left:8px; padding:6px 10px; border-radius:6px; border:0; font-weight:bold; background:var(--mint); color:#052131; cursor:pointer }
-#stack:has(.panel:not(#hud):not([hidden])) #attempt { display:none }
+#stack #menu-lesson { order: -1 }
 #inflight #lesson-list button[aria-pressed=true] { background:#21453f; border-color:var(--mint); color:var(--mint) }
 #inflight #hud { min-width:0 }
 #inflight #hud .label { flex-shrink:0 }
@@ -174,8 +173,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 }
 @media(orientation:landscape) and (max-width:960px) {
   body:has(#sticks:not([hidden])) #radar { top:56px; width:88px; font-size:9px }
-  body:has(#sticks:not([hidden])) #practice { bottom:82px; right:calc(var(--size) + 32px) }
-  body:has(#sticks:not([hidden])) #starts { max-height:55vh; overflow:auto; right:-50% }
 }
 
 @media(max-width:960px) and (orientation:landscape) {
@@ -183,7 +180,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #deck { bottom:7px }
   #legend { width:170px; bottom:12px }
   #inflight:has(#sticks:not([hidden])) #legend { top:56px; bottom:auto; max-height:38vh }
-  #inflight:has(#sticks:not([hidden])) #starts { right:0; max-height:60dvh }
   #inflight #radar { width:82px; padding-bottom:4px }
 }
 @media(max-width:734px) and (orientation:landscape) {
@@ -285,9 +281,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #starts { overflow:auto; max-height:calc(100dvh - 140px); overscroll-behavior:contain }
 #starts small:not(:first-child) { margin-top:12px; padding-top:8px; border-top:var(--line) }
 #starts button[aria-pressed=true]::after { content:' ✓' }
-@media(orientation:portrait) {
-  body:has(#sticks:not([hidden])) #starts { max-height:calc(100dvh - 260px - var(--size)) }
-}
 #hangar-views { display:flex; justify-content:center; flex-wrap:wrap; gap:4px }
 #measurements div { position:absolute; color:#c0ffe8; background:currentColor; height:1px;
   text-align:center; display:flex; align-items:center; justify-content:center; transform:translate(-50%,-50%) }
@@ -386,8 +379,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #replay-cue { margin:2vh auto 0; width:min(490px,90vw); padding:12px 16px; border-radius:13px;
   border:var(--line); background:var(--glass); text-align:center; font:600 14px/1.45 var(--ui) }
 @media (max-width:960px), (max-height:520px) {
-  #inflight #practice #starts { position:fixed; right:var(--edge); top:var(--edge); bottom:auto;
-    max-height:calc(100dvh - 2 * var(--edge)); z-index:7 }
   #inflight:has(#starts:not([hidden])) #stack { visibility:hidden }
   #replay-cue { margin:0 auto; font-size:12px; padding:6px 10px }
 }
@@ -889,24 +880,47 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   margin: 0;
 }
 
-/* The flight HUD: slim top strip with speed, height and motor; the rest behind Más. */
+/* Optional floating readings and the flight drawer. */
 #hud-strip {
   position: fixed;
-  z-index: 4;
-  top: 0;
-  left: 0;
-  right: 0;
+  z-index: 6;
+  inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 16px;
   min-height: 56px;
-  padding: 6px 16px;
-  background: var(--glass);
-  border-bottom: var(--line);
+  padding: 6px 64px 6px 12px;
   color: white;
   font-family: var(--ui);
-  box-shadow: 0 5px 22px #04111d25;
+  text-shadow: 0 1px 3px #001525, 0 0 5px #001525, 0 0 1px #001525;
+  pointer-events: none;
 }
+#hud-strip #hud-more-toggle {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  width: 44px;
+  padding: 0;
+  font-size: 0;
+  background: transparent;
+  border: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#hud-more-toggle::after {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: solid white;
+  border-width: 0 3px 3px 0;
+  transform: translateY(-3px) rotate(45deg);
+  filter: drop-shadow(0 1px 2px #001525) drop-shadow(0 0 2px #001525);
+}
+#hud-more-toggle[aria-expanded=true]::after { transform: translateY(4px) rotate(225deg) }
+#hud-strip #emergency-alert { pointer-events: auto }
+#hud-strip [hidden], #hud-more-panel [hidden], #inflight #radar[hidden] { display: none !important }
 #hud-strip button {
   min-height: 44px;
   padding: 0 14px;
@@ -948,13 +962,6 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #deck #power {
   color: var(--mint);
 }
-#deck #tank[hidden] {
-  display: none;
-}
-#deck #tank.low,
-#deck #tank.low strong {
-  color: #ffb48a;
-}
 #deck-extra #energy:empty {
   display: none;
 }
@@ -985,25 +992,34 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 }
 #hud-more-panel {
   position: fixed;
-  z-index: 4;
-  top: 56px;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  background: #081823ee;
+  z-index: 7;
+  top: 52px;
+  right: 10px;
+  width: min(394px, 100vw - 20px);
+  max-height: calc(100dvh - 64px);
+  overflow: auto;
+  padding: 12px;
+  background: #0d2433f7;
   border: var(--line);
-  border-top: 0;
-  border-radius: 0 0 13px 13px;
+  border-radius: 16px;
   box-shadow: 0 10px 30px #04111d55;
   color: white;
-  font-family: var(--ui);
-  max-height: calc(100dvh - 76px);
-  overflow: auto;
+  font: 600 14px var(--ui);
 }
+#hud-more-panel fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0 8px;
+  border: 0;
+  margin: 0 0 6px;
+  border-bottom: var(--line);
+}
+#hud-more-panel legend { color: var(--mint); padding: 4px 8px; font-size: 16px }
+#hud-more-panel label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; min-height: 44px; cursor: pointer }
+#hud-more-panel input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--mint) }
+#hud-more-panel label:hover { background: #345161; border-radius: 8px }
 #hud-more-panel[hidden] {
   display: none !important;
 }
@@ -1048,13 +1064,15 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   position: static;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  padding: 4px;
-  background: #0d2230;
-  border: 1px solid #223b4a;
-  border-radius: 10px;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: none;
   box-shadow: none;
+  transform: none;
 }
+#hud-more-panel #actions { margin-top: 4px }
+#hud-more-panel button:not([hidden]) { flex: 1 0 auto; background: #213e50; padding-inline: 9px }
 #hud-more-panel button,
 #practice button {
   font: 600 13px var(--ui);
@@ -1092,48 +1110,21 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #stack #hud {
   margin: 0;
 }
-#radar {
-  top: 72px;
-  right: 16px;
-}
-#hud-strip:not(.hud-expanded) ~ #radar,
-#hud-strip:not(.hud-expanded) ~ #legend,
-#hud-strip:not(.hud-expanded) ~ #practice {
-  display: none !important;
-}
-#hud-strip.hud-expanded ~ #radar {
-  top: 64px;
-  right: 16px;
-  width: clamp(132px, 13vw, 180px);
-}
-#hud-strip.hud-expanded ~ #legend {
-  top: 64px;
-  left: 16px;
-  bottom: auto;
-  max-height: calc(100dvh - 90px);
-}
-#hud-strip.hud-expanded ~ #practice {
+#inflight #radar, #inflight #stack { top: calc(var(--readings-height, 56px) + 6px) }
+#inflight #radar { right: 12px; width: clamp(98px, 13vw, 180px) }
+#inflight #stack #legend { position: static; white-space: normal; height: auto }
+#inflight #practice { padding: 0; border: 0; box-shadow: none; background: none; z-index: 6 }
+#inflight #practice #starts {
   position: fixed;
-  z-index: 5;
-  top: 106px;
-  /* The touch sticks' own rule would stretch it down to them. */
-  bottom: auto !important;
-  right: 16px;
-  padding: 4px;
-  border-radius: 13px;
-  background: var(--glass);
-  border: var(--line);
-  box-shadow: 0 5px 22px #04111d25;
-}
-#hud-strip.hud-expanded ~ #practice #starts {
-  position: fixed;
-  right: 16px;
-  top: 158px;
+  top: 54px;
+  right: 10px;
   bottom: auto;
-  max-height: calc(100dvh - 180px);
+  max-height: calc(100dvh - 66px);
   overflow: auto;
-  z-index: 7;
 }
+#inflight:has(#starts:not([hidden])) #radar { visibility: hidden }
+#inflight #hud-strip :is(#deck, #deck-extra) { margin: 0; flex-wrap: wrap; justify-content: center }
+#inflight #hud-strip :is(#deck, #deck-extra):not(:has(> div:not([hidden]), #emergency-alert:not([hidden]), #key-status:not([hidden]))) { display: none }
 #inflight .exercise {
   top: 68px;
 }
@@ -1258,12 +1249,6 @@ body:has(#flight-menu:not([hidden])) #banner {
   #deck-extra {
     max-width: 300px;
   }
-  #hud-more-panel {
-    top: 48px;
-    left: 8px;
-    right: 8px;
-    padding: 6px;
-  }
   #hud-strip #emergency-alert,
   #hud-strip #key-status {
     top: 54px;
@@ -1273,25 +1258,6 @@ body:has(#flight-menu:not([hidden])) #banner {
     left: 8px;
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 64px);
-  }
-  #hud-strip.hud-expanded ~ #radar {
-    top: 56px;
-    right: 8px;
-    width: 98px;
-  }
-  #hud-strip.hud-expanded ~ #legend {
-    top: 56px;
-    left: 8px;
-    width: 190px;
-  }
-  #hud-strip.hud-expanded ~ #practice {
-    top: 96px;
-    right: 8px;
-  }
-  #hud-strip.hud-expanded ~ #practice #starts {
-    top: 146px;
-    right: 8px;
-    max-height: calc(100dvh - 160px);
   }
   #inflight .exercise {
     top: 56px;
@@ -1356,29 +1322,21 @@ body:has(#flight-menu:not([hidden])) #banner {
   }
 }
 
-/* Upright, «Práctica» waits above the sticks instead of over the open panel. */
-@media (max-width: 600px) and (orientation: portrait) {
-  #inflight:has(#sticks:not([hidden])) #hud-strip.hud-expanded ~ #practice {
-    top: auto;
-    right: 8px;
-    bottom: calc(90px + var(--size)) !important;
-  }
+@media (max-width: 960px), (max-height: 520px) {
+  #inflight #hud-strip { padding: 5px 56px 5px 8px; flex-wrap: wrap; gap: 6px }
+  #inflight #hud-strip #deck-extra { gap: 8px; padding: 0 }
+  #inflight #hud-strip #deck-extra strong { font-size: 16px }
+  #inflight #radar { width: 94px; right: 8px }
+  #inflight:has(#sticks:not([hidden])) #stack { max-height: calc(100dvh - var(--readings-height, 56px) - var(--size) - 110px) }
+  #inflight:has(#radar:not([hidden])) #stack { max-width: calc(100vw - 120px) }
 }
-
-/* A narrow strip has no room for a fourth reading beside the others: the tank goes under them. */
-@media (max-width: 600px) {
-  #hud-strip #deck {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 5px;
-  }
-  #deck #tank:not([hidden]) {
-    flex: 0 0 100%;
-    justify-content: center;
-  }
-  #deck #tank strong {
-    font-size: 13px;
-  }
+@media (orientation: landscape) and (max-height: 520px) {
+  #inflight:has(#sticks:not([hidden])) #stack { left: calc(var(--size) + 38px); max-width: calc(100vw - 2 * var(--size) - 76px); max-height: calc(100dvh - var(--readings-height, 56px) - 18px) }
+  #inflight #radar { width: 82px }
+  #inflight #hud-more-panel, #inflight #practice #starts { right: 50%; transform: translateX(50%) }
+}
+@media (orientation: portrait) {
+  #inflight:has(#sticks:not([hidden])) :is(#hud-more-panel, #practice #starts) { max-height: calc(100dvh - var(--size) - 158px) }
 }
 
 @media (max-height: 500px) and (min-width: 601px) {

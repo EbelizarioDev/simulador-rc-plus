@@ -57,11 +57,6 @@ export class FlightDeck {
     shape('map-pitch', { x: -pitch.width/2, y: -pitch.length/2, width: pitch.width, height: pitch.length });
     shape('map-half', { x1: -pitch.width/2, x2: pitch.width/2 });
     shape('map-centre', { r: pitch.circle });
-    this.bind('map-toggle', () => {
-      const map = element('radar');
-      map.hidden = !map.hidden;
-      pressed('map-toggle', !map.hidden);
-    });
     this.bind('practice-toggle', () => this.practice(element('starts').hidden));
     this.bind('touch-toggle', () => {
       this.touch = !this.touch;
@@ -113,17 +108,11 @@ export class FlightDeck {
     write('range', Math.round(Math.hypot(x - north, y - east)) + ' m · piloto');
   }
 
-  /** The tank in the strip, and either reading with its minutes behind «Más». */
+  /** Optional energy reading; the warning remains independent. */
   private engine(flight: AppFlight, r: Readings): string {
     const status = engineStatus(flight);
     const gauge = engineGauge(status);
-    element('tank').hidden = !gauge?.strip;
     write('energy', gauge?.detail ?? '');
-    if (gauge) {
-      write('tank-label', gauge.label);
-      write('tank-value', gauge.percent);
-      element('tank').classList.toggle('low', gauge.low);
-    }
     return this.engineAlert.text(status, r.time, r.airborne);
   }
 
@@ -181,7 +170,7 @@ export class FlightDeck {
     button('flap').hidden = !hasFlaps(flight.aircraft);
     button('touch-toggle').disabled = pilot.gamepadActive;
     this.sticks.draw(pilot.throttle, this.touch && !pilot.gamepadActive && !flight.crashed);
-    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','guided-final','runway','map-toggle']) {
+    for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','guided-final','runway']) {
       button(id).disabled = lesson;
     }
     button('rewind').disabled = lesson || !history.available(flight);

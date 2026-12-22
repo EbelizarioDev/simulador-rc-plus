@@ -45,7 +45,7 @@ export class Menus {
       button.addEventListener('mousedown', (event) => event.preventDefault());
       button.addEventListener('click', () => {
         button.blur();
-        const open = !this.isOpen(name);
+        const open = 'checked' in button ? Boolean(button.checked) : !this.isOpen(name);
         this.set(name, open);
         this.toggled(name, open);
       });
@@ -54,12 +54,15 @@ export class Menus {
   }
 
   isOpen(name: MenuName): boolean {
-    return this.buttons.get(name)?.getAttribute('aria-pressed') === 'true';
+    const toggle = this.buttons.get(name);
+    return toggle && 'checked' in toggle ? Boolean(toggle.checked) : toggle?.getAttribute('aria-pressed') === 'true';
   }
 
   /** Show or hide a menu and its button's state, without reporting a toggle. */
   set(name: MenuName, open: boolean): void {
-    this.buttons.get(name)?.setAttribute('aria-pressed', String(open));
+    const toggle = this.buttons.get(name);
+    if (toggle && 'checked' in toggle) toggle.checked = open;
+    else toggle?.setAttribute('aria-pressed', String(open));
     const panel = this.panels.get(name);
     if (panel !== undefined) {
       panel.hidden = !open;

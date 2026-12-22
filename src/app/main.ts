@@ -145,6 +145,7 @@ import { PracticePanel } from './practice-panel';
 import { flyExample, type Example } from './instructor';
 import { DEFAULT_CONFIGURATION_ID } from '../data/config';
 import { propellerLever } from './engine-status';
+import { HudChoices } from './hud-choices';
 import { FloodingOption } from './flooding-option';
 import { missionPlacement } from './mission-start';
 import { StandardLoan } from './standard-loan';
@@ -353,9 +354,9 @@ export function startViewer(host: FrameHost): void {
   flight.obstacleTest = (before,after) => viewer.fields.obstacles.hit(before,after,viewer.airframe.dimensions);
   const panel = new CalibrationOverlay(calibrationElement, calibration);
 
-  // The toolbar: the instruments, the key legend and the lessons each sit
-  // behind a button. The input menu is the calibration panel, which `I` and `Esc`
+  // Readings are independent choices, not mutually exclusive menus. The input menu is the calibration panel, which `I` and `Esc`
   // also open and close, so its button follows `calibration.isOpen` on every tick.
+  const choices = new HudChoices();
   const menus = new Menus(
     menuElement('#toolbar'),
     {
@@ -364,11 +365,7 @@ export function startViewer(host: FrameHost): void {
       lesson: menuElement('#menu-lesson'),
     },
     (name, open) => {
-      if (open) {
-        for (const other of ['lesson','instruments','controls'] as const) {
-          if (name !== other) menus.set(other, false);
-        }
-      }
+      if (name === 'controls' || name === 'instruments') choices.set(name, open);
       if (name === 'input') {
         panel.toggle(readGamepads(host.gamepads));
       }
@@ -398,14 +395,33 @@ export function startViewer(host: FrameHost): void {
     menuElement('#hud-strip'),
     menuElement('#hud-more-toggle') as HTMLButtonElement,
     menuElement('#hud-more-panel'),
-    Array.from(document.querySelectorAll<HTMLElement>('[data-hud-extra]')),
   );
+  const drawer = menuElement('#hud-more-panel');
+  for (const box of drawer.querySelectorAll<HTMLInputElement>('input[data-reading]')) {
+    const name = box.dataset.reading!;
+    const reading = menuElement('#' + name);
+    box.checked = choices.has(name);
+    reading.hidden = !box.checked;
+    box.addEventListener('change', () => {
+      reading.hidden = !box.checked;
+      choices.set(name, box.checked);
+    });
+  }
+  drawer.addEventListener('click', event => {
+    if ((event.target as Element).closest('button')) hudStrip.set(false);
+  });
+  const strip = menuElement('#hud-strip');
+  new ResizeObserver(() => {
+    menuElement('#inflight').style.setProperty('--readings-height', `${strip.offsetHeight}px`);
+  }).observe(strip);
   const setControlLabel = (label: string): void => {
     menuElement('#home-device').textContent = label;
   };
   if (deck.touch) setControlLabel('Táctil');
   const enterFlightScreen = (): void => {
     screen = 'flight';
+    hudStrip.set(false);
+    for (const name of ['controls', 'instruments'] as const) menus.set(name, choices.has(name));
     menuElement('#home').hidden = true;
     menuElement('#activities').hidden = true;
     menuElement('#onboarding').hidden = true;
@@ -435,7 +451,7 @@ export function startViewer(host: FrameHost): void {
         // a device still has to be measured, and the answer says what kind of device it is.
         calibrate: (kind) => panel.openWith(kind, readGamepads(host.gamepads)),
       });
-      if (deck.touch || multiplayer.connected) menus.set('controls', false);
+      if (deck.touch || multiplayer.connected) menus.set('controls', choices.has('controls'));
     },
   );
   viewer.preview = true;
@@ -636,8 +652,6 @@ export function startViewer(host: FrameHost): void {
       cameras: () => viewer.cameras,
       changed: () => {
         renderLesson();
-        menus.set('controls', false);
-        menus.set('instruments', false);
         menus.set('lesson', true); // Reveal an automatic crash/invalid-attempt debrief too.
       },
     }),
@@ -690,7 +704,6 @@ export function startViewer(host: FrameHost): void {
         keyboard.feel.release();
         keyboard.feel.setTrim(0);
         menus.set('lesson', false);
-        menus.set('controls', false);
       }
     }],
     [lessonFinish, () => lesson.finish()],
@@ -730,7 +743,7 @@ export function startViewer(host: FrameHost): void {
     enter: () => {
       if (lesson.active || calibration.isOpen || progressPanel.confirming) return undefined;
       pause(true);
-      for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
+      menus.set('lesson', false);
       deck.practice(false);
       return flight.aircraft;
     },
@@ -790,7 +803,7 @@ export function startViewer(host: FrameHost): void {
     wasPaused = paused;
     pause(true);
     deck.practice(false);
-    for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name,false);
+    menus.set('lesson', false);
     menuElement('#inflight').hidden = true;
     station.open();
   };
@@ -1307,7 +1320,7 @@ export function startViewer(host: FrameHost): void {
         lastHud = -Infinity;
         lastDiagnosis = -Infinity;
         deck.practice(false);
-        for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
+        menus.set('lesson', false);
       },
       preview: (enabled) => {
         viewer.preview = enabled;
@@ -1359,7 +1372,6 @@ export function startViewer(host: FrameHost): void {
         break;
       case 'school':
         pause(false);
-        hudStrip.set(true);
         practice.openPane('school');
         deck.practice(true);
         break;
@@ -1454,6 +1466,8 @@ export function startViewer(host: FrameHost): void {
   });
 
   window.addEventListener('keydown', (event) => {
+    if (event.target instanceof HTMLInputElement && drawer.contains(event.target) && event.code === 'Space') return;
+    if (hudStrip.expanded && event.key === 'Escape') { hudStrip.set(false); return; }
     // Before the repeat check, because a held key is still a gesture and this is
     // idempotent: the graph is built once and only a suspended context resumes.
     audio.unlock();
@@ -1566,7 +1580,7 @@ export function startViewer(host: FrameHost): void {
     if (event.code === 'KeyX') return changeRate();
     if (event.code === 'Escape') {
       deck.practice(false);
-      for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
+      menus.set('lesson', false);
     }
     if (lesson.active && lockedDuringAttempt(event.code)) {
       return;
@@ -1594,7 +1608,7 @@ export function startViewer(host: FrameHost): void {
     }
     if (event.code === CALIBRATION_KEY) {
       if (!calibration.isOpen) {
-        for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
+        menus.set('lesson', false);
       }
       // `I` is not a flight control either: it opens or closes the calibration panel
       // and the pilot never sees the key. The panel is opened on the pads the flight

@@ -37,37 +37,32 @@ function build() {
   const root = new Fake();
   const toggle = new Fake();
   const panel = new Fake();
-  const extras = [new Fake(), new Fake(), new Fake()];
   const strip = new HudStrip(
     root as unknown as HTMLElement,
     toggle as unknown as HTMLButtonElement,
     panel as unknown as HTMLElement,
-    extras as unknown as HTMLElement[],
   );
-  return { strip, root, toggle, panel, extras };
+  return { strip, root, toggle, panel };
 }
 
-describe('the slim HUD strip keeps the extra instruments behind Más', () => {
-  it('starts collapsed with speed, height and motor visible and extras hidden', () => {
-    const { strip, toggle, panel, extras } = build();
+describe('the flight drawer', () => {
+  it('starts collapsed with only the arrow', () => {
+    const { strip, toggle, panel } = build();
     expect(strip.expanded).toBe(false);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(panel.hidden).toBe(true);
-    expect(extras.every((extra) => extra.hidden)).toBe(true);
   });
 
-  it('toggles the extras and the existing tools with Más, remembering only the instance', () => {
-    const { strip, toggle, panel, extras } = build();
+  it('toggles the drawer independently from saved readings', () => {
+    const { strip, toggle, panel } = build();
     toggle.listeners.click?.();
     expect(strip.expanded).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(panel.hidden).toBe(false);
-    expect(extras.every((extra) => !extra.hidden)).toBe(true);
 
     toggle.listeners.click?.();
     expect(strip.expanded).toBe(false);
     expect(panel.hidden).toBe(true);
-    expect(extras.every((extra) => extra.hidden)).toBe(true);
 
     // A fresh session starts collapsed again: nothing is stored anywhere.
     const fresh = build();
@@ -77,19 +72,20 @@ describe('the slim HUD strip keeps the extra instruments behind Más', () => {
 });
 
 describe('the flight markup follows the slim strip design', () => {
-  it('puts the three primary readings in the strip and the extras behind data-hud-extra', () => {
+  it('offers ten independent choices, leaving flight alerts outside the drawer', () => {
     const strip = INDEX.slice(INDEX.indexOf('id="hud-strip"'), INDEX.indexOf('id="hud-more-panel"'));
-    expect(strip).toMatch(/id="menu-open"[\s\S]*☰ Menú/);
-    expect(strip).toMatch(/id="speed"[\s\S]*id="height"[\s\S]*id="power"/);
-    expect(strip).toMatch(/id="tank" hidden/);
-    expect(strip).toMatch(/id="hud-more-toggle"[\s\S]*Más/);
-    expect(INDEX).toMatch(/<div data-hud-extra hidden id="attitude"/);
-    expect(INDEX).toMatch(/<div data-hud-extra hidden>Ascenso/);
-    expect(INDEX).toMatch(/<div data-hud-extra hidden>Rumbo/);
-    expect(INDEX).toMatch(/<div data-hud-extra hidden id="energy">/);
+    expect(strip).toContain('aria-label="Opciones de vuelo"');
+    expect(strip).toContain('id="emergency-alert"');
+    expect(strip).not.toContain('id="menu-open"');
     const panel = INDEX.slice(INDEX.indexOf('id="hud-more-panel"'), INDEX.indexOf('id="stack"'));
-    expect(panel).toMatch(/id="map-toggle"/);
-    expect(panel).toMatch(/id="toolbar"/);
+    expect(panel.match(/type="checkbox"/g)).toHaveLength(10);
+    expect(panel).not.toMatch(/checked/);
+    for (const id of ['speed', 'height', 'power', 'climb', 'heading', 'energy', 'attitude']) {
+      expect(strip).toContain(`id="${id}"`);
+    }
+    for (const id of ['menu-open', 'practice-toggle', 'camera', 'slow', 'rewind', 'pause', 'open-garage']) {
+      expect(panel).toContain(`id="${id}"`);
+    }
   });
 
   it('keeps touch targets around 44 px and the flight strip clear of the sticks', () => {
