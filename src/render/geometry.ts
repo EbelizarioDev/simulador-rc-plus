@@ -1842,6 +1842,9 @@ export interface ShapeProfile {
     readonly planform?: readonly PanelPlanformPoint[];
     /** Where the ailerons end on a drawn outline, as a share of the half span. Omitted: the tip. */
     readonly aileronEndToHalfSpan?: number;
+    /** The wing's mid-plane over the thrust line, as a share of the length, read off a side drawing.
+     * Omitted: it follows from the cabin's roof. */
+    readonly midPlaneToLength?: number;
   };
   readonly tailplane: {
     /**
@@ -2447,44 +2450,85 @@ export const T28_PROFILE: ShapeProfile = {
   textureStem: 'trojan',
 };
 
-/** The smallest Ranger: the 1220's proportions, which its own published length nearly matches. */
+/**
+ * The smallest Ranger, read off the drawings in its own instruction manual (page 3).
+ *
+ * The side view gives the station of the wing's leading edge, its height and the cabin; the wing's
+ * plan gives the straight centre section, the break at 0.41 of the half span and the tip. The chord
+ * is scaled so the outline, with its centre filled in, encloses the published 12.3 dm².
+ */
 export const RANGER_850_PROFILE: ShapeProfile = {
   ...RANGER_PROFILE,
   aircraftNamePrefix: 'FMS Ranger 850',
   label: 'Ranger · 850 mm',
   textureStem: 'ranger850',
+  fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: 0.103 },
+  wing: {
+    ...RANGER_PROFILE.wing,
+    dihedralRad: 0.0085,
+    chordToSpan: 0.123 / 0.85 ** 2,
+    thicknessToChord: 0.118,
+    midPlaneToLength: 0.0842,
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: 0.411, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: 0.958, chordToRootChord: 0.708, leadingShiftToRootChord: 0.068 },
+      { u: 0.97, chordToRootChord: 0.695, leadingShiftToRootChord: 0.075 },
+      { u: 0.981, chordToRootChord: 0.674, leadingShiftToRootChord: 0.092 },
+      { u: 0.99, chordToRootChord: 0.633, leadingShiftToRootChord: 0.13 },
+      { u: 0.996, chordToRootChord: 0.587, leadingShiftToRootChord: 0.175 },
+      { u: 1, chordToRootChord: 0.539, leadingShiftToRootChord: 0.224 },
+    ],
+    aileronEndToHalfSpan: 0.888,
+  },
+  cabin: {
+    ...RANGER_PROFILE.cabin,
+    layout: { ...RANGER_PROFILE.cabin.layout, frontRamp: 0.164, roofFront: 0.21, rearRamp: 0.486, wingLeadingEdge: 0.21 },
+  },
+  nose: { ...RANGER_PROFILE.nose, spinnerLengthToPropRadius: 0.267 },
+  wheelWidthToRadius: 0.7,
+  noseWheelToMainRadius: 0.85,
+  markings: { wingTipCheckers: false },
 };
 
 /**
  * The largest Ranger, read off the line drawings in its instruction manual.
  *
- * The plan view (page 11) gives the straight centre section, the break at 0.44 of the half span,
- * the outer panel's two sweeps and a cabin 0.165 m wide. The chord is scaled so the outline
- * encloses the published 45.6 dm². The wheels are measured on the cover and the front view.
+ * The plan view (page 11) gives the straight centre section, the break at 0.44 of the half span and
+ * the outer panel's two sweeps, and the kit drawings (page 3) the side view, the tip and the end of
+ * the ailerons. The chord is scaled so the outline encloses the published 45.6 dm². The wheels are
+ * measured on the cover and the front view.
  */
 export const RANGER_1800_PROFILE: ShapeProfile = {
   ...RANGER_PROFILE,
   aircraftNamePrefix: 'FMS Ranger 1800',
   label: 'Ranger · 1800 mm',
   textureStem: 'ranger1800',
-  fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: 0.097 },
+  fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: 0.0917 },
   wing: {
     ...RANGER_PROFILE.wing,
+    dihedralRad: 0.035,
     chordToSpan: 0.456 / 1.8 ** 2,
+    thicknessToChord: 0.12,
+    midPlaneToLength: 0.0929,
     planform: [
       { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
       { u: 0.44, chordToRootChord: 1, leadingShiftToRootChord: 0 },
-      { u: 0.93, chordToRootChord: 0.793, leadingShiftToRootChord: 0.0625 },
-      { u: 0.955, chordToRootChord: 0.768, leadingShiftToRootChord: 0.076 },
-      { u: 0.975, chordToRootChord: 0.72, leadingShiftToRootChord: 0.11 },
-      { u: 0.99, chordToRootChord: 0.632, leadingShiftToRootChord: 0.18 },
-      { u: 0.997, chordToRootChord: 0.53, leadingShiftToRootChord: 0.265 },
-      { u: 1, chordToRootChord: 0.43, leadingShiftToRootChord: 0.35 },
+      { u: 0.957, chordToRootChord: 0.745, leadingShiftToRootChord: 0.077 },
+      { u: 0.972, chordToRootChord: 0.712, leadingShiftToRootChord: 0.105 },
+      { u: 0.984, chordToRootChord: 0.667, leadingShiftToRootChord: 0.146 },
+      { u: 0.993, chordToRootChord: 0.612, leadingShiftToRootChord: 0.198 },
+      { u: 1, chordToRootChord: 0.547, leadingShiftToRootChord: 0.26 },
     ],
-    aileronEndToHalfSpan: 0.93,
+    aileronEndToHalfSpan: 0.9,
   },
-  wheelWidthToRadius: 0.8,
-  noseWheelToMainRadius: 0.7,
+  cabin: {
+    ...RANGER_PROFILE.cabin,
+    layout: { ...RANGER_PROFILE.cabin.layout, frontRamp: 0.186, roofFront: 0.242, rearRamp: 0.504, wingLeadingEdge: 0.2424 },
+  },
+  nose: { ...RANGER_PROFILE.nose, spinnerLengthToPropRadius: 0.325 },
+  wheelWidthToRadius: 0.7,
+  noseWheelToMainRadius: 0.66,
   navLightRadiusToWheelRadius: 0.085,
   markings: { wingTipCheckers: false },
 };
@@ -3212,8 +3256,9 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   // `onRoof` is a Super Cub's mount: the wing stands on the crown, so its lowest skin is the
   // cabin's roof and the whole section is above it — you sit under the wing, not in it. The
   // flush crown keeps the Ranger's own arithmetic, unchanged to the last bit.
-  const wingMidPlaneY =
-    profile.wing.mount === 'onRoof'
+  const wingMidPlaneY = profile.wing.midPlaneToLength !== undefined
+    ? profile.wing.midPlaneToLength * geometry.overallLength
+    : profile.wing.mount === 'onRoof'
       ? cabin.roofY + airfoilLowestHalfThickness(wingRootThickness)
       : profile.wing.mount === 'lowWing'
         ? fuselageShapeAt(frame, layout.wingLeadingEdge).bottom + fuselageHeight * 0.28

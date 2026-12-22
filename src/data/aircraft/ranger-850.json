@@ -1,11 +1,11 @@
 {
   "name": "FMS Ranger 850 mm",
-  "notes": "Smallest of the three Rangers (S6 of odd/tasks/selector-y-piezas.md). Published figures from https://www.fmshobby.com/products/fms-850mm-33-4-ranger-pnp and https://www.hobbyzone.com/products/ranger-850mm-pnp-w-reflex-v2: span 850 mm, length 657 mm, flying weight 290-305 g, motor 2315 KV3850, 2S 7.4 V 850 mAh, propeller 6x5, CG 40-50 mm behind the leading edge, four channels, no flaps, about 5 minutes, tricycle gear. Everything else is provisional and says on what it rests; most of it is scaled from ranger-v2-1220.json, by the span ratio 850/1220 = 0.697 across and in height and by the length ratio 657/947 = 0.694 along the fuselage.",
+  "notes": "Smallest of the three Rangers (S6 of odd/tasks/selector-y-piezas.md). Published figures from https://www.fmshobby.com/products/fms-850mm-33-4-ranger-pnp and https://www.hobbyzone.com/products/ranger-850mm-pnp-w-reflex-v2: span 850 mm, length 657 mm, wing area 12.3 dm2, loading 23.6 g/dm2 (also at https://www.greathobbies.com, FMS123PX), flying weight 290-305 g, motor 2315 KV3850, 2S 7.4 V 850 mAh, propeller 6x5, CG 40-50 mm behind the leading edge, four channels, no flaps, about 5 minutes, tricycle gear. The maker's 850mm Ranger instruction manual repeats area, loading and a weight of about 290 g (page 3) and draws the side view, the wing's plan and the gear; 'manual drawing' below means proportions read off those against the published span and length. Everything else is provisional and says on what it rests; most of it is scaled from ranger-v2-1220.json, by the span ratio 850/1220 = 0.697 across and in height and by the length ratio 657/947 = 0.694 along the fuselage.",
   "geometry": {
     "provenance": "estimated",
-    "assumption": "Span 0.850 m and length 0.657 m are published. The rest is provisional: no wing or tail area is published for this size, so the 1220's areas are scaled by the square of the span ratio (0.4854), 0.254 to 0.1233 m2, 0.036 to 0.0175 m2 and 0.022 to 0.0107 m2, and its tail span by the ratio, 0.420 to 0.293 m. Settled by tracing the panels on paper.",
+    "assumption": "Span 0.850 m, length 0.657 m and wing area 0.123 m2 are published. The tail is provisional: the 1220's areas scaled by the square of the span ratio (0.4854), 0.036 to 0.0175 m2 and 0.022 to 0.0107 m2, and its tail span by the ratio, 0.420 to 0.293 m. The manual drawing shows a larger tailplane, about 0.322 m across, and the model is drawn with it; the flown tail keeps these figures so that the look and the handling change separately. Settled by tracing the panels on paper.",
     "wingspan": 0.85,
-    "wingArea": 0.1233,
+    "wingArea": 0.123,
     "overallLength": 0.657,
     "horizontalTailSpan": 0.293,
     "horizontalTailArea": 0.0175,
@@ -19,8 +19,8 @@
   },
   "mass": {
     "provenance": "published",
-    "assumption": "Flying weight 290-305 g and CG 40-50 mm are published. 0.2975 kg and 0.045 m are the midpoints of those ranges, not measurements.",
-    "allUpMass": 0.2975,
+    "assumption": "Flying weight 290-305 g, loading 23.6 g/dm2 and CG 40-50 mm are published. 0.290 kg is the weight that gives the published loading on the published 12.3 dm2, and the one in the manual. 0.045 m is the midpoint of the CG range, not a measurement.",
+    "allUpMass": 0.29,
     "cgFromLeadingEdge": {
       "min": 0.04,
       "max": 0.05,
@@ -29,7 +29,7 @@
   },
   "pointMasses": {
     "provenance": "estimated",
-    "assumption": "Provisional: no published inertia. Seven points summing to 0.2975 kg, using the 1220's layout. The motor is weighed as the class of a 2315 outrunner with propeller (22 g) and the battery as the class of a 2S 850 mAh pack (55 g). The wing halves sit at the span over the square root of 12, 0.245 m, and above the CG, so that the first moments cancel in x and z. Settled by a pendulum test.",
+    "assumption": "Provisional: no published inertia. Seven points summing to 0.290 kg, using the 1220's layout. The motor is weighed as the class of a 2315 outrunner with propeller (22 g) and the battery as the class of a 2S 850 mAh pack (55 g). The wing halves sit at the span over the square root of 12, 0.245 m, and above the CG, so that the first moments cancel in x and z. Settled by a pendulum test.",
     "items": [
       { "label": "wingLeft", "mass": 0.025, "offset": { "x": 0, "y": -0.245, "z": -0.044 } },
       { "label": "wingRight", "mass": 0.025, "offset": { "x": 0, "y": 0.245, "z": -0.044 } },
@@ -37,7 +37,7 @@
       { "label": "tail", "mass": 0.0135, "offset": { "x": -0.347, "y": 0, "z": 0 } },
       { "label": "motor", "mass": 0.022, "offset": { "x": 0.2, "y": 0, "z": -0.014 } },
       { "label": "battery", "mass": 0.055, "offset": { "x": 0.02, "y": 0, "z": 0.014 } },
-      { "label": "systems", "mass": 0.087, "offset": { "x": 0, "y": 0, "z": 0.02 } }
+      { "label": "systems", "mass": 0.0795, "offset": { "x": 0, "y": 0, "z": 0.022 } }
     ]
   },
   "lift": {
@@ -66,7 +66,7 @@
   },
   "control": {
     "provenance": "estimated",
-    "assumption": "Provisional: no throw table was found for this size. The 1220's published throws are scaled by the span ratio and rounded to whole millimetres, over chords scaled the same way, so each surface moves through nearly the 1220's angle: 9.1, 9.6 and 9.4 degrees at the rates flown. Rates flown follow the 1220 except for the rudder, which stays on low because the shorter tail is already quick. No flaps: published as a four-channel model.",
+    "assumption": "Provisional: the 1220's published throws scaled by the span ratio and rounded to whole millimetres, over chords scaled the same way, so each surface moves through nearly the 1220's angle: 9.1, 9.6 and 9.4 degrees at the rates flown. The manual (page 7) does suggest a table, elevator 15/20, aileron 20/25 and rudder 15/20 mm, about 30 degrees of aileron at the low rate. It is not flown here: with the effectiveness fitted on the 1220 it would roll and pitch some three times as fast, and that is a change of handling to decide on its own. Rates flown follow the 1220 except for the rudder, which stays on low because the shorter tail is already quick. No flaps: published as a four-channel model.",
     "maxDeflectionMm": {
       "aileron": { "low": 6, "high": 7 },
       "elevator": { "low": 7, "high": 10 },
@@ -87,10 +87,10 @@
   },
   "thrust": {
     "provenance": "estimated",
-    "assumption": "Provisional: static thrust is not published. thrustToWeightRatio 0.93 is the 1220's owner-reported ratio, taken as the family's: 2.71 N. designRpm is solved from it. The 1220's own figures (9.94 N at 9000 rpm on 0.254 m) give a thrust coefficient of 0.0867, and 2.71 N on the published 0.1524 m propeller then needs 13 000 rpm. The no-load rule used on the larger models (KV x volts x 0.75 = 21 400 rpm) would give 2.7 times that thrust, which does not fit a pack of 850 mAh lasting the published 5 minutes, so it is not used here. Settled with a tachometer and a pull on a kitchen scale.",
+    "assumption": "Provisional: static thrust is not published. thrustToWeightRatio 0.93 is the 1220's owner-reported ratio, taken as the family's: 2.64 N. designRpm is solved from it. The 1220's own figures (9.94 N at 9000 rpm on 0.254 m) give a thrust coefficient of 0.0867, and 2.64 N on the published 0.1524 m propeller then needs 12 800 rpm. The no-load rule used on the larger models (KV x volts x 0.75 = 21 400 rpm) would give 2.8 times that thrust, which does not fit a pack of 850 mAh lasting the published 5 minutes, so it is not used here. Settled with a tachometer and a pull on a kitchen scale.",
     "thrustToWeightRatio": 0.93,
     "responseTimeConstantSeconds": 0.02,
-    "designRpm": 13000,
+    "designRpm": 12800,
     "cruiseThrottleFraction": 0.5
   },
   "prop": {
@@ -106,25 +106,25 @@
   },
   "gear": {
     "provenance": "estimated",
-    "assumption": "Tricycle is published; every station is provisional, scaled from the 1220's (owner-placed nose wheel, factory side view for the mains) by the length ratio along the fuselage and the span ratio across it. The small fixed wheels are 39 mm across, the 1220's 56 mm scaled. The CG stands 93 mm above the strip, which leaves 16 mm under the propeller. Friction, rolling resistance and steering are the 1220's; the brake torque is scaled by weight and wheel radius. Settled with a tape.",
+    "assumption": "Tricycle is published; every station is provisional and read off the manual drawing against the published length, with the mains checked on the maker's photographs: the nose wheel 124 mm ahead of the CG and the mains 40 mm behind it, which leaves 24 percent of the weight on the nose. The front view gives a 0.180 m track and main wheels of about 43 mm. The nose wheel is drawn a little smaller, but the core has one radius for all three, so its contact point is right and only the drawing uses the smaller tyre. The CG stands 115 mm above the strip, which leaves 39 mm under the propeller. Friction, rolling resistance and steering are the 1220's; the brake torque is scaled by weight and wheel radius. Settled with a tape.",
     "layout": "tricycle",
-    "mainWheelArmBehindCg": 0.016,
-    "noseWheelArmAheadOfCg": 0.083,
-    "halfTrack": 0.089,
-    "wheelRadius": 0.0195,
-    "axleHeightBelowCg": 0.0732,
+    "mainWheelArmBehindCg": 0.04,
+    "noseWheelArmAheadOfCg": 0.124,
+    "halfTrack": 0.09,
+    "wheelRadius": 0.0215,
+    "axleHeightBelowCg": 0.0935,
     "tyreFrictionCoefficient": 0.6,
     "rollingResistanceCoefficient": 0.03,
-    "brakeTorquePerWheelNm": 0.0076,
+    "brakeTorquePerWheelNm": 0.0082,
     "steeringLimitRad": 0.35
   },
   "tailHardPoint": {
     "provenance": "estimated",
-    "assumption": "Provisional, as on the 1220: the lowest point of the drawn tail cap, one published length behind the spinner. See docs/adr/0007-tail-hard-point-and-fifth-damage-zone.md.",
+    "assumption": "Provisional, the lowest point of the drawn stern. The manual drawing ends the fuselage ahead of the rudder, 555 mm behind the spinner: the published length runs on to the swept fin's tip. See docs/adr/0007-tail-hard-point-and-fifth-damage-zone.md.",
     "offset": {
-      "x": -0.4149,
+      "x": -0.3723,
       "y": 0.0,
-      "z": 0.0103
+      "z": 0.0258
     }
   },
   "derivatives": {

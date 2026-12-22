@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { stripState } from '../../src/app/flight';
 import { paints, repaint } from '../../src/app/traffic';
 import { NEUTRAL_CONTROLS as neutral } from '../../src/core/forces';
+import { restingPitchRad } from '../../src/core/ground';
 import { initialState } from '../../src/core/simulation';
 import { RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../../src/data/aircraft/registry';
 import { CONFIGURATION_ENTRIES } from '../../src/data/config';
@@ -58,8 +59,14 @@ describe.each([RANGER_850_ID, RANGER_ID, RANGER_1800_ID])('%s on a tail wheel', 
   it('stands nose-up with all three tyres on the strip, and steers the tail wheel', () => {
     const model = buildFlightModel(aircraft);
     model.update(stripState(aircraft), 0, neutral);
-    for (const tyre of [model.wheels.mainLeft, model.wheels.mainRight, model.thirdWheel]) {
-      expect(box(tyre).min.y).toBeCloseTo(0, 3);
+    // The core meets the strip straight below the axle in the airframe's axes, so a tyre on a tilted
+    // airframe reaches that much lower: under a millimetre on the largest.
+    const tilt = 1 - Math.cos(restingPitchRad(aircraft));
+    const { wheelRadius, thirdWheelRadius } = model.dimensions.gear;
+    for (const [tyre, radius] of [[model.wheels.mainLeft, wheelRadius], [model.wheels.mainRight, wheelRadius],
+      [model.thirdWheel, thirdWheelRadius]] as const) {
+      expect(radius * tilt).toBeLessThan(0.001);
+      expect(box(tyre).min.y).toBeCloseTo(-radius * tilt, 4);
     }
     expect(box(model.parts.fuselage).min.y).toBeGreaterThan(0.01);
     model.update(stripState(aircraft), 0, { ...neutral, rudder: 1 });

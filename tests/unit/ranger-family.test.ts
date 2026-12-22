@@ -30,11 +30,14 @@ const ascending = (values: number[]): void => {
 };
 
 describe('published figures', () => {
-  it('850 mm: span, length, weight, CG and propeller', () => {
+  it('850 mm: span, length, area, loading, weight, CG and propeller', () => {
     expect(small.geometry.wingspan).toBe(0.85);
     expect(small.geometry.overallLength).toBe(0.657);
     expect(small.mass.allUpMass).toBeGreaterThanOrEqual(0.29);
     expect(small.mass.allUpMass).toBeLessThanOrEqual(0.305);
+    // 12.3 dm² and 23.6 g/dm², on the box and in the manual.
+    expect(small.geometry.wingArea).toBe(0.123);
+    expect(wingLoading(small) * 10).toBeCloseTo(23.6, 1);
     expect(small.mass.cgFromLeadingEdge).toEqual({ min: 0.04, max: 0.05, nominal: 0.045 });
     expect(small.prop).toMatchObject({ provenance: 'published', blades: 2 });
     expect(small.prop.diameter).toBeCloseTo(6 * INCH, 6);
@@ -127,7 +130,8 @@ describe('damage limits', () => {
   it('survives a normal arrival and bends the gear in a hard one', () => {
     for (const aircraft of [small, large]) {
       expect(arrive(aircraft, 0.5)).toEqual(createDamageState());
-      expect(arrive(aircraft, 4).gear).toBeGreaterThan(0);
+      // The 850's published 290 g carry it just past 4 m/s.
+      expect(arrive(aircraft, 4.5).gear).toBeGreaterThan(0);
     }
   });
 });
