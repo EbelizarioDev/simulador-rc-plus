@@ -18,6 +18,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **S11** Sonido: "en los aviones ya diseñados debemos también agregar sonidos de motores diferentes, el acrobático quiero que por defecto sea nitro."
 - **S12** Nitro aprobado: "Completo, con apagón opcional": más empuje (empuje/peso 1,15 en el Ranger), más peso con el tanque lleno, combustible con indicador en el HUD (unos 8 minutos a fondo) que aligera el avión, ralentí que sigue empujando, respuesta con retraso y humo. "Que se pueda ahogar se activa en Ajustes": desactivado de serie. El eléctrico es inmediato y silencioso, y su batería pierde algo de fuerza al final. Cifras de partida, sin medir.
 - **S13** Motor en las Cub: "Ambas opciones, eléctrico y nitro, para que sea el gusto de cada uno". Super Cub y Cub clásico eligen motor en el taller, eléctrico de serie. T-28 con sonido radial.
+- **S14** Ranger de 1220 mm: "ambas versiones del ranger están mucho mejor modeladas que el ranger original. si te das cuenta las proporciones son bastante distintas, ¿será que puedes también afinar el ranger normal y el pa18? el pa18 dejalo para después pero el ranger normal si lo quiero de una vez, ya que es el que usamos como entrenador principal." Solo aspecto y proporciones: el vuelo no cambia.
 
 ## Tasks
 
@@ -31,6 +32,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T6 Rueda de cola y flaps como piezas | S7 | hecho en datos y modelo; falta el taller | plus-ranger |
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho en datos; falta conectarlo | ea6b30e |
 | T8 Efecto de los flaps | S8 | hecho | plus-ranger |
+| T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
 
 ## Log
 
