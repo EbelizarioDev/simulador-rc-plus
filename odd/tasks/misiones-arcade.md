@@ -25,7 +25,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 | T3 | S1, S5 | worker (context backstop) | hecho | 8127ce6 |
 | T4 | S2, S5 | worker (context backstop) | hecho | eef7ba1 |
 | T5 | S2, S5 | worker (context backstop) | hecho | 2ce5753 |
-| T6 | S3, S5 | por decidir | pendiente | |
+| T6 | S3, S5 | worker (context backstop) | hecho | 0853ca2 |
 | T7 | S3, S5 | por decidir | pendiente | |
 | T8 | S4, S5 | por decidir | pendiente | |
 | T9 | S1–S5 | inline | pendiente | |
@@ -35,7 +35,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 - T3: limbo con barra física (índice de obstáculos y despiece) y paso puntuado.
 - T4: revienta globos. Mejoras posibles tras la prueba del piloto: pista al globo más cercano relativa al rumbo (hoy en puntos cardinales) y arranque sin pausa.
 - T5: bombardeo de saquito. Tecla N (B son frenos y G viento) y botón táctil «Soltar».
-- T6: avión deportivo, datos de vuelo, registro y pruebas de física.
+- T6: avión deportivo, datos de vuelo y pruebas de física (sin registro: el registro va en T7). Medido: pérdida 7,38 m/s; crucero 19,6 m/s con 50 % de gas; vertical sostenida; alabeo a fondo 486 °/s frente a 101 °/s del Ranger, propio de recorridos 3D y muy nervioso con teclado: valorar recorrido reducido tras la prueba del piloto. Todas las cifras son estimaciones de clase (`docs/calibration/extra-300-1200.md`).
 - T7: avión deportivo, modelo 3D, pintura, hangar y selector.
 - T8: carrera multijugador sobre las salas existentes.
 - T9: build, `dist/Simulador-RC-Plus.html`, README, `docs/plan-plus.md` y `odd/HANDOFF.md`.
