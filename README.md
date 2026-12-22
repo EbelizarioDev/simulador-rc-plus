@@ -4,6 +4,18 @@ Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220 y el PA-
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
+## Volar con amigos
+
+[Abre el multijugador en Sites](https://ranger-rc-plus.jokeybutterfly4.chatgpt.site). Elige un nombre y uno de los ocho colores del Ranger. En **Crear sala** selecciona el campo y desmarca **Mostrar en salas públicas** si prefieres compartir el acceso solo por enlace o código. Quien tenga ese enlace o código puede entrar. La sala sigue abierta mientras quede algún piloto conectado.
+
+- Pulsa **Copiar invitación** y comparte el enlace. Tus amigos también pueden usar **Usar código**, entrar desde **Salas públicas** o crear su propia sala.
+- Cada piloto elige sus controles. Hay ocho plazas y un color por plaza. Si el color ya está en uso, la sala asigna otro y lo indica antes de volar.
+- Busca el número, el nombre y la distancia sobre cada compañero, o su color en el mapa. En **Sala** puedes enviar avisos de pista, copiar la invitación y salir.
+- El contacto entre aviones puede romper ambos Ranger en vuelo o durante el rodaje. Un golpe fuerte contra el suelo también puede separar las piezas. **R** devuelve el avión a su posición de salida. El servidor compara trayectorias en intervalos de tiempo compartidos. La calidad de la conexión y la frecuencia de cuadros afectan la precisión. Las piezas sueltas son visuales y no causan daños posteriores.
+- **Volar solo** conserva las lecciones y la Super Cub. En el HTML portátil puedes cambiar la pintura del Ranger sin conexión. El botón **Multijugador** abre Sites y requiere internet.
+
+Para probar salas locales con Node 22.18 o superior ejecuta `npm run multijugador` y abre dos sesiones en el puerto 5194. El servidor usa SQLite en memoria. `npm run test:multijugador` verifica el protocolo y las colisiones. `npm run build:sites` genera el Worker con el mismo protocolo para el enlace D1 `DB` y la migración de `drizzle/`.
+
 ## Primer vuelo
 
 Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla inicial. Prueba potencia, elevador, alerones y timón con el modelo en el hangar. Al terminar eliges el dispositivo de vuelo. Puedes repetir el tutorial desde **Práctica → Escuela** con el avión que tengas seleccionado.
@@ -18,7 +30,7 @@ Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla ini
 Para ver la **Super Cub** con matrícula **N3817Z**, pulsa **M**, después **H** y elige **Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se conserva en **Avión**. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
 1. Elige **Teclado** y pulsa **H**. Prueba **Perfil**, **Tren**, **Morro** y **Cotas**. En **Mandos** mueve las superficies con el motor detenido. Sal con **Esc**, pulsa **M** y repite con la Super Cub. **M** vuelve al Ranger. Cambiar de avión reinicia el vuelo.
-2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión y el campo también se eligen en la pantalla inicial. Puedes regular dirección, intensidad y ráfagas. La superficie es visual y los edificios y el relieve son decorativos.
+2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión y el campo también se eligen en la pantalla inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes rompen el avión. Tras un impacto, pulsa **R** o **Volver a pista**.
 3. En **Práctica → Escuela** elige **Eslalon**. Observa los mandos, cambia a cabina con **C** o el selector y pulsa **Tomar el mando**. **Espacio** continúa desde la muestra elegida. También hay aterrizaje, rizo y tonel. Los cuatro ejemplos se vuelan con el Ranger de serie, sin viento.
 4. En **Práctica → Volar** prueba **Pasada de precisión** y **Eslalon**. Cruza los ocho aros en orden. El ámbar es el siguiente. Se compara por aciertos, puntos y tiempo. El récord es por configuración y recorrido durante la sesión. Retroceder o tomar un ejemplo permite practicar sin sustituir el récord.
 5. Pulsa **L** para ver hasta 30 s con seis vistas, trazado, palancas, altura, velocidad y saltos a eventos. Las flechas avanzan por muestras, **Espacio** reproduce y **CSV** descarga los datos. **Esc** conserva el vuelo pausado. **Volver a este punto** recupera una muestra física y descarta el futuro.

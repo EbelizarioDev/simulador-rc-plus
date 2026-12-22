@@ -1,0 +1,367 @@
+import type { Viewer } from '../render/viewer';
+import type { Field } from '../render/fields';
+import type { AppFlight } from './flight';
+import { names } from './field-panel';
+import { paints, repaint, Traffic, type PilotInfo } from './traffic';
+
+const el = (id:string) => document.getElementById(id)!;
+const input = (id:string) => el(id) as HTMLInputElement;
+const messages = ['¡Despego!', 'Voy a aterrizar', 'Pista libre', '¡Buen vuelo!'];
+interface Room { room:string; title:string; field:Field; listed:boolean; seat:number; pilots:PilotInfo[] }
+interface Listing extends Room { total:number }
+
+class Failure extends Error {
+  constructor(message:string, readonly status:number) { super(message); }
+}
+async function api<T>(data?: object): Promise<T> {
+  try {
+    const response = await fetch('/api/flight', {
+      ...(data && {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),
+      cache:'no-store',signal:AbortSignal.timeout(6000),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Failure(result.error,response.status);
+    return result;
+  } catch (error) {
+    if (error instanceof Failure) throw error;
+    throw new Failure('Sin conexión con el servidor. Vuelve a intentarlo.',0);
+  }
+}
+
+/** Keep even the outside wing clear of lights and cones on the 12 m strip. */
+export function runwayPosition(seat:number): number {
+  return Math.floor(seat/2)*1.45*(seat%2 ? 1 : -1);
+}
+
+export class Multiplayer {
+  private lobby = el('lobbies');
+  private enabled = !!document.querySelector('meta[name="flight-server"]');
+  private color = 0;
+  private model?: Viewer['airframe'];
+  private room?: Room;
+  private token = '';
+  private flying = false;
+  private busy = false;
+  private listing = false;
+  private next = 0;
+  private now = 0;
+  private lastDraw = 0;
+  private radio: number | null = null;
+  private peers = new Map<number, Traffic>();
+  private roster = '';
+  private expired = false;
+  private failureSince: number | undefined;
+
+  constructor(private viewer: Viewer, private flight: AppFlight,
+      private setup: (field:Field,east:number)=>void) {
+    for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
+      const caption = document.createElement('div');
+      caption.textContent = 'Color del Ranger';
+      caption.append(document.createElement('strong'));
+      box.append(caption);
+      paints.forEach(([name,hex],i)=>{
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.title = name;
+        button.setAttribute('aria-label',name);
+        button.style.setProperty('--paint',hex);
+        button.onclick = () => { this.choose(i); button.blur(); };
+        box.append(button);
+      });
+    }
+    this.choose(0);
+    if (!this.enabled) {
+      el('online-mode').hidden = false;
+      el('online-mode').onclick = () => { location.href = 'https://ranger-rc-plus.jokeybutterfly4.chatgpt.site/'; };
+      return;
+    }
+    this.browse(true);
+    input('pilot-name').value = 'Piloto '+crypto.getRandomValues(new Uint16Array(1))[0]!%1000;
+    input('pilot-name').onfocus = () => input('pilot-name').select();
+    el('online-mode').hidden = false;
+    el('online-mode').onclick = () => this.browse(true);
+    el('solo-mode').onclick = () => this.browse(false);
+    el('new-room').onclick = () => {
+      input('room-title').value = 'Vuelo de '+input('pilot-name').value.trim();
+      input('room-field').value = this.viewer.fields.current;
+      this.form('create-room');
+      input('room-title').select();
+    };
+    input('room-field').onchange = () => this.preview(input('room-field').value);
+    el('by-code').onclick = () => { this.form('join-room'); input('room-code').focus(); };
+    el('refresh').onclick = () => void this.refresh();
+    document.querySelectorAll<HTMLButtonElement>('.cancel').forEach(b => b.onclick = () => {
+      this.form('');
+      history.replaceState(null,'',location.pathname);
+    });
+    for (const id of ['create-room','join-room']) {
+      el(id).onsubmit = e => {
+        e.preventDefault();
+        void this.enter(id === 'create-room' ? undefined : input('room-code').value.trim().toUpperCase());
+      };
+    }
+    const code = location.hash.slice(1).toUpperCase();
+    if (/^[A-Z2-9]{8}$/.test(code)) {
+      this.form('join-room');
+      input('room-code').value = code;
+    }
+    el('invite').onclick = async () => {
+      const link = location.href;
+      try {
+        await navigator.clipboard.writeText(link);
+        el('invite').textContent = 'Enlace copiado';
+        el('invite').onblur = () => el('invite').textContent = 'Copiar invitación';
+      } catch {
+        const field = input('invite-fallback');
+        field.hidden = false;
+        field.value = link;
+        field.select();
+      }
+    };
+    el('leave').onclick = () => {
+      this.leave();
+      history.replaceState(null,'',location.pathname);
+      location.reload();
+    };
+    window.addEventListener('pagehide',()=>this.leave());
+    el('squad').onclick = () => this.panel(el('squad-panel').hidden);
+    messages.forEach((message,i)=>{
+      const button = document.createElement('button');
+      button.textContent = message;
+      button.onclick = () => { this.radio = i; this.panel(false); };
+      el('radio').append(button);
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-onboarding-choice]').forEach(original=>{
+      const button = document.createElement('button');
+      button.append(original.querySelector('svg')!.cloneNode(true),
+        original.querySelector('.onboarding__label')!.textContent!);
+      button.onclick = () => {
+        this.lobby.hidden = true;
+        el('onboarding').inert = false;
+        document.body.append(el('squad-panel'));
+        this.panel(false);
+        el('squad').hidden = el('radio').hidden = false;
+        original.click();
+        this.next = 0;
+      };
+      el('devices').append(button);
+    });
+  }
+
+  get connected(): boolean { return !!this.room; }
+
+  private browse(on:boolean): void {
+    if (this.busy || this.connected) return;
+    if (on && this.viewer.airframe.dimensions.profile.textureStem === 'cub') el('preview-aircraft').click();
+    this.lobby.hidden = !on;
+    el('onboarding').inert = on;
+    if (!on) document.querySelector<HTMLButtonElement>('[data-onboarding-choice]')!.focus();
+    this.next = 0;
+  }
+
+  private form(id:string): void {
+    el('options').hidden = el('directory-list').hidden = !!id;
+    el('join-room').hidden = id !== 'join-room';
+    el('create-room').hidden = id !== 'create-room';
+    el('network-error').textContent = '';
+  }
+
+  private preview(field:string): void {
+    input('field-site').value = field;
+    input('field-site').dispatchEvent(new Event('change'));
+  }
+
+  private panel(open:boolean): void {
+    el('squad-panel').hidden = !open;
+    el('squad').setAttribute('aria-expanded',String(open));
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }
+
+  private choose(color:number): void {
+    this.color = color;
+    for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
+      box.querySelector('strong')!.textContent = paints[color]![0];
+      box.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===color)));
+    }
+    this.model = this.viewer.airframe;
+    repaint(this.model,color);
+    el('solo-paint').hidden = el('menu-paint').hidden =
+      this.connected || this.model.dimensions.profile.textureStem === 'cub';
+  }
+
+  private async refresh(): Promise<void> {
+    if (this.listing) return;
+    this.listing = true;
+    this.next = this.now+4500;
+    try {
+      const list = await api<Listing[]>();
+      const rooms = el('rooms');
+      if (rooms.dataset.list === JSON.stringify(list) && list.length) return;
+      rooms.dataset.list = JSON.stringify(list);
+      if (!list.length) {
+        rooms.textContent = 'Aún no hay salas. Crea la primera e invita a tus amigos.';
+        return;
+      }
+      rooms.replaceChildren(...list.map(item=>{
+        const button = document.createElement('button');
+        const title = document.createElement('strong');
+        title.textContent = item.title;
+        const count = document.createElement('span');
+        count.textContent = item.total+'/8 · '+(item.total<8?'Unirme':'Llena');
+        button.append(title,count,names[item.field]);
+        button.disabled = item.total>=8;
+        button.onclick = () => void this.enter(item.room);
+        return button;
+      }));
+    } catch (error) { delete el('rooms').dataset.list; el('rooms').textContent = (error as Error).message; }
+    finally { this.listing = false; }
+  }
+
+  private async enter(code?:string): Promise<void> {
+    if (this.busy || this.room) return;
+    this.busy = true;
+    el('directory').inert = true;
+    el('network-error').textContent = 'Conectando…';
+    try {
+      const room = await api<Room & {token:string}>({
+        action: code === undefined ? 'create' : 'join', room:code,
+        color:this.color, name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
+        field:input('room-field').value, listed:input('listed').checked,
+      });
+      this.room = room;
+      this.token = room.token;
+      history.replaceState(null,'','#'+room.room);
+      const me = room.pilots.find(p=>p.seat===room.seat)!;
+      const change = this.color !== me.color;
+      const east = runwayPosition(room.seat);
+      this.setup(room.field,east);
+      this.choose(me.color);
+      el('network-error').textContent = '';
+      el('directory').hidden = el('solo-mode').hidden = true;
+      el('ready').hidden = el('squad-panel').hidden = false;
+      el('ready-panel').append(el('squad-panel'));
+      el('room-name').textContent = room.title;
+      el('room-info').textContent = names[room.field]+' · '+(room.listed?'Pública':'Privada');
+      el('room-status').textContent = change ? 'Tu color estaba ocupado. Vuelas en '+paints[me.color]![0].toLowerCase()+'.' : '';
+      el('invite-code').textContent = room.room;
+      document.querySelector<HTMLElement>('[data-menu="lesson"]')!.hidden = true;
+      this.receive(room);
+      this.next = 0;
+    } catch (error) { el('network-error').textContent = (error as Error).message; }
+    finally { el('directory').inert = false; this.busy = false; }
+  }
+
+  private leave(): void {
+    if (!this.room || !this.token) return;
+    const data = JSON.stringify({action:'leave',room:this.room.room,token:this.token});
+    navigator.sendBeacon('/api/flight',new Blob([data],{type:'application/json'}));
+    this.token = '';
+  }
+
+  handleKey(event:KeyboardEvent): boolean {
+    if (!this.lobby.hidden) {
+      if (event.key==='Escape' && !this.connected) {
+        if (el('options').hidden) this.form('');
+        else this.browse(false);
+      }
+      return true;
+    }
+    if (this.connected && event.key==='Escape') this.panel(false);
+    return false;
+  }
+
+  tick(now:number, flying:boolean): void {
+    this.now = now;
+    if (this.model !== this.viewer.airframe) this.choose(this.color);
+    if (!this.enabled || this.expired) return;
+    this.flying = flying;
+    for (const peer of this.peers.values()) peer.show(flying);
+    if (now < this.next || this.busy) return;
+    if (this.room) void this.sync();
+    else if (!this.lobby.hidden && !el('directory-list').hidden) void this.refresh();
+  }
+
+  private async sync(): Promise<void> {
+    this.busy = true;
+    const {position:p,attitude:q,velocity:v} = this.flight.state;
+    const pose = this.flying ? [p.x,p.y,p.z,q.x,q.y,q.z,q.w,this.flight.controls.throttle,
+      v.x,v.y,v.z,Number(this.flight.crashed),this.flight.generation] : null;
+    this.next = this.now + (this.flying && this.room!.pilots.length>1 ? 160 : 900);
+    const radio = this.radio;
+    try {
+      const data = await api<Room>({action:'sync',room:this.room!.room,token:this.token,pose,radio});
+      if (this.radio===radio) this.radio = null;
+      if (el('room-status').dataset.retry) {
+        el('room-status').textContent = '';
+        delete el('room-status').dataset.retry;
+      }
+      this.failureSince = undefined;
+      this.receive(data);
+    } catch (error) {
+      this.expired = error instanceof Failure && error.status===410;
+      this.next = this.now+1200;
+      el('room-status').dataset.retry = '1';
+      el('room-status').textContent = this.expired ? 'Sesión terminada. Sal para volver a la lista.' : 'Reconectando…';
+      el('squad').textContent = this.expired ? 'Sin sala' : 'Reconectando…';
+      this.roster = '';
+      this.failureSince ??= this.now;
+      if (this.expired || this.now-this.failureSince>2500) {
+        for (const peer of this.peers.values()) peer.dispose();
+        this.peers.clear();
+        el('roster').replaceChildren();
+        el('transmission').hidden = true;
+        if (this.expired) el('devices').hidden = el('invite').hidden = true;
+      }
+    } finally { this.busy = false; }
+  }
+
+  private receive(room: Room): void {
+    this.room = room;
+    const roster = room.pilots.map(p=>[p.name,p.seat,p.color,!!p.pose,p.pose?.[11],p.radio].join('/')).join('|');
+    if (roster!==this.roster) {
+      this.roster = roster;
+      el('squad').textContent = 'Sala · '+room.pilots.length+'/8';
+      el('roster').replaceChildren(...room.pilots.map(p=>{
+        const row = document.createElement('div');
+        row.style.setProperty('--paint',paints[p.color]![1]);
+        const state = document.createElement('small');
+        state.textContent = p.radio!==null ? messages[p.radio]! : !p.pose ? 'En sala' : p.pose[11] ? 'Impacto' : 'En campo';
+        row.append('#'+p.seat+' '+p.name+(p.seat===room.seat?' (tú)':''),state);
+        return row;
+      }));
+      const traffic = room.pilots.filter(p=>p.radio!==null);
+      el('transmission').hidden = !traffic.length;
+      el('transmission').textContent = traffic.map(p=>'#'+p.seat+' '+p.name+' · '+messages[p.radio!]).join('   /   ');
+    }
+    for (const [seat,peer] of this.peers) {
+      if (!room.pilots.some(p=>p.seat===seat && p.pose)) {
+        peer.dispose();
+        this.peers.delete(seat);
+      }
+    }
+    for (const p of room.pilots) {
+      if (!p.pose) continue;
+      if (p.seat===room.seat) {
+        if (p.pose[11]) this.flight.collide(p.pose);
+        continue;
+      }
+      let peer = this.peers.get(p.seat);
+      if (!peer) {
+        peer = new Traffic(this.viewer);
+        this.peers.set(p.seat,peer);
+      }
+      peer.accept(p,this.now);
+      peer.show(this.flying);
+    }
+  }
+
+  draw(now:number): void {
+    const dt = Math.min(.075,(now-this.lastDraw)/1000);
+    this.lastDraw = now;
+    if (this.flying) for (const peer of this.peers.values()) peer.draw(now,dt);
+  }
+
+  labels(): void {
+    if (this.flying) for (const peer of this.peers.values()) peer.project();
+  }
+}

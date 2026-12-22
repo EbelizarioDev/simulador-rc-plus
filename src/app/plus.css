@@ -1,3 +1,4 @@
+@import "./multiplayer.css";
 @import "./intro.css";
 @import "./field.css";
 :root {
@@ -512,4 +513,16 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #emergency-alert span { font-size:10px }
   #emergency-alert button { font-size:11px; padding:9px }
   #deck:has(#emergency-alert:not([hidden])) #key-status { bottom:calc(100% + 55px) }
+}
+
+#banner:has(#respawn:not([hidden])) { z-index:5; padding:10px 14px }
+#banner #state-text { display:block }
+#banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {
+  display:inline-block; margin:8px 2px 0; padding:9px 11px; border:0; border-radius:8px;
+  font:650 14px var(--ui); cursor:pointer; background:var(--mint); color:#10242c
+}
+#banner:has(#respawn:not([hidden])) #review:not([hidden]) { background:#264252; color:white }
+@media(max-width:735px) {
+  #banner:has(#respawn:not([hidden])) {padding:8px;top:100px}
+  #banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {font-size:13px;padding:8px}
 }

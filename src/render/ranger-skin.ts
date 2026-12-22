@@ -1,11 +1,11 @@
-import { BufferAttribute, MeshStandardMaterial, Vector3, type Mesh } from 'three';
+import { Color, BufferAttribute, MeshStandardMaterial, Vector3, type Mesh } from 'three';
 
 // Coordinates in metres, projected in the neutral pose. The colour stays attached to the
 // hinged skin through its full travel. Smooth the edges at the actual pixel footprint.
 const COMMON = `
 varying vec3 vPaint;
 const vec3 ivory = vec3(.955,.958,.947);
-const vec3 red = vec3(.79,.009,.014);
+uniform vec3 rangerPaint;
 const vec3 navy = vec3(.007,.012,.070);
 float edge(float d) {
   float w = max(fwidth(d)*.56,.000018);
@@ -59,7 +59,7 @@ const BODY = `
 float belt=.001 + .013*x;
 float cowl=x-.238-.11*y;
 float slash=x+.175-.58*y;
-paint=mix(ivory,red,edge(y-belt)*edge(-cowl)*(1.-band(slash,.010)));
+paint=mix(ivory,rangerPaint,edge(y-belt)*edge(-cowl)*(1.-band(slash,.010)));
 // Navy chequers and a tapering belt, interrupted at the rear hatch.
 float stripe=y-belt+.005;
 float u=x+.46*stripe;
@@ -89,7 +89,7 @@ paint*=1.-.35*band(y-.093,.004);
 const WING = `
 float bottom=1.-edge(y-.096);
 float white=max(edge(x-.001),max(edge(.069-z),edge(z-.585)));
-paint=mix(red,ivory,max(white,bottom));
+paint=mix(rangerPaint,ivory,max(white,bottom));
 float checkX=bottom>.5 ? .0095 : .0014;
 float chess=rangeMask(z,.477,.585)*rangeMask(x,checkX,checkX+.054);
 float cells=sin((z-.477)*116.355)*sin((x-checkX)*116.355);
@@ -105,14 +105,14 @@ paint*=1.-.26*band(x+.045,.00045)*edge(.058-z);
 
 const TAIL = `
 float rim=max(edge(x+.514),edge(z-.201));
-paint=mix(ivory,red,rim);
+paint=mix(ivory,rangerPaint,rim);
 paint*=1.-.29*band(x+.5479,.00052);
 `;
 
 const FIN = `
 float lead=x+.38+.815*y;
 float cap=y-.111-.08*(x+.54);
-paint=mix(ivory,red,edge(max(lead,cap-.009)));
+paint=mix(ivory,rangerPaint,edge(max(lead,cap-.009)));
 float flag=min(-lead-.004,min(cap+.022,-cap));
 paint=mix(paint,navy,edge(flag));
 paint=mix(paint,ivory,band(cap+.011,.002)*edge(-x-.542)*edge(-.559-x+.44*y));
@@ -127,7 +127,10 @@ export function paintRanger(family: keyof typeof DYES, ...meshes: Mesh[]): void 
   const material = new MeshStandardMaterial({ roughness: .62 });
   material.name = 'Ranger · ' + family;
   material.customProgramCacheKey = () => 'ranger-skin-' + family;
+  const color = new Color(.79,.009,.014);
+  material.userData.rangerPaint = color;
   material.onBeforeCompile = shader => {
+    shader.uniforms.rangerPaint = { value: color };
     shader.vertexShader = 'attribute vec3 paintPoint; varying vec3 vPaint;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vPaint = paintPoint;');
     shader.fragmentShader = COMMON + (family === 'body' ? LETTERS : '') + shader.fragmentShader

@@ -56,6 +56,8 @@ import { RcPilot } from './rc-pilot';
 import type { Spot } from './pilot-position';
 import { frameObserver } from './observer-framing';
 export { observerZoom } from './observer-framing';
+import { Breakup } from './breakup';
+import { nedToThree } from './frame';
 import { CameraRig, type CameraMode } from './cameras';
 import {
   TONE_MAPPING_EXPOSURE,
@@ -101,6 +103,9 @@ export class Viewer {
   readonly renderer: WebGLRenderer;
 
   readonly scene: Scene;
+  private wreck: Breakup | undefined;
+  private wreckState: FlightState | undefined;
+  get falling(): boolean { return this.wreck?.moving ?? false; }
 
   /** The camera rig over the model on the screen; rebuilt with it by `setAircraft`. */
   cameras: CameraRig;
@@ -224,6 +229,8 @@ export class Viewer {
     const mode = this.cameras.mode;
     const aspect = this.cameras.camera.aspect;
 
+    this.wreck?.dispose();
+    this.wreck = undefined;
     disposeAirframe(this.airframe);
     this.airframe = buildFlightModel(aircraft);
     this.airframe.setClassicPaint?.(this.classicCub);
@@ -286,6 +293,21 @@ export class Viewer {
     }
     this.airframe.setDamage(damage);
     this.airframe.update(state, damage !== undefined && hasCriticalDamage(damage) ? 0 : dt, controls);
+    const broken = !!damage && hasCriticalDamage(damage) && !this.preview && !overview && !recordedWind;
+    if (this.wreck && (!broken || state !== this.wreckState)) {
+      this.wreck.dispose();
+      this.wreck = undefined;
+    }
+    if (broken) {
+      if (!this.wreck) {
+        this.wreck = new Breakup(this.scene,this.airframe,nedToThree(state.velocity),Math.round(state.position.y*10));
+        this.wreckState = state;
+        if (this.cameras.mode === 'cockpit') this.cameras.setMode('chase');
+      }
+      this.wreck.step(dt);
+      const {x,y,z} = this.wreck.center;
+      state = { ...state, position:{x,y:z,z:-y} };
+    }
     this.cameras.pilotSpot = this.fields.pilotSpot;
     // A zero delta normally snaps the chase rig to its station. On pause
     // keep its actual framing, including any lag accumulated in fast flight.
@@ -347,7 +369,7 @@ export class Viewer {
         this.classicCub);
     }
     this.cockpit.group.visible = inside;
-    this.airframe.group.visible = !inside;
+    this.airframe.group.visible = !inside && !broken;
     const spot = placement?.spot ?? this.fields.pilotSpot;
     const eye = (overview ?? camera).position;
     const distance = Math.hypot(eye.x-spot.north,eye.z-spot.east);
@@ -355,6 +377,7 @@ export class Viewer {
       (distance > 1.1 || eye.y > 2.8) && distance < 500;
     if (this.pilot.group.visible) this.pilot.pose(spot,position,this.sky.offset,placement?.walk,placement?.close);
     this.shade.place(this.airframe);
+    if (broken) this.shade.mesh.visible = false;
     this.renderer.render(this.scene, overview ?? camera);
     this.airframe.group.visible = true;
   }

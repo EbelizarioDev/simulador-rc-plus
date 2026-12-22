@@ -80,7 +80,7 @@ export class PracticePanel {
     const locked = this.lesson();
     if (this.inLesson !== locked) {
       this.inLesson = locked;
-      this.locked.forEach(control => { control.disabled = locked; });
+      this.locked.forEach(control => { control.disabled = locked || (control.id === 'field-site' && this.flight.inRoom); });
       element('practice-locked').hidden = !locked;
     }
     this.weather();

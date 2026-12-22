@@ -137,6 +137,7 @@
  * presses `Reemplazar`. Importing is refused while an attempt is running.
  */
 
+import { Multiplayer } from './multiplayer';
 import { FieldPanel } from './field-panel';
 import type { Fault } from './emergencies';
 import { PracticePanel } from './practice-panel';
@@ -328,6 +329,7 @@ export function startViewer(host: FrameHost): void {
     return;
   }
 
+  flight.obstacleTest = (before,after) => viewer.fields.obstacles.hit(before,after,viewer.airframe.dimensions);
   const panel = new CalibrationOverlay(calibrationElement, calibration);
 
   // The toolbar: the instruments, the aircraft selector and the key legend each sit
@@ -384,7 +386,7 @@ export function startViewer(host: FrameHost): void {
         // a device still has to be measured, and the answer says what kind of device it is.
         calibrate: (kind) => panel.openWith(kind, readGamepads(host.gamepads)),
       });
-      if (deck.touch) menus.set('controls', false);
+      if (deck.touch || multiplayer.connected) menus.set('controls', false);
     },
   );
   viewer.preview = true;
@@ -466,6 +468,14 @@ export function startViewer(host: FrameHost): void {
   menuElement('#preview-aircraft').addEventListener('click', () => {
     if (!onboarding.isOpen) return;
     selector.chooseAircraft(nextAircraft(selected).id);
+    lastDraw = -Infinity;
+  });
+  const multiplayer = new Multiplayer(viewer, flight, (field, east) => {
+    flight.inRoom = true;
+    flight.runwayEast = east;
+    selector.choose(DEFAULT_SELECTOR_STATE);
+    selector.setLocked(true);
+    fields.join(field);
     lastDraw = -Infinity;
   });
   const lessonTitle = menuElement('#lesson-title');
@@ -553,6 +563,7 @@ export function startViewer(host: FrameHost): void {
   );
   for (const [button, action] of [
     [lessonStart, () => {
+      if (multiplayer.connected) return;
       lesson.start();
       if (lesson.active) {
         pilot.setPrecision(false);
@@ -833,7 +844,7 @@ export function startViewer(host: FrameHost): void {
   });
   window.addEventListener('resize', () => replay.invalidate());
   deck.bind('camera', () => { if (!lesson.active) viewer.cycleCamera(); });
-  deck.bind('runway', () => {
+  for (const id of ['runway', 'respawn']) deck.bind(id, () => {
     if (!lesson.active) pilot.press('KeyR');
     deck.practice(false);
   });
@@ -876,6 +887,7 @@ export function startViewer(host: FrameHost): void {
     // Before the repeat check, because a held key is still a gesture and this is
     // idempotent: the graph is built once and only a suspended context resumes.
     audio.unlock();
+    if (multiplayer.handleKey(event)) return;
     if (intro.active) {
       intro.key(event);
       return;
@@ -1097,6 +1109,8 @@ export function startViewer(host: FrameHost): void {
 
   const frame = (): void => {
     const now = host.now();
+    multiplayer.tick(now, !onboarding.isOpen && !viewer.inspecting && !replay.active &&
+      !intro.active && !station.active && !parking.active);
     const running = !paused && !onboarding.isOpen && !document.hidden && !replay.active;
     const wallSeconds = (now - previous) / 1000;
     const elapsed = running ? Math.min(MAX_FRAME_SECONDS, wallSeconds) * (slow ? 0.5 : 1) : 0;
@@ -1184,15 +1198,17 @@ export function startViewer(host: FrameHost): void {
       // at full frame rate. Free-camera drags still repaint immediately.
       if (replay.active) {
         replay.draw(document.hidden ? 0 : Math.max(0, Math.min(wallSeconds, MAX_FRAME_SECONDS)));
-      } else if ((running && !flight.crashed) || viewer.cameras.mode === 'free' || now - lastDraw >= 150) {
+      } else if ((running && (!flight.crashed || viewer.falling || multiplayer.connected)) || viewer.cameras.mode === 'free' || now - lastDraw >= 150) {
         lastDraw = now;
         viewer.autoFrame = autoFrame && !lesson.active;
+        multiplayer.draw(now);
         viewer.render(
           flight.state,
           Math.min(Math.max(elapsed, 0), MAX_FRAME_SECONDS),
           flight.controls,
           flight.damage,
         );
+        multiplayer.labels();
         observer.draw(flight.state, !lesson.active && !economy && !deck.touch && !calibration.isOpen);
       }
 
@@ -1232,7 +1248,8 @@ export function startViewer(host: FrameHost): void {
             { aircraft: flight.aircraft, runwayHeadingRad: STRIP_HEADING_RAD },
           );
         }
-        const status = flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost);
+        const status = flight.crashed && !lesson.active ? undefined :
+          flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost);
         hud.update([
           ...(status === undefined ? [] : [status]),
           // What the progress keeper has to say (M9, T3): a browser that keeps nothing, a write that

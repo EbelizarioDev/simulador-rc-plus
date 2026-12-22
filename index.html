@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Simulador RC Plus · Escuela de vuelo</title>
+    <title>Simulador RC Plus · Ranger</title>
     <style>
       :root {
         color-scheme: dark;
@@ -677,9 +677,64 @@
   </head>
   <body>
     <canvas id="view"></canvas>
+    <section id="lobbies" hidden aria-label="Multijugador">
+      <header>
+        <div class="identity"><svg viewBox="0 0 56 34" width="46" aria-hidden="true"><path fill="currentColor" d="M0 8h21L28 0l7 8h21l-6 6H34l-6 17-6-17H6zM8 17h12l2 5h-9zm40 0H36l-2 5h9z"/></svg> SIMULADOR RC <strong>PLUS</strong></div>
+        <button id="solo-mode" type="button">Volar solo</button>
+      </header>
+      <div class="lobby-body">
+        <div id="directory">
+          <h1>Multijugador</h1>
+          <label for="pilot-name">Nombre de piloto</label>
+          <input id="pilot-name" maxlength="16" autocomplete="nickname" placeholder="Tu nombre">
+          <div id="ranger-paint" class="paint"></div>
+          <div class="pair" id="options">
+            <button class="primary" id="new-room"><span aria-hidden="true">+</span> Crear sala</button>
+            <button id="by-code">Usar código</button>
+          </div>
+          <form id="create-room" hidden>
+            <label for="room-title">Nombre de sala</label>
+            <input id="room-title" required maxlength="30">
+            <label for="room-field">Campo</label>
+            <select id="room-field"><option value="club">Club del Valle</option><option value="guamuchil">Guamúchil · COBAES</option><option value="mesa">Mesa Colorada</option></select>
+            <label><input id="listed" type="checkbox" checked> Mostrar en salas públicas</label>
+            <div class="pair"><button class="primary">Crear y entrar</button><button type="button" class="cancel">Cancelar</button></div>
+          </form>
+          <form id="join-room" hidden>
+            <label for="room-code">Código de invitación</label>
+            <input id="room-code" required maxlength="8" autocomplete="off" placeholder="8 caracteres">
+            <div class="pair"><button class="primary">Unirme</button><button type="button" class="cancel">Cancelar</button></div>
+          </form>
+          <div id="directory-list">
+            <div class="row"><h2>Salas públicas</h2><button id="refresh" aria-label="Actualizar salas" title="Actualizar salas"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 11A8 8 0 1 0 18 17M20 4v7h-7"/></svg></button></div>
+            <div id="rooms">Buscando salas…</div>
+          </div>
+        </div>
+        <div id="ready" hidden>
+          <h1 id="room-name"></h1>
+          <p id="room-info"></p>
+          <div id="ready-panel"></div>
+          <h2>Elige tus controles</h2>
+          <div id="devices"></div>
+        </div>
+        <p id="network-error" role="alert"></p>
+      </div>
+      <div class="model-caption"><strong>Ranger V2</strong><span>1220 mm</span></div>
+    </section>
+    <section id="squad-panel" hidden aria-label="Pilotos">
+      <div class="row"><strong id="invite-code"></strong><button id="invite">Copiar invitación</button></div>
+      <input id="invite-fallback" aria-label="Enlace de invitación" readonly hidden>
+      <p id="room-status" role="status"></p>
+      <div id="roster"></div>
+      <div id="radio" hidden></div>
+      <button id="leave">Salir de la sala</button>
+    </section>
+    <div id="traffic"></div>
+    <div id="transmission" role="status" hidden></div>
     <main id="inflight" hidden>
     <div id="stack">
       <div id="toolbar" role="toolbar" aria-label="Menús">
+        <button type="button" id="squad" hidden aria-expanded="false">Sala</button>
         <button type="button" data-menu="instruments" aria-pressed="false">Instrumentos</button>
         <button type="button" data-menu="aircraft" aria-pressed="false">Avión</button>
         <button type="button" data-menu="controls" aria-pressed="false">Controles</button>
@@ -692,6 +747,7 @@
       <div id="menu-aircraft" class="panel" hidden>
         <button id="inspect" type="button">Inspeccionar en hangar · H</button>
         <div id="selector"></div>
+        <div id="menu-paint" class="paint"></div>
         <div id="cub-paint" role="group" aria-label="Pintura de la Super Cub" hidden>
           <button type="button" id="paint-alaska" aria-pressed="true">Blanco y gris · N3817Z</button>
           <button type="button" id="paint-classic" aria-pressed="false">Amarillo y azul</button>
@@ -813,6 +869,7 @@
           </g>
           <polyline id="trail"/>
         </g>
+        <g id="map-traffic"/>
         <circle id="map-pilot" r="5"/>
         <path id="plane" d="M0 -10L7 8L0 5L-7 8Z"/>
       </svg>
@@ -985,6 +1042,7 @@
     </section>
     <div id="banner" hidden>
       <span id="state-text" role="status"></span>
+      <button id="respawn" hidden>Volver a pista · R</button>
       <button id="review" hidden>Revisar vuelo · L</button>
     </div>
     </main>
@@ -1329,6 +1387,8 @@
         <small>4 ejercicios sin despegar</small><kbd>E</kbd>
       </button>
       <p class="onboarding__escape">Esc · Volar con el teclado</p>
+      <button type="button" hidden id="online-mode">Multijugador</button>
+      <div id="solo-paint" class="paint"></div>
       <div class="preview-choices" role="group" aria-label="Elige tu avión y campo antes de volar">
         <button id="preview-aircraft" type="button" title="Cambiar avión"><small>Avión</small><strong id="preview-name">Ranger V2 · 1220 mm</strong></button>
         <button id="preview-field" type="button" title="Cambiar campo"><small>Campo</small><strong id="preview-site">Club del Valle</strong></button>

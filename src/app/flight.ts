@@ -35,7 +35,7 @@ import { STILL_AIR, type Atmosphere } from '../core/atmosphere';
 import { thrustAvailableNewtons, type Aircraft } from '../core/aircraft';
 import { createDamageState, degradedAircraft, hasCriticalDamage, hasLostPropeller, stepWithDamage, type ImpactEvent } from '../core/damage';
 import { NEUTRAL_CONTROLS, type ControlInputs } from '../core/forces';
-import { DOWN, RIGHT, quatFromAxisAngle, quatMultiply, vec3, type Vec3 } from '../core/frames';
+import { DOWN, RIGHT, quatNormalize, quatFromAxisAngle, quatMultiply, vec3, type Vec3 } from '../core/frames';
 import { trimPoint } from '../core/trim';
 import { restHeight, restingPitchRad } from '../core/ground';
 import { initialState, type FlightState } from '../core/simulation';
@@ -84,9 +84,9 @@ export function windyAir(): Atmosphere {
  * strip — the ground solver then has a penetration to resolve and the airframe is
  * kicked off it. Derived from the stations, so the two cannot disagree.
  */
-export function stripState(aircraft: Aircraft): FlightState {
+export function stripState(aircraft: Aircraft, east = 0): FlightState {
   return initialState({
-    position: vec3(0, 0, -restHeight(aircraft)),
+    position: vec3(0, east, -restHeight(aircraft)),
     attitude: quatFromAxisAngle(RIGHT, restingPitchRad(aircraft)),
   });
 }
@@ -201,9 +201,28 @@ export class AppFlight {
     this.begin(sample.state, sample.commanded, sample.damage, sample.brakes, sample.emergency);
   }
 
+  inRoom = false;
+  runwayEast = 0;
+  generation = 0;
+  collision = false;
+  obstacle: string | undefined;
+  obstacleTest?: (before: FlightState, after: FlightState) => string | undefined;
+
+  /** Only accept a shared impact for the current sortie. A delayed packet must
+   * never undo a reset, rewind or new start. */
+  collide(pose: readonly number[]): void {
+    if (this.crashed || pose[12] !== this.generation) return;
+    this.collision = true;
+    this.zoneDamage = { ...this.zoneDamage, wing:1, motorMount:1 };
+    this.state = { ...this.state, position:vec3(pose[0]!,pose[1]!,pose[2]!),
+      attitude:quatNormalize({x:pose[3]!,y:pose[4]!,z:pose[5]!,w:pose[6]!}),
+      velocity:vec3(pose[8]!,pose[9]!,pose[10]!) };
+    this.recorder.observe(this.state,this.controls,{damage:this.zoneDamage,terminal:true});
+  }
+
   /** Back to the strip, at rest, sticks centred: what `R` does. */
   reset(): void {
-    this.begin(stripState(this.aircraft));
+    this.begin(stripState(this.aircraft, this.runwayEast));
   }
 
   /** Free practice only. A graded lesson always uses its published placement.
@@ -261,6 +280,9 @@ export class AppFlight {
     state: FlightState, controls: ControlInputs = NEUTRAL_CONTROLS,
     damage = createDamageState(), brakes = 0, fault: Fault = 'normal',
   ): void {
+    this.generation++;
+    this.collision = false;
+    this.obstacle = undefined;
     this.state = state;
     this.fault = fault;
     this.controls = controls;
@@ -293,13 +315,21 @@ export class AppFlight {
     const { state, damage, impacts } = stepWithDamage(
       this.aircraft, this.state, this.controls, this.zoneDamage, this.air, this.brakes, this.thresholdScale, this.wingAboveCg,
     );
+    this.obstacle = this.obstacleTest?.(this.state,state);
     this.state = state;
-    this.zoneDamage = damage;
+    // A destructive ground strike ends free flight. Light contact still uses
+    // the existing progressive penalties and normal touchdowns remain flyable.
+    this.zoneDamage = (damage.gear >= 1 || damage.wing >= 1 || damage.tail >= 1) &&
+      impacts.some(hit => hit.energyJ >= 2.5) ? { ...damage, motorMount:1 } : damage;
+    if (this.obstacle) {
+      this.zoneDamage = { ...this.zoneDamage, wing:1, motorMount:1 };
+      this.state = { ...state, thrust:0 };
+    }
     this.stepImpacts = impacts;
     // Change the command at the exact boundary. Thrust decays through the
     // motor model on the subsequent steps, including after a rewind.
     if (this.fault === 'armed' && state.time >= cutAt - 1e-8) this.setEmergency('cut');
-    this.recorder.observe(state, this.controls, { damage, impacts, terminal: this.crashed, wingAboveCg: this.wingAboveCg });
+    this.recorder.observe(this.state, this.controls, { damage:this.zoneDamage, impacts, terminal: this.crashed, wingAboveCg: this.wingAboveCg });
   }
 
   /** The instruments, read off the state the core just returned. */

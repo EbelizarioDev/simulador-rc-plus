@@ -1,0 +1,117 @@
+#onboarding[inert], #lobbies [hidden], #squad-panel [hidden], #traffic [hidden] {display:none!important}
+#lobbies:not([hidden]) {
+  position:fixed; inset:0; z-index:9; overflow:auto; color:white;
+  display:flex; flex-direction:column;
+  padding:clamp(22px,5vh,62px) 5.5vw;
+  font:16px/1.45 var(--ui);
+  background:linear-gradient(90deg,#041624 1%,#071e2ff7 24%,#071e2fc7 36%,#071e2f00 63%),
+    linear-gradient(0deg,#0516228f,transparent 26%);
+}
+#lobbies header,.row,.paint div {display:flex;align-items:center;justify-content:space-between}
+#lobbies .identity {margin:0;white-space:nowrap}
+#lobbies .identity svg {color:var(--mint)}
+#lobbies .identity strong {font-size:12px}
+#lobbies .lobby-body {width:min(420px,39vw);margin:auto 0;padding:36px 0}
+#lobbies h1 {font:770 clamp(36px,4.35vw,68px)/1.08 var(--ui);letter-spacing:-.055em;margin:0 0 34px;overflow-wrap:anywhere}
+#lobbies h2 {font:700 21px/1.3 var(--ui);letter-spacing:-.025em;margin:0}
+#lobbies label,.paint div {display:flex;font:600 15px/1.4 var(--ui);margin:20px 0 10px;align-items:center;gap:8px}
+#lobbies input:not([type=checkbox]),#lobbies select,#invite-fallback {
+  width:100%;color:white;font:inherit;line-height:1.4;background:#193346e0;border:1px solid #638092;
+  border-radius:10px;padding:12px 14px;
+}
+#room-code,#invite-code {letter-spacing:.15em;text-transform:uppercase;font-weight:750}
+#listed {accent-color:var(--mint);width:20px;height:20px;margin:0}
+#lobbies button:not(.paint button), #squad-panel button, #online-mode {
+  display:inline-flex;align-items:center;justify-content:center;color:white;
+  background:#122e41e8;border:1px solid #738a99;border-radius:10px;
+  min-height:46px;font:650 15px/1.3 var(--ui);padding:10px 19px;cursor:pointer;
+}
+#lobbies .pair,#devices,#radio:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+#lobbies button.primary:not(.paint button),#devices button:first-child:not(.paint button) {
+  color:#072930;background:var(--mint);border-color:var(--mint)
+}
+#lobbies .primary span {font:22px/1 var(--ui);margin-right:6px}
+#lobbies button:hover,#squad-panel button:hover,#online-mode:hover {filter:brightness(1.2)}
+#lobbies button:disabled {opacity:.6;cursor:default}
+#directory-list {border-top:1px solid #aacde34a;margin-top:34px;padding-top:18px}
+#lobbies #refresh {background:none;border:0;padding:5px;min-height:34px;color:var(--mint)}
+#rooms,#room-info,#room-status {color:#c2d7e4;margin:12px 0 0;font-size:15px}
+#rooms {max-height:clamp(135px,23vh,320px);overflow:auto}
+#lobbies #rooms button {display:grid;grid-template-columns:1fr auto;text-align:left;width:100%;font:14px var(--ui);padding:12px 14px;color:var(--ice);border:var(--line);margin-bottom:8px;gap:3px 8px}
+#rooms button strong {font-size:16px;color:white;overflow-wrap:anywhere}
+#rooms button span {grid-area:1/2/3;align-self:center;color:var(--mint);font-weight:700}
+#rooms button:focus-visible {outline-offset:-3px}
+#network-error {color:#ffcd9c;margin:12px 0}
+#network-error:empty,#room-status:empty {display:none}
+.model-caption {position:fixed;right:5.5vw;bottom:6vh;display:flex;align-items:center;gap:16px;letter-spacing:.07em;text-transform:uppercase;text-shadow:0 1px 6px #051221;pointer-events:none}
+.model-caption strong {font-size:21px;font-style:italic}
+.model-caption span {padding-left:16px;border-left:2px solid var(--mint);font-size:14px}
+.paint:not([hidden]) {display:grid;grid-template-columns:repeat(8,1fr);gap:6px;justify-items:center;align-items:center;width:100%}
+.paint div {grid-column:1/-1;width:100%;margin-bottom:5px}
+.paint strong {color:var(--ice);font-weight:500}
+.paint button,#inflight .paint button:hover:not(:disabled) {
+  width:min(38px,100%);aspect-ratio:1;border-radius:50%;padding:0;background:var(--paint);
+  border:1px solid #ffffff42;cursor:pointer;display:grid;place-content:center
+}
+.paint button[aria-pressed=true] {box-shadow:0 0 0 2px #06202f,0 0 0 4px white}
+.paint button[aria-pressed=true]::after {content:"";display:block;width:11px;height:6px;border:solid #061b29;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+#solo-paint {position:absolute;right:4vw;top:5vh;width:min(38vw,374px);padding:14px;background:var(--glass);border-radius:14px}
+#solo-paint div {margin:0 0 4px}
+#menu-paint {padding:0 5px 12px}
+#lobbies #room-name {font-size:clamp(32px,3.6vw,50px);margin:0}
+#squad-panel {font:15px/1.4 var(--ui);color:white}
+#ready-panel {margin:23px 0;padding:18px 0;border-block:var(--line)}
+#squad-panel #invite,#squad-panel #leave,#squad-panel #radio button {min-height:38px;padding:8px 12px;font-size:14px}
+#squad-panel #leave {background:none;color:#ffc5b9;border:0;padding-inline:0}
+#squad-panel #invite {color:var(--mint);border-color:#659b9a}
+#roster {margin:14px 0;max-height:26vh;overflow:auto}
+#roster div {display:flex;align-items:center;gap:8px;padding:6px 0;font-weight:600;overflow-wrap:anywhere}
+#roster div::before {content:"";flex:none;border-radius:50%;width:14px;height:14px;background:var(--paint)}
+#roster small {margin-left:auto;color:var(--ice);font:14px var(--ui)}
+#devices {grid-template-columns:repeat(3,1fr);margin-top:14px}
+#lobbies #devices button {flex-direction:column;gap:6px;padding:10px 4px}
+#devices svg {width:36px;fill:none;stroke:currentColor;stroke-width:2}
+#inflight #squad {color:var(--mint);background:#11413f}
+body > #squad-panel {position:fixed;left:var(--edge);top:calc(var(--edge) + 52px);z-index:5;background:var(--glass);padding:16px;width:min(350px,94vw);max-height:calc(100dvh - 105px);overflow:auto;border:var(--line);border-radius:12px}
+#traffic,#transmission {position:fixed;inset:0;pointer-events:none;z-index:1;color:white;font:650 14px/1.35 var(--ui)}
+#traffic span,#transmission {background:#061725de;padding:5px 9px;border-radius:6px}
+#traffic span {position:absolute;transform:translate(-50%,calc(-100% - 9px));white-space:nowrap;border-bottom:3px solid var(--paint)}
+#transmission {inset:12% auto auto 50%;transform:translateX(-50%);max-width:65vw;color:var(--mint)}
+@media(max-width:960px) {
+  #lobbies:not([hidden]) {padding:24px 4vw}
+  #lobbies .lobby-body {width:min(420px,44vw)}
+  #lobbies button:not(.paint button) {font-size:14px;padding:8px}
+  #lobbies .lobby-body {padding:18px 0}
+  #lobbies h1 {margin-bottom:18px}
+  #directory-list {margin-top:20px}
+  #lobbies .pair {margin-top:18px}
+}
+@media(max-width:735px) {
+  body > #squad-panel {top:96px}
+  #solo-paint {top:15vh}
+}
+@media(max-width:640px) and (orientation:portrait) {
+  #lobbies:not([hidden]) {padding:14px 6vw 20px;background:linear-gradient(0deg,#051826 0%,#051826fc 48%,#051826d9 59%,transparent 77%,#05182696)}
+  #lobbies .identity {font-size:12px;letter-spacing:1px;gap:6px}
+  #lobbies .identity svg {width:32px}
+  #lobbies #solo-mode {min-height:36px;padding:7px 13px}
+  #lobbies .lobby-body {width:100%;padding:0;margin:max(205px,32dvh) 0 0}
+  #lobbies h1 {font-size:34px}
+  #lobbies label,#lobbies .paint div {margin-top:12px}
+  .model-caption {display:none}
+  #onboarding #solo-paint {position:static;width:85vw;padding:8px}
+  #onboarding #solo-paint div {font-size:13px}
+  body #onboarding:not([hidden]) {gap:6px;padding:8vh 3vw 3vh;align-content:safe end}
+  #onboarding .identity {margin-bottom:0}
+  #onboarding .onboarding__escape {display:none}
+  #traffic span {font-size:12px}
+}
+@media(max-height:530px) and (orientation:landscape) {
+  #lobbies .identity {font-size:12px}
+  #lobbies .lobby-body {width:max(280px,43vw)}
+  #lobbies:not([hidden]) {padding:10px 4vw}
+  #lobbies h1 {font-size:30px;margin:0}
+  #lobbies label,#lobbies .paint div {margin-top:8px}
+  #lobbies .pair,#directory-list {margin-top:14px}
+  #solo-paint {top:2vh;right:3vw;padding:8px}
+}

@@ -1,7 +1,7 @@
 import type { Field, Fields } from '../render/fields';
 import type { Daylight } from '../render/sky';
 
-const names: Record<Field, string> = {
+export const names: Record<Field, string> = {
   club: 'Club del Valle', guamuchil: 'Guamúchil · COBAES', mesa: 'Mesa Colorada',
 };
 const next: Record<Field, Field> = { club: 'guamuchil', guamuchil: 'mesa', mesa: 'club' };
@@ -39,6 +39,12 @@ export class FieldPanel {
       this.redraw();
     });
     this.sync();
+  }
+
+  join(field: Field): void {
+    this.fields.select(field);
+    this.site.disabled = true;
+    this.update();
   }
 
   lesson(active: boolean): void {

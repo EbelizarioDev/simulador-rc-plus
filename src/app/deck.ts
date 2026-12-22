@@ -137,10 +137,12 @@ export class FlightDeck {
     element('sky').style.transform = 'rotate(' + -r.bank + 'rad) translateY(' + r.pitch * 24 + '%)';
     element('radar').style.display = lesson ? 'none' : '';
     if (!lesson) this.map(flight, r, history);
-    const banner = flight.crashed ? 'Impacto · Z para retroceder o R para reiniciar'
+    const banner = flight.obstacle ? 'Impacto · '+flight.obstacle
+      : flight.collision ? 'Colisión entre aviones' : flight.crashed ? 'Impacto · Z para retroceder'
       : paused ? 'En pausa' : '';
     element('banner').hidden = !banner;
     write('state-text', banner);
+    button('respawn').hidden = lesson || !flight.crashed;
     button('review').hidden = lesson || !history.available(flight);
     button('pause').disabled = flight.crashed;
     write('coach', showFault && fault === 'cut' && !r.airborne
