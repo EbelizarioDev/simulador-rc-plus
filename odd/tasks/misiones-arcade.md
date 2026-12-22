@@ -22,7 +22,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 |---|---|---|---|---|
 | T1 | S1, S5 | worker (context backstop) | hecho | 7fc8cba |
 | T2 | S1, S5 | worker (context backstop) | hecho | f948f38 |
-| T3 | S1, S5 | inline | pendiente | |
+| T3 | S1, S5 | worker (context backstop) | hecho | 8127ce6 |
 | T4 | S2, S5 | inline | pendiente | |
 | T5 | S2, S5 | inline | pendiente | |
 | T6 | S3, S5 | por decidir | pendiente | |
