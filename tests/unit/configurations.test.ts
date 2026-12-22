@@ -31,6 +31,7 @@ import {
   loadConfigurations,
 } from '../../src/data/config';
 import { AIRCRAFT_REGISTRY } from '../../src/data/aircraft/registry';
+import { applyPowerplant } from '../../src/data/config/powerplants';
 import { controls, fly, groundedState, STEPS_PER_SECOND } from '../scenario/harness';
 
 const RAW = {
@@ -83,6 +84,7 @@ type MutableItem = {
   summary: string;
   assumption?: string;
   deltas: MutableDelta[];
+  massFollowsPoints?: boolean;
   damageThresholdProxy?: {
     value: number;
     rationale: string;
@@ -134,6 +136,9 @@ function loadWith(
   patch(axes);
   return loadConfigurations([axes.structure, axes.power, axes.gear], JSON.parse(BASE_RAW));
 }
+
+/** The balsa item's mass delta, on the four structural points. */
+const STRUCTURE_MASS = 'pointMasses.items[wingLeft,wingRight,fuselage,tail].mass';
 
 const DEFAULTS = { structure: 'foam', power: 'electric', gear: 'tricycle' } as const;
 
@@ -305,6 +310,8 @@ describe('the default configuration is the base trainer, bit for bit', () => {
       'extra-300-2000',
       'j3-1300',
       't28-1400',
+      'ranger-850',
+      'ranger-1800',
     ]);
     const [ranger, pa18, extra] = AIRCRAFT_REGISTRY;
     expect(ranger?.aircraft).toEqual(validateAircraft(JSON.parse(BASE_RAW)));
@@ -313,7 +320,10 @@ describe('the default configuration is the base trainer, bit for bit', () => {
     expect(AIRCRAFT_REGISTRY[3]?.aircraft).toEqual(validateAircraft(JSON.parse(j3)));
     const trojan = readFileSync(new URL('../../src/data/aircraft/t28-1400.json', import.meta.url), 'utf8');
     expect(AIRCRAFT_REGISTRY[4]?.aircraft).toEqual(validateAircraft(JSON.parse(trojan)));
-    expect(extra?.aircraft).toEqual(validateAircraft(JSON.parse(EXTRA_RAW)));
+    // The aerobat comes with its nitro engine; its file is the electric build.
+    expect(extra?.aircraft).toEqual(
+      validateAircraft(applyPowerplant('extra-300-2000', JSON.parse(EXTRA_RAW), 'nitro')),
+    );
     // And the base trainer's own numbers are the ones the calibration document
     // pins, so a delta layer that rewrote them would fail here as well.
     const base = baseAircraft();
@@ -343,8 +353,8 @@ describe('each axis’s deltas reach the built airframe', () => {
     // The stations are the core's `taildragger` pair, written under their own names.
     expect(conventional.gear.mainWheelArmAheadOfCg).toBeCloseTo(0.075, 12);
     expect(conventional.gear.tailWheelArmBehindCg).toBeCloseTo(0.567, 12);
-    expect(conventional.gear.tailWheelRadius).toBeCloseTo(0.02, 12);
-    expect(conventional.gear.tailWheelAxleHeightBelowCg).toBeCloseTo(0.032, 12);
+    expect(conventional.gear.tailWheelRadius).toBeCloseTo(0.014, 12);
+    expect(conventional.gear.tailWheelAxleHeightBelowCg).toBeCloseTo(0.037, 12);
     // The tricycle's names are absent, not negative: the loader refuses a file
     // that carries the other layout's station, so the deltas remove them.
     expect(Number.isNaN(conventional.gear.mainWheelArmBehindCg)).toBe(true);
@@ -400,33 +410,36 @@ describe('each axis’s deltas reach the built airframe', () => {
     expect(thrustResponseRate(nitro, 0, 10)).toBeLessThan(
       thrustResponseRate(electric, 0, 10),
     );
-    // Nothing else about the powerplant moved: the same static thrust, the same
-    // prop, the same falloff — no invented number beside the one the plan names.
-    expect(thrustForce(nitro, 1, 0)).toBeCloseTo(thrustForce(base, 1, 0), 12);
+    // The approved starting figures (S12 of selector-y-piezas): 1.15 times the
+    // weight with a full tank, on the same propeller, and a heavier aircraft.
+    expect(thrustForce(nitro, 1, 0)).toBeCloseTo(1.15 * nitro.mass.allUpMass * 9.80665, 9);
     expect(nitro.prop).toEqual(base.prop);
-    expect(nitro.mass).toEqual(base.mass);
-    expect(nitro.pointMasses).toEqual(base.pointMasses);
+    expect(nitro.mass.allUpMass).toBeCloseTo(1.09 + 0.06 + 0.17, 12);
+    expect(nitro.mass.cgFromLeadingEdge).toEqual(base.mass.cgFromLeadingEdge);
   });
 
-  it('makes the balsa airframe lighter and smoother, and keeps the distribution honest', () => {
+  it('makes the balsa structure lighter and smoother, on the same motor and battery', () => {
     const base = baseAircraft();
     const foam = aircraftForConfiguration(DEFAULT_CONFIGURATION);
     const balsa = aircraftForConfiguration(configurationById('balsa-electric-tricycle'));
 
-    // 1.090 kg x 0.88, and 0.040 x 0.90: the file's factors, on the airframe's own
-    // parameters, not a mass or a CD0 typed for a second aircraft.
-    expect(balsa.mass.allUpMass).toBeCloseTo(1.09 * 0.88, 12);
-    expect(balsa.drag.cd0).toBeCloseTo(0.04 * 0.9, 12);
+    // 0.49 of the 1.09 kg is structure, and it weighs 0.7 of the foam one's.
+    expect(balsa.mass.allUpMass).toBeCloseTo(1.09 - 0.49 * 0.3, 12);
+    expect(balsa.drag.cd0).toBeCloseTo(0.04 * 0.8, 12);
+    expect(balsa.derivatives.aileronEffectiveness).toBeCloseTo(0.57 * 1.12, 12);
+    expect(balsa.thrust.cruiseThrottleFraction).toBeCloseTo(0.42, 12);
+    // The same motor pulls the same newtons.
+    expect(thrustForce(balsa, 1, 0)).toBeCloseTo(thrustForce(foam, 1, 0), 12);
     expect(foam.mass.allUpMass).toBe(base.mass.allUpMass);
     expect(foam.drag.cd0).toBe(base.drag.cd0);
 
-    // The all-up mass and the point-mass distribution are one airframe: inertia is
-    // derived from the items, so scaling one and not the other would make the
-    // distribution contradict the total (checked by the loader as well).
+    // Inertia is derived from the points, so the total has to be their sum.
     const total = balsa.pointMasses.items.reduce((sum, item) => sum + item.mass, 0);
     expect(total).toBeCloseTo(balsa.mass.allUpMass, 9);
+    const structure = ['wingLeft', 'wingRight', 'fuselage', 'tail'];
     for (const [index, item] of balsa.pointMasses.items.entries()) {
-      expect(item.mass).toBeCloseTo((base.pointMasses.items[index]?.mass ?? 0) * 0.88, 12);
+      const ratio = structure.includes(item.label) ? 0.7 : 1;
+      expect(item.mass).toBeCloseTo((base.pointMasses.items[index]?.mass ?? 0) * ratio, 12);
       expect(item.offset).toEqual(base.pointMasses.items[index]?.offset);
     }
     // Geometry and gear are untouched by a structural delta.
@@ -435,7 +448,7 @@ describe('each axis’s deltas reach the built airframe', () => {
 
     // The damage threshold is the structure axis's proxy for M5.
     expect(damageThresholdProxyForConfiguration(configurationById('foam-electric-tricycle'))).toBe(1);
-    expect(damageThresholdProxyForConfiguration(configurationById('balsa-electric-tricycle'))).toBe(0.7);
+    expect(damageThresholdProxyForConfiguration(configurationById('balsa-electric-tricycle'))).toBe(0.55);
   });
 
   it('states each item’s own assumption on every group it touches, and only those', () => {
@@ -444,7 +457,7 @@ describe('each axis’s deltas reach the built airframe', () => {
     const balsaItem = itemOf(axisRaw('structure'), 'balsa');
     const note = balsaItem.assumption ?? '';
     expect(note.length).toBeGreaterThan(0);
-    for (const group of ['mass', 'pointMasses', 'drag'] as const) {
+    for (const group of ['mass', 'pointMasses', 'drag', 'thrust', 'derivatives'] as const) {
       // The base file's own provenance is kept and the delta is stated after it.
       expect(balsa[group].assumption).toContain(base[group].assumption ?? '');
       expect(balsa[group].assumption).toContain(note);
@@ -458,16 +471,19 @@ describe('each axis’s deltas reach the built airframe', () => {
     const nitro = itemOf(axisRaw('power'), 'nitro');
     const unmodelled = nitro.unmodelled ?? [];
     expect(unmodelled.length).toBe(2);
-    expect(unmodelled.map((entry) => entry.what).join(' ')).toMatch(/fuel burn/i);
+    // Fuel burn left this list when the core gained a tank (S12): only the CG's
+    // drift and what has no parameter at all are still missing.
+    expect(unmodelled.map((entry) => entry.what).join(' ')).not.toMatch(/lighter|fuel burn/i);
     expect(unmodelled.map((entry) => entry.what).join(' ')).toMatch(/CG/i);
     for (const entry of unmodelled) {
       expect(entry.why.length).toBeGreaterThan(0);
     }
-    // And the airframe confirms it: no mass decrease and no CG travel was faked
-    // into the parameters to stand in for the missing system.
+    // And the airframe confirms it: no CG travel was faked into the parameters to
+    // stand in for the missing system, and the loaded mass is a sum of stations.
     const nitroAircraft = aircraftForConfiguration(configurationById('foam-nitro-tricycle'));
-    expect(nitroAircraft.mass).toEqual(baseAircraft().mass);
-    expect(nitroAircraft.pointMasses).toEqual(baseAircraft().pointMasses);
+    expect(nitroAircraft.mass.cgFromLeadingEdge).toEqual(baseAircraft().mass.cgFromLeadingEdge);
+    expect(nitroAircraft.pointMasses.items.reduce((sum, item) => sum + item.mass, 0))
+      .toBeCloseTo(nitroAircraft.mass.allUpMass, 12);
 
     // The stiffness the plan names for balsa is the same kind of gap: a rigid-body
     // model has no aeroelastic state for it to move.
@@ -822,7 +838,7 @@ describe('the deltas name real parameters, and the result is the loader’s airf
 
     expect(() =>
       loadWith((axes) => {
-        deltaOf(axes.structure, 'balsa', 'pointMasses.items[].mass').path = 'pointMasses.items.mass';
+        deltaOf(axes.structure, 'balsa', STRUCTURE_MASS).path = 'pointMasses.items.mass';
       }),
     ).toThrow(
       'configuration "balsa-electric-tricycle": delta path "pointMasses.items.mass" walks the array "items" without []',
@@ -853,9 +869,9 @@ describe('the deltas name real parameters, and the result is the loader’s airf
   it('refuses a configuration that builds an impossible airframe, naming the number', () => {
     expect(() =>
       loadWith((axes) => {
-        const delta = deltaOf(axes.structure, 'balsa', 'mass.allUpMass');
-        delta.op = 'set';
-        delta.value = -1.09;
+        const balsa = itemOf(axes.structure, 'balsa');
+        balsa.massFollowsPoints = false;
+        balsa.deltas.push({ path: 'mass.allUpMass', op: 'set', value: -1.09, rationale: 'a test fixture' });
       }),
     ).toThrow(
       'configuration "balsa-electric-tricycle" has an all-up mass of -1.0900 kg; mass must be positive',
@@ -873,10 +889,25 @@ describe('the deltas name real parameters, and the result is the loader’s airf
 
     expect(() =>
       loadWith((axes) => {
-        deltaOf(axes.structure, 'balsa', 'pointMasses.items[].mass').value = 0.5;
+        itemOf(axes.structure, 'balsa').massFollowsPoints = false;
       }),
     ).toThrow(
-      'configuration "balsa-electric-tricycle" declares point masses that sum to 0.5450 kg against an all-up mass of 0.9592 kg',
+      'configuration "balsa-electric-tricycle" declares point masses that sum to 0.9430 kg against an all-up mass of 1.0900 kg',
+    );
+    // A label the distribution does not have is a typo and not an empty selection.
+    expect(() =>
+      loadWith((axes) => {
+        deltaOf(axes.structure, 'balsa', STRUCTURE_MASS).path = 'pointMasses.items[wings].mass';
+      }),
+    ).toThrow(
+      'configuration "balsa-electric-tricycle": delta path "pointMasses.items[wings].mass" names "wings", which "items" does not have',
+    );
+    expect(() =>
+      loadWith((axes) => {
+        (itemOf(axes.structure, 'balsa') as unknown as Record<string, unknown>).massFollowsPoints = 'yes';
+      }),
+    ).toThrow(
+      'invalid configuration data: axis "structure" item "balsa" massFollowsPoints must be a boolean when it is there',
     );
   });
 
@@ -922,16 +953,18 @@ describe('the published derived values come from the final airframe', () => {
   it('moves the derived values with the delta that moved the parameters', () => {
     const foam = derivedValuesForConfiguration(configurationById('foam-electric-tricycle'));
     const balsa = derivedValuesForConfiguration(configurationById('balsa-electric-tricycle'));
-    // 0.88 of the mass over the same wing: a lighter wing loading and a slower stall.
-    expect(balsa.wingLoading).toBeCloseTo(foam.wingLoading * 0.88, 12);
-    expect(balsa.stallSpeed).toBeCloseTo(foam.stallSpeed * Math.sqrt(0.88), 12);
+    // Less mass over the same wing: a lighter wing loading and a slower stall.
+    const ratio = (1.09 - 0.49 * 0.3) / 1.09;
+    expect(balsa.wingLoading).toBeCloseTo(foam.wingLoading * ratio, 12);
+    expect(balsa.stallSpeed).toBeCloseTo(foam.stallSpeed * Math.sqrt(ratio), 12);
     expect(balsa.stallSpeed).toBeLessThan(foam.stallSpeed);
     // The wing did not change, so neither did the aspect ratio.
     expect(balsa.aspectRatio).toBe(foam.aspectRatio);
-    // Inertia is the point-mass distribution's own product: the same offsets, 0.88
-    // of every mass, so every principal moment scales with it.
-    expect(balsa.inertia.ixx).toBeCloseTo(foam.inertia.ixx * 0.88, 12);
-    expect(balsa.inertia.izz).toBeCloseTo(foam.inertia.izz * 0.88, 12);
+    // The wings are most of the roll inertia and they are the lighter part, so it falls by
+    // nearly their whole ratio. The motor and the battery hold the other axes up.
+    expect(balsa.inertia.ixx / foam.inertia.ixx).toBeGreaterThan(0.7);
+    expect(balsa.inertia.ixx / foam.inertia.ixx).toBeLessThan(0.72);
+    expect(balsa.inertia.izz).toBeLessThan(foam.inertia.izz * 0.85);
   });
 
   it('cannot be corrupted by mutating a returned value, because the entry is shared', () => {

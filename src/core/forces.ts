@@ -201,11 +201,11 @@ function dampingMoment(
  * The thrust line's own moment is not here: it is not aerodynamic, so
  * `simulation.ts` adds `thrustMoment` beside this one.
  *
- * **The flaps carry their own moment**, and it is the wing's, not the tail's: it
- * acts at mid-chord of the flapped panel, well behind the aerodynamic centre, so
- * it is added to the bracket unscaled by the slipstream. It is derived from the
- * flap's geometry in `aero.ts` and is exactly zero with the lever closed — the
- * lever an airframe without flaps can only ever hold.
+ * **The flaps pitch the nose up, and it is the tail that does it**: their downwash loads the
+ * tailplane, so the increment (`aero.ts`) sits inside the bracket the slipstream scales. It is
+ * exactly zero with the flaps in, the only position an airframe without flaps can hold.
+ * `controls.flap` here is the position of the panels, which `simulation.ts` hands over in place
+ * of the lever.
  */
 export function aerodynamicMoment(
   aircraft: Aircraft,
@@ -249,8 +249,8 @@ export function aerodynamicMoment(
         wingPitchStiffnessPerRad(aircraft) * alpha +
         slipstream *
           (tailPitchStiffnessPerRad(aircraft) * alpha +
-            derivatives.elevatorPitchPerRad * elevator) +
-        flapPitchMomentIncrement(aircraft, flap)) +
+            derivatives.elevatorPitchPerRad * elevator +
+            flapPitchMomentIncrement(aircraft, flap))) +
     dampingMoment(density, speed, wingArea, chord, lateral.pitchDampingPerRad, ratesBody.y);
 
   const roll =

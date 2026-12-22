@@ -86,7 +86,7 @@
     },
     "flaps": {
       "provenance": "estimated",
-      "assumption": "The airframe HAS functional flaps - that is published - but the FMS material in hand gives no throws, so both throws and the chord here are PLACEHOLDERS: no measurement stands behind them. The chord 0.070 m (28 % of the 0.247 m mean chord) is the one number with a geometric basis, a bush wing's flap being roughly aileron-sized. spanwiseFraction 0.60 is the inboard 60 % of each semi-span, which is what the derivatives group already states from the other side: the aileron takes the outboard 40 % (aileronSpanFraction 0.40). The throws are chosen so the geometry is achievable and the deflections land where a Cub's flaps live: 20 mm at the trailing edge is 16.60 deg (takeoff) and 40 mm is 34.85 deg (landing) against that chord, both inside the 70 mm at which the chord itself is 90 deg. F2 closed: src/core/aircraft.ts types, validates and reads this group, `ControlInputs.flap` carries its position from 0 (clean) to the longest setting, and src/core/aero.ts derives the lift, drag and pitching-moment increments from these three numbers through the plain-flap effectiveness relation stated in its docblock. No flap coefficient is stored in this file: `lift` and `drag` remain the clean wing's. Settled by the FMS manual's flap table or by the owner's ruler.",
+      "assumption": "The airframe HAS functional flaps - that is published - but the FMS material in hand gives no throws, so both throws and the chord here are PLACEHOLDERS: no measurement stands behind them. The chord 0.070 m (28 % of the 0.247 m mean chord) is the one number with a geometric basis, a bush wing's flap being roughly aileron-sized. spanwiseFraction 0.60 is the inboard 60 % of each semi-span, which is what the derivatives group already states from the other side: the aileron takes the outboard 40 % (aileronSpanFraction 0.40). The throws are chosen so the geometry is achievable and the deflections land where a Cub's flaps live: 20 mm at the trailing edge is 16.60 deg (takeoff) and 40 mm is 34.85 deg (landing) against that chord, both inside the 70 mm at which the chord itself is 90 deg. F2 closed: src/core/aircraft.ts types, validates and reads this group, `ControlInputs.flap` carries its position from 0 (clean) to the longest setting, and src/core/aero.ts derives the lift and drag increments from these three numbers through the plain-flap effectiveness relation stated in its docblock. PITCH, provisional: extending them raises the nose, because their downwash loads the tailplane by more than the flapped section's own nose-down moment. src/core/aero.ts writes the net as half the wing's downwash law, one tuned factor for every aircraft (NET_FLAP_DOWNWASH), and holds no nose-down term. Settled by filming an extension with the sticks centred. No flap coefficient is stored in this file: `lift` and `drag` remain the clean wing's. Settled by the FMS manual's flap table or by the owner's ruler.",
       "controlSurfaceChordM": 0.07,
       "spanwiseFraction": 0.6,
       "settingsMm": { "takeoff": 20, "landing": 40 }
@@ -137,5 +137,17 @@
     "rudderEffectiveness": 0.45,
     "aileronSpanFraction": 0.4,
     "sideForcePerRad": -0.35
+  },
+  "powerplant": {
+    "provenance": "estimated",
+    "assumption": "Provisional. The charge is timed in full-throttle seconds, and use follows the lever to the power 1.5, a propeller's power against its thrust. Thrust is untouched for the first 80 % of the charge. The loss at the end is the order a pack's voltage falls by, not a measurement. No flight time is on file for the 4S 2200-2600 pack; about 8 minutes of mixed flying at 0.6 throttle is assumed. Settled by a timed flight and the charger's reading.",
+    "kind": "electric",
+    "voice": "outrunner",
+    "fullThrottleSeconds": 223,
+    "addedDryMassKg": 0,
+    "fuelMassKg": 0,
+    "idleThrustFraction": 0,
+    "idleLagFactor": 1,
+    "lateThrustLoss": 0.2
   }
 }

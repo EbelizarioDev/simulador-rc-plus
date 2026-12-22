@@ -149,7 +149,7 @@ describe('the garage panel', () => {
   it.each([
     ['j3-1300', 'Cub clásico', '1,05 kg', /Ala alta.*Rueda de cola.*Sin flaps/],
     ['t28-1400', 'Warbird T-28', '2,45 kg', /Ala baja.*Triciclo.*Flaps de 3 posiciones/],
-    ['extra-300-2000', 'Acrobático', '5,40 kg', /Ala baja.*Rueda de cola.*Sin flaps/],
+    ['extra-300-2000', 'Acrobático', '6,00 kg', /Ala baja.*Rueda de cola.*Sin flaps/],
     [PA18_ID, 'PA-18 Super Cub', '2,10 kg', /Ala alta.*Rueda de cola.*Flaps de 3 posiciones/],
   ])('shows %s with its own figures and features, and no parts yet', (id, name, mass, features) => {
     const { selector, content, labels } = panel();

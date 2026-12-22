@@ -26,12 +26,15 @@
  */
 
 import { validateAircraft, type Aircraft } from '../../core/aircraft';
+import { applyPowerplant, factoryPowerplant } from '../config/powerplants';
 
 import j3Parameters from './j3-1300.json' with { type: 'json' };
 import trojanParameters from './t28-1400.json' with { type: 'json' };
 import extraParameters from './extra-300-2000.json' with { type: 'json' };
 import pa18Parameters from './pa18-super-cub-1700.json' with { type: 'json' };
 import rangerParameters from './ranger-v2-1220.json' with { type: 'json' };
+import ranger850Parameters from './ranger-850.json' with { type: 'json' };
+import ranger1800Parameters from './ranger-1800.json' with { type: 'json' };
 
 /** The id of the owner's Ranger, the airframe the project started with. */
 export const RANGER_ID = 'ranger-v2-1220';
@@ -43,6 +46,10 @@ export const PA18_ID = 'pa18-super-cub-1700';
 export const EXTRA_ID = 'extra-300-2000';
 export const T28_ID = 't28-1400';
 export const J3_ID = 'j3-1300';
+
+/** The Ranger's other two sizes. Only the 1800 has flaps. */
+export const RANGER_850_ID = 'ranger-850';
+export const RANGER_1800_ID = 'ranger-1800';
 
 /** One model sold in several sizes, which a menu can offer as a single choice. */
 export interface FamilyRef {
@@ -88,6 +95,8 @@ const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
   { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },
+  { id: RANGER_850_ID, label: 'Ranger · 850 mm', payload: ranger850Parameters, family: RANGER_FAMILY, version: '850 mm' },
+  { id: RANGER_1800_ID, label: 'Ranger · 1800 mm', payload: ranger1800Parameters, family: RANGER_FAMILY, version: '1800 mm' },
 ];
 
 /**
@@ -107,8 +116,18 @@ export function loadRegistry(sources: readonly AircraftSource[]): readonly Aircr
   }));
 }
 
-/** Every aircraft the project can fly, validated and frozen at load. */
-export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(AIRCRAFT_FILES);
+/** Every aircraft the project can fly, with its factory engine, validated and frozen at load. */
+export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(
+  AIRCRAFT_FILES.map((source) => ({
+    ...source, payload: applyPowerplant(source.id, source.payload, factoryPowerplant(source.id)),
+  })),
+);
+
+/** The parsed data file behind an airframe, for `config/parts.ts` to build on. Never written to. */
+export function aircraftPayload(id: string): unknown {
+  aircraftById(id);
+  return AIRCRAFT_FILES.find((source) => source.id === id)?.payload;
+}
 
 /** The airframe the page and the terminal demo open with: the first in the list. */
 export function defaultAircraft(): AircraftEntry {

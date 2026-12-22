@@ -1,0 +1,164 @@
+{
+  "name": "FMS Ranger 1800 mm",
+  "notes": "Largest of the three Rangers and the only one with flaps (S6 of odd/tasks/selector-y-piezas.md). Published figures from https://aerobertics.be/en/product/FMS124/: span 1800 mm, length 1335 mm, weight 2180 g, wing area 45.6 dm2, loading 47.8 g/dm2, motor 3541 KV750, 4S 14.8 V 3300-4000 mAh, propeller 12x7.5, functional flaps, metal main gear with oversized wheels, sprung nose leg, navigation, landing and strobe lights, tricycle gear. CG and control throws are published in the maker's 1800mm Ranger instruction manual linked from that page (Manual_-_1800mm_Ranger.pdf), pages 11 and 10. Everything else is provisional and says on what it rests; 'manual drawing' means proportions read off that manual's line drawings, which carry no dimensions of their own.",
+  "geometry": {
+    "provenance": "estimated",
+    "assumption": "Span 1.800 m, length 1.335 m and wing area 0.456 m2 are published. The tail is provisional: a 0.68 m stabiliser read off the manual's front view (page 10) against the published span, 0.086 m2 from the 1220's mean tail chord scaled by the span ratio, and a 0.052 m2 fin, the 1220's scaled by the square of that ratio (0.0479) and raised by a tenth because the same view shows a taller fin. Settled by tracing the panels on paper.",
+    "wingspan": 1.8,
+    "wingArea": 0.456,
+    "overallLength": 1.335,
+    "horizontalTailSpan": 0.68,
+    "horizontalTailArea": 0.086,
+    "verticalTailArea": 0.052
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "Provisional: the 1220's estimated 0.55 m arms scaled by the length ratio 1335/947, 0.775 m, less 15 mm for the longer tail chord. Settled with a tape from the CG to the tail's quarter chord.",
+    "horizontalTailMomentArm": 0.76,
+    "verticalTailMomentArm": 0.76
+  },
+  "mass": {
+    "provenance": "published",
+    "assumption": "Weight 2180 g and CG 75-85 mm behind the leading edge are published. The nominal CG is the midpoint of that range.",
+    "allUpMass": 2.18,
+    "cgFromLeadingEdge": {
+      "min": 0.075,
+      "max": 0.085,
+      "nominal": 0.08
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "Provisional: no published inertia. The 1220 file's shares of 1.09 kg doubled to 2.18 kg, which gives 0.40 kg for the battery, the class of a 4S 3300-4000 mAh pack. Offsets are scaled by length and span, the motor sits at the propeller, the wing halves at the span over the square root of 12 and above the CG, so that the first moments cancel in x and z. Settled by a pendulum test.",
+    "items": [
+      { "label": "wingLeft", "mass": 0.18, "offset": { "x": 0, "y": -0.52, "z": -0.105 } },
+      { "label": "wingRight", "mass": 0.18, "offset": { "x": 0, "y": 0.52, "z": -0.105 } },
+      { "label": "fuselage", "mass": 0.52, "offset": { "x": -0.012, "y": 0, "z": 0 } },
+      { "label": "tail", "mass": 0.1, "offset": { "x": -0.7, "y": 0, "z": 0 } },
+      { "label": "motor", "mass": 0.12, "offset": { "x": 0.4, "y": 0, "z": -0.03 } },
+      { "label": "battery", "mass": 0.4, "offset": { "x": 0.07, "y": 0, "z": 0.03 } },
+      { "label": "systems", "mass": 0.68, "offset": { "x": 0, "y": 0, "z": 0.044 } }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Provisional: the 1220's section, so its CL0 and slope. CLmax 1.35 sits between the 1220's 1.30 and the Super Cub's 1.40, both of the same class, for a chord about a fifth longer than the 1220's. alphaStall 0.245 rad is where the slope reaches that ceiling. This is the clean wing: src/core/aero.ts derives the flap increments. Settled by timing the stall against a GPS log.",
+    "cl0": 0.25,
+    "clAlphaPerRad": 4.5,
+    "clMax": 1.35,
+    "alphaStall": 0.245,
+    "postStallSlopePerRad": -1.2
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "Provisional: the 1220's 0.040 raised by an eighth for the oversized wheels, the exposed metal gear and the flap hinges, and under the Super Cub's 0.048, whose tyres are larger still. Oswald efficiency unchanged. Settled by a timed glide.",
+    "cd0": 0.045,
+    "oswaldEfficiency": 0.75
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Provisional: the 1220's derivatives, with roll damping raised from -0.45 to -0.48 for the higher aspect ratio (7.1 against 5.9) and pitch damping from -6.0 to -6.5 for the larger tail volume. Settled by control pulses on the real airframe.",
+    "clBetaPerRad": -0.09,
+    "cnBetaPerRad": 0.09,
+    "rollDampingPerRad": -0.48,
+    "pitchDampingPerRad": -6.5,
+    "yawDampingPerRad": -0.108
+  },
+  "control": {
+    "provenance": "estimated",
+    "assumption": "Throws are published (manual, page 10, dual-rate table): elevator 10/16, aileron 16/20 and rudder 12/16 mm. The rest is provisional: chords and flap travel are estimates, and the rates flown are simulator preferences: high elevator, 10.5 degrees and close to the 9.6 the 1220 flies with, low aileron and high rudder.",
+    "maxDeflectionMm": {
+      "aileron": { "low": 16, "high": 20 },
+      "elevator": { "low": 10, "high": 16 },
+      "rudder": { "low": 12, "high": 16 }
+    },
+    "flownRate": {
+      "aileron": "low",
+      "elevator": "high",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Provisional: the aileron is 22 percent of the root chord on the manual's plan drawing (page 11), 0.060 m. Elevator and rudder are the 1220's estimates scaled by the span ratio. Settled with a ruler.",
+      "aileron": 0.06,
+      "elevator": 0.088,
+      "rudder": 0.103
+    },
+    "flaps": {
+      "provenance": "estimated",
+      "assumption": "Functional flaps are published; their size and travel are provisional. The same plan drawing shows them inboard of the break in the wing's trailing edge, 44 percent of the semi-span, on the ailerons' chord line, 0.060 m. No travel is published: 17 and 35 mm give 16.5 and 35.7 degrees, close to the 16.6 and 34.9 of the Super Cub's file. Settled with a ruler at both servo stops. PITCH, provisional: extending them raises the nose, because their downwash loads the tailplane by more than the flapped section's own nose-down moment. src/core/aero.ts writes the net as half the wing's downwash law, one tuned factor for every aircraft (NET_FLAP_DOWNWASH), and holds no nose-down term. Settled by filming an extension with the sticks centred.",
+      "controlSurfaceChordM": 0.06,
+      "spanwiseFraction": 0.44,
+      "settingsMm": {
+        "takeoff": 17,
+        "landing": 35
+      }
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "Provisional: static thrust is not published. The 3541 KV750 motor, 4S pack and 12x7.5 propeller are the ones published for the Super Cub 1700, whose file uses 0.90 of 2.10 kg, 18.5 N; the same pull over 2.18 kg is a ratio of 0.867. designRpm 8300 comes from the same arithmetic as that file, 750 x 14.8 x 0.75. Settled with a tachometer and a pull test.",
+    "thrustToWeightRatio": 0.867,
+    "responseTimeConstantSeconds": 0.02,
+    "designRpm": 8300,
+    "cruiseThrottleFraction": 0.5
+  },
+  "prop": {
+    "provenance": "published",
+    "assumption": "12 x 7.5 inches, two blades.",
+    "diameter": 0.3048,
+    "pitch": 0.1905,
+    "blades": 2
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "Provisional method, no numbers: the wake is solved from the thrust, the published disc and the airspeed as on the 1220. The tail sits 0.40 + 0.76 = 1.16 m behind the disc, 3.8 diameters, where the far-field result applies."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Tricycle, metal mains, oversized wheels and a sprung nose leg are published; every dimension is provisional and read off the manual's drawings against the published span and length. The front view (page 10) gives a 0.454 m track. The cover view puts the nose wheel about 0.22 m behind the spinner's tip and the mains 0.55 m behind it, 0.25 m ahead of the CG and 0.06 m behind it, which leaves 19 percent of the weight on the nose. The same views give main wheels of about 110 mm. The nose wheel is drawn smaller there, but the core has one radius for all three, so its contact point is right and only the drawing uses the smaller tyre. The CG stands 0.196 m above the strip, the 1220's height scaled by the span ratio. Springs are not modelled. Friction, rolling resistance and steering are the 1220's; the brake torque is scaled by weight and wheel radius. Settled with a tape.",
+    "layout": "tricycle",
+    "mainWheelArmBehindCg": 0.06,
+    "noseWheelArmAheadOfCg": 0.25,
+    "halfTrack": 0.227,
+    "wheelRadius": 0.055,
+    "axleHeightBelowCg": 0.141,
+    "tyreFrictionCoefficient": 0.6,
+    "rollingResistanceCoefficient": 0.03,
+    "brakeTorquePerWheelNm": 0.157,
+    "steeringLimitRad": 0.35
+  },
+  "tailHardPoint": {
+    "provenance": "estimated",
+    "assumption": "Provisional, as on the 1220: the lowest point of the drawn tail cap, one published length behind the spinner. See docs/adr/0007-tail-hard-point-and-fifth-damage-zone.md.",
+    "offset": {
+      "x": -0.8545,
+      "y": 0.0,
+      "z": 0.0218
+    }
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "Provisional: the 1220's factors, except the two that depend on this size. The ailerons take the outer 56 percent of each half wing, as the manual's drawing shows. Their effectiveness is 0.25, not the 0.57 fitted to the owner's report on the 1220: the published 16 mm is 15.5 degrees on a narrow chord, where a plain aileron is already losing effect, and 0.57 would make the largest of the three roll the fastest, at about 200 degrees per second. 0.25 keeps it slightly slower than the 1220. It is a choice, not a measurement. The coefficients are derived in src/core/derivatives.ts.",
+    "tailLiftSlopePerRad": 3.5,
+    "downwashReduction": 0.6,
+    "aerodynamicCentreFraction": 0.25,
+    "elevatorEffectiveness": 0.7,
+    "aileronEffectiveness": 0.25,
+    "rudderEffectiveness": 0.45,
+    "aileronSpanFraction": 0.56,
+    "sideForcePerRad": -0.35
+  },
+  "powerplant": {
+    "provenance": "estimated",
+    "assumption": "Provisional. The charge is timed in full-throttle seconds, and use follows the lever to the power 1.5, a propeller's power against its thrust. Thrust is untouched for the first 80 % of the charge. The loss at the end is the order a pack's voltage falls by, not a measurement. No flight time is published in this file's sources; about 10 minutes of mixed flying at 0.6 throttle is assumed for the 4S 3300-4000 pack. Settled by a timed flight and the charger's reading.",
+    "kind": "electric",
+    "voice": "outrunner",
+    "fullThrottleSeconds": 279,
+    "addedDryMassKg": 0,
+    "fuelMassKg": 0,
+    "idleThrustFraction": 0,
+    "idleLagFactor": 1,
+    "lateThrustLoss": 0.2
+  }
+}

@@ -10,6 +10,7 @@
  */
 
 import { cross, vec3, type Vec3 } from './frames';
+import { installPowerplant, type PowerplantParams } from './powerplant';
 import { G, SEA_LEVEL_DENSITY } from './units';
 
 export type Provenance = 'published' | 'derived' | 'estimated';
@@ -378,6 +379,8 @@ export interface Aircraft {
    */
   readonly tailHardPoint?: TailHardPoint;
   readonly derivatives: DerivativeFactors;
+  /** Tank or battery, and how the engine answers. Absent: constant mass and endless power. */
+  readonly powerplant?: PowerplantParams;
 }
 
 export interface InertiaTensor {
@@ -429,6 +432,7 @@ const GROUPS = [
   'gear',
   'tailHardPoint',
   'derivatives',
+  'powerplant',
 ] as const;
 
 const PROVENANCES: readonly Provenance[] = ['published', 'derived', 'estimated'];
@@ -475,7 +479,7 @@ export function validateAircraft(raw: unknown): Aircraft {
   // must be the same geometry object the aircraft carries.
   const geometry = group<Geometry>(record, 'geometry');
 
-  const aircraft: Aircraft = {
+  const aircraft: Aircraft = installPowerplant({
     name,
     geometry,
     tailGeometry: group<TailGeometry>(record, 'tailGeometry'),
@@ -491,7 +495,7 @@ export function validateAircraft(raw: unknown): Aircraft {
     gear: normaliseGear(record),
     ...optionalTailHardPoint(record, geometry),
     derivatives: group<DerivativeFactors>(record, 'derivatives'),
-  };
+  }, record.powerplant);
 
   for (const key of Object.keys(record)) {
     if (key !== 'name' && key !== 'notes' && !(GROUPS as readonly string[]).includes(key)) {
@@ -1146,12 +1150,15 @@ export function thrustAvailableNewtons(
   throttle: number,
   speedMs: number,
 ): number {
-  if (!(throttle > 0)) {
+  // A combustion engine keeps pulling a little with the lever closed.
+  const idle = aircraft.powerplant?.idleThrustFraction ?? 0;
+  const open = idle + (1 - idle) * throttle;
+  if (!(open > 0)) {
     return 0;
   }
   const speed = speedMs > 0 ? speedMs : 0;
   const available = Math.max(0, 1 - thrustFalloffPerMetre(aircraft) * speed);
-  return maxStaticThrust(aircraft) * throttle * available;
+  return maxStaticThrust(aircraft) * open * available;
 }
 
 /**

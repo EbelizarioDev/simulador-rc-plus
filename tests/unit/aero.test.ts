@@ -344,11 +344,14 @@ describe('the flap lift and drag increments', () => {
     ).toBeCloseTo(flapDragIncrement(aircraft, 1), 12);
   });
 
-  it('makes a nose-down pitching moment, because the flap acts behind the aerodynamic centre', () => {
+  it('makes a nose-up pitching moment at every position, because the tail sits in their downwash', () => {
     const aircraft = loadFlapped();
-    expect(flapPitchMomentIncrement(aircraft, 1)).toBeLessThan(0);
-    expect(flapPitchMomentIncrement(aircraft, 1)).toBeCloseTo(-0.14632138922880464, 10);
-    expect(flapPitchMomentIncrement(aircraft, 0.5)).toBeCloseTo(-0.08139620121787453, 10);
+    let last = 0;
+    for (let flap = 0.1; flap <= 1; flap += 0.1) {
+      const moment = flapPitchMomentIncrement(aircraft, flap);
+      expect(moment).toBeGreaterThan(last);
+      last = moment;
+    }
   });
 
   it('scales the lift increment with the flapped span fraction', () => {
@@ -409,7 +412,7 @@ describe('the flap lift and drag increments', () => {
  * The increments above exist so that no flap coefficient is ever stored, and this
  * is the test that keeps them derived: every constant is read out of
  * `TAILDRAGGER_RAW` — the flap chord, the wing area and span, the spanwise
- * fraction, both throws, the lift slope and the aerodynamic centre — and the
+ * fraction, both throws, the lift slope and the tail — and the
  * arithmetic is written out again here from the relation in the docblock above.
  * Nothing is read from the accessors under test, so a coefficient typed into the
  * data file, or a scaling constant added to the code, moves one side of these
@@ -418,9 +421,10 @@ describe('the flap lift and drag increments', () => {
 describe('the increments recomputed by hand from the raw JSON', () => {
   it('equals the hand arithmetic at both declared settings', () => {
     const raw = JSON.parse(TAILDRAGGER_RAW) as {
-      geometry: { wingspan: number; wingArea: number };
       lift: { clAlphaPerRad: number };
-      derivatives: { aerodynamicCentreFraction: number };
+      geometry: { wingspan: number; wingArea: number; horizontalTailArea: number };
+      tailGeometry: { horizontalTailMomentArm: number };
+      derivatives: { tailLiftSlopePerRad: number; downwashReduction: number };
       control: {
         flaps: {
           controlSurfaceChordM: number;
@@ -439,7 +443,9 @@ describe('the increments recomputed by hand from the raw JSON', () => {
     const fraction = flaps.spanwiseFraction;
     const theta = Math.acos((2 * cPrime) / chord - 1);
     const tau = 1 - (theta - Math.sin(theta)) / Math.PI;
-    const centre = raw.derivatives.aerodynamicCentreFraction;
+    const tailVolume = (raw.geometry.horizontalTailArea / raw.geometry.wingArea) *
+      (raw.tailGeometry.horizontalTailMomentArm / chord);
+    const { tailLiftSlopePerRad, downwashReduction } = raw.derivatives;
     const longest = Math.max(...Object.values(flaps.settingsMm));
 
     for (const [setting, millimetres] of Object.entries(flaps.settingsMm)) {
@@ -448,8 +454,8 @@ describe('the increments recomputed by hand from the raw JSON', () => {
       const dCL = cn * fraction * (cPrime / chord) * Math.cos(delta);
       const dCD = cn * fraction * (cPrime / chord) * Math.sin(delta);
       const dCm =
-        -cn * fraction * (cPrime / chord) * Math.cos(delta) *
-        (1 - cPrime / (2 * chord) - centre);
+        // Half the wing's own downwash law, the one tuned number (`NET_FLAP_DOWNWASH`).
+        0.5 * dCL * (1 - downwashReduction) / raw.lift.clAlphaPerRad * tailLiftSlopePerRad * tailVolume;
       const lever = millimetres / longest;
 
       expect(flapLiftIncrement(aircraft, lever), `dCL ${setting}`).toBeCloseTo(dCL, 12);

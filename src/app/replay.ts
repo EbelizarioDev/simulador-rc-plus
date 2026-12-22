@@ -101,7 +101,9 @@ export class ReplayTimeline {
     const t = (this.time - a.time) / (b.time - a.time);
     return { time: this.time, position: vector(a.position, b.position, t),
       velocity: vector(a.velocity, b.velocity, t), attitude: attitude(a.attitude, b.attitude, t),
-      rates: vector(a.rates, b.rates, t), thrust: mix(a.thrust, b.thrust, t) };
+      rates: vector(a.rates, b.rates, t), thrust: mix(a.thrust, b.thrust, t),
+      ...(b.flap === undefined ? {} : { flap: mix(a.flap ?? b.flap, b.flap, t) }),
+      ...(a.engine === undefined ? {} : { engine: a.engine }) };
   }
 }
 
@@ -122,7 +124,7 @@ export function telemetryCsv(frames: readonly Checkpoint[], aircraftId: string, 
     const values = [s.time, s.position.x, s.position.y, -s.position.z, frame.heightM, frame.speedKmh,
       3.6 * Math.hypot(s.velocity.x, s.velocity.y), -s.velocity.z, i.heading * degrees,
       i.bank * degrees, i.pitch * degrees, i.angleOfAttack * degrees, c.throttle, c.aileron,
-      c.elevator, c.rudder, c.flap ?? 0, frame.brakes, i.wind.x, i.wind.y, i.wind.z,
+      c.elevator, c.rudder, s.flap ?? c.flap ?? 0, frame.brakes, i.wind.x, i.wind.y, i.wind.z,
       Number(frame.wingAboveCg !== undefined), Number(i.airborne), Number(i.stalled),
       d.wing, d.gear, d.propeller, d.motorMount, d.tail, frame.commanded.throttle, frame.commanded.aileron];
     lines.push([aircraftId, configuration, ...values.map(n => Number(n.toFixed(5))),frame.emergency].join(','));

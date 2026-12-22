@@ -273,7 +273,7 @@ describe('the zero-lift pitching moment', () => {
  * A flap position and the level-flight balance (S4, S8).
  *
  * The trim point itself stays the airframe's clean one: it is the `Cm0` the
- * flight model applies on every step, and a flap adds a nose-down moment the
+ * flight model applies on every step, and a flap adds a nose-up moment the
  * pilot holds rather than a second trim the airframe remembers. What the flap
  * does change is the balance the trim solve is built on, so this is where a
  * down-flap is measured: the same speed carries the same weight at a lower angle

@@ -24,6 +24,7 @@ import {
   inducedDragFactor,
   type Aircraft,
 } from './aircraft';
+import { horizontalTailVolume } from './derivatives';
 import { SEA_LEVEL_DENSITY } from './units';
 import type { Vec3 } from './frames';
 
@@ -75,22 +76,23 @@ export function liftCeilingAlpha(aircraft: Aircraft): number {
  *    rather than a wing with more camber and the same drag. The increment scales
  *    with the flapped span fraction and, twice, with the chord ratio — through
  *    `tau` and through the panel's own area.
- * 2. **Pitching moment — the flap's own arm about the aerodynamic centre.** The
- *    same force acts at mid-chord of the flap, `1 - c'/(2c)` of the wing chord,
- *    so it sits that far behind the aerodynamic centre `h_ac` and pitches the
- *    nose down:
+ * 2. **Pitching moment — the tail in the flap's downwash.** Lowering the inboard flaps of a
+ *    conventional aeroplane moves three moments at once. The flapped section's own lift acts aft
+ *    and pitches the nose down; the stronger downwash behind the inboard wing pushes the tailplane
+ *    down and pitches it up; and on a high wing the flap's drag, above the CG, also pitches it up.
+ *    Which one wins depends on the layout (Roskam, *Airplane Design* VI, and Nelson, *Flight
+ *    Stability and Automatic Control*, give the terms). On these models the pilot reports the nose
+ *    rising, as on a Cessna 152 or a Super Cub, so the net is written as downwash at the tail:
  *
- *      `dCm = -dCL * (1 - c'/(2c) - h_ac)`
+ *      `d_epsilon = K (1 - downwashReduction) / CL_alpha * dCL`
+ *      `dCm = CL_alpha_tail * V_H * d_epsilon`
  *
- *    which is the nose-down moment a pilot feels when the flaps come down, and
- *    the reason a flapped approach is held with the stick rather than trimmed by
- *    itself.
+ *    `K` is `NET_FLAP_DOWNWASH`, the one tuned number. There is no nose-down term of any kind: the
+ *    nose drops later because the drag has taken the speed away, which the integrator does alone.
  *
- * Every constant in those three expressions is either the airframe's own
- * published coefficient, its flap geometry, or part of the relations above: no
- * flap derivative is written into a data file, and an airframe with no flap group
- * returns exactly 0 from all three at any position, because there is no flapped
- * panel.
+ * Apart from `K`, every constant is the airframe's own published coefficient, its geometry, or part
+ * of the relations above: no flap derivative is written into a data file, and an airframe with no
+ * flap group returns exactly 0 from all three at any position.
  */
 
 /** The fraction of the wing area the flapped panels cover: `f (c'/c)`. */
@@ -145,19 +147,25 @@ export function flapDragIncrement(aircraft: Aircraft, flap = 0): number {
 }
 
 /**
- * The nose-down pitching moment increment of the flaps, `dCm`, taken about the
- * aerodynamic centre: negative, and zero at a closed lever.
+ * How much of the wing's downwash law the flap's lift is given at the tail, net of the nose-down
+ * moment of the flapped section. **Provisional**: 1 would be the whole law with no section moment,
+ * 0 no moment at all. Half gives 9 to 21 degrees of balloon from cruise without a stall
+ * (`tests/scenario/flaps.test.ts`). Settled by filming a flap extension with the sticks centred.
+ */
+const NET_FLAP_DOWNWASH = 0.5;
+
+/**
+ * The nose-up pitching moment increment of the flaps, `dCm`, made by the tail: positive, and zero
+ * at a closed lever.
  */
 export function flapPitchMomentIncrement(aircraft: Aircraft, flap = 0): number {
-  const position = flapPosition(aircraft, flap);
-  if (aircraft.control.flaps === undefined || position === 0) {
+  const lift = flapLiftIncrement(aircraft, flap);
+  if (lift === 0) {
     return 0;
   }
-  const arm =
-    1 -
-    flapChordFraction(aircraft) / 2 -
-    aircraft.derivatives.aerodynamicCentreFraction;
-  return -flapLiftIncrement(aircraft, position) * arm;
+  const { tailLiftSlopePerRad, downwashReduction } = aircraft.derivatives;
+  const downwash = (NET_FLAP_DOWNWASH * lift * (1 - downwashReduction)) / aircraft.lift.clAlphaPerRad;
+  return tailLiftSlopePerRad * horizontalTailVolume(aircraft) * downwash;
 }
 
 /** The linear law, held inside the CL envelope. */

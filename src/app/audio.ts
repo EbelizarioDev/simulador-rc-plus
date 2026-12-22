@@ -40,6 +40,13 @@
  * The airframe is held here and re-read every frame, so no Ranger frequency can be
  * left behind in the graph.
  *
+ * **A combustion engine replaces the motor's tone.** An airframe whose data names one
+ * (`powerplant.voice`) plays two seeded loops from `src/core/engine-voice.ts`, five
+ * nodes in place of the motor oscillator's level. They are built when that airframe
+ * arrives and stopped when it leaves, so at most one engine exists at a time; the
+ * electric graph is untouched. The lever such an engine is given should be
+ * `engineLever` (`engine-status.ts`): the engine's own speed, with its idle and stop.
+ *
  * **A page without Web Audio is not a broken page.** `unlock()` either gets a
  * context or reports the rig unavailable, and every other method then does
  * nothing at all — the flight, the picture and the HUD are unaffected.
@@ -52,6 +59,13 @@ import {
   fillNoise,
   smoothParameter,
 } from '../core/audio';
+import {
+  PROPELLER_UNDER_ENGINE,
+  engineLoop,
+  engineTargets,
+  type CombustionVoice,
+  type EngineLayer,
+} from '../core/engine-voice';
 import type { Aircraft } from '../core/aircraft';
 import { propellerRevolutionsPerSecond } from '../render/airframe';
 import { MAX_FRAME_SECONDS } from './loop';
@@ -105,6 +119,7 @@ export interface AudioBufferLike {
 /** The slice of `AudioBufferSourceNode` this adapter uses. */
 export interface AudioBufferSourceLike extends AudioNodeLike {
   buffer: AudioBufferLike | null;
+  readonly playbackRate: AudioParamLike;
   loop: boolean;
   start(when?: number): void;
   stop(when?: number): void;
@@ -151,14 +166,32 @@ interface Voice {
   readonly windGain: GainLike;
 }
 
-/** The four numbers the envelope carries from one frame to the next. */
+/** A combustion engine's part of the graph: its idle and full loops through one filter. */
+interface EngineNodes {
+  readonly voice: CombustionVoice;
+  readonly loops: readonly [AudioBufferSourceLike, AudioBufferSourceLike];
+  readonly gains: readonly [GainLike, GainLike];
+  readonly filter: FilterLike;
+}
+
+/** The numbers the envelope carries from one frame to the next. */
 interface Envelope {
   motorHz: number;
   motorGain: number;
   propellerHz: number;
   propellerGain: number;
   windGain: number;
+  idleRate: number;
+  fullRate: number;
+  idleGain: number;
+  fullGain: number;
+  cutoffHz: number;
 }
+
+const SILENCE: Envelope = {
+  motorHz: 0, motorGain: 0, propellerHz: 0, propellerGain: 0, windGain: 0,
+  idleRate: 0, fullRate: 0, idleGain: 0, fullGain: 0, cutoffHz: 0,
+};
 
 /** A looping buffer of the seeded noise, the air the wind is made of. */
 function noiseBuffer(context: AudioContextLike): AudioBufferLike {
@@ -197,16 +230,15 @@ export class AudioRig {
 
   private voice: Voice | null = null;
 
+  private engine: EngineNodes | null = null;
+
+  /** The loops made so far, two per voice, kept so that changing back costs nothing. */
+  private readonly loops = new Map<string, AudioBufferLike>();
+
   /** Set once Web Audio is known to be absent, refused, or already disposed. */
   private unavailable = false;
 
-  private readonly envelope: Envelope = {
-    motorHz: 0,
-    motorGain: 0,
-    propellerHz: 0,
-    propellerGain: 0,
-    windGain: 0,
-  };
+  private readonly envelope: Envelope = { ...SILENCE };
 
   constructor(aircraft: Aircraft, environment: AudioEnvironment) {
     this.aircraft = aircraft;
@@ -271,9 +303,18 @@ export class AudioRig {
     const dt = Math.min(Math.max(Number.isFinite(dtSeconds) ? dtSeconds : 0, 0), MAX_FRAME_SECONDS);
     const envelope = this.envelope;
     envelope.motorHz = smoothParameter(envelope.motorHz, targets.motorHz, dt);
-    envelope.motorGain = smoothParameter(envelope.motorGain, targets.motorGain, dt);
+    const engine = this.engine;
+    envelope.motorGain = smoothParameter(envelope.motorGain, engine ? 0 : targets.motorGain, dt);
     envelope.propellerHz = smoothParameter(envelope.propellerHz, targets.propellerHz, dt);
-    envelope.propellerGain = smoothParameter(envelope.propellerGain, targets.propellerGain, dt);
+    envelope.propellerGain = smoothParameter(
+      envelope.propellerGain, targets.propellerGain * (engine ? PROPELLER_UNDER_ENGINE : 1), dt,
+    );
+    if (engine) {
+      const running = engineTargets(engine.voice, this.aircraft.thrust.designRpm, throttle);
+      for (const key of ['idleRate', 'fullRate', 'idleGain', 'fullGain', 'cutoffHz'] as const) {
+        envelope[key] = smoothParameter(envelope[key], running[key], dt);
+      }
+    }
     envelope.windGain = smoothParameter(envelope.windGain, targets.windGain, dt);
     this.write();
   }
@@ -286,12 +327,7 @@ export class AudioRig {
    * afterwards starts from the strip instead of from the old level.
    */
   reset(): void {
-    const envelope = this.envelope;
-    envelope.motorHz = 0;
-    envelope.motorGain = 0;
-    envelope.propellerHz = 0;
-    envelope.propellerGain = 0;
-    envelope.windGain = 0;
+    Object.assign(this.envelope, SILENCE);
     this.write();
   }
 
@@ -299,6 +335,7 @@ export class AudioRig {
   setAircraft(aircraft: Aircraft): void {
     this.aircraft = aircraft;
     this.reset();
+    this.fitEngine();
   }
 
   /** Stop the voices and let the graph go. The page never needs to call it twice. */
@@ -310,6 +347,7 @@ export class AudioRig {
     }
     this.voice = null;
     this.unavailable = true;
+    this.dropEngine();
     voice.motor.stop();
     voice.propeller.stop();
     voice.wind.stop();
@@ -369,6 +407,7 @@ export class AudioRig {
         windFilter,
         windGain,
       };
+      this.fitEngine();
       // Silence to begin with: the graph is built at rest, so the first frame
       // after the gesture ramps up instead of clicking on.
       this.write();
@@ -376,6 +415,55 @@ export class AudioRig {
       this.unavailable = true;
       this.voice = null;
     }
+  }
+
+  /** Give the airframe being flown its engine, or take the last one away. Called with the sound at rest. */
+  private fitEngine(): void {
+    const voice = this.voice;
+    const wanted = this.aircraft.powerplant?.voice ?? 'outrunner';
+    if (voice === null || wanted === (this.engine?.voice ?? 'outrunner')) return;
+    this.dropEngine();
+    if (wanted === 'outrunner') return;
+    const { context, master } = voice;
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.connect(master);
+    const layer = (name: EngineLayer) => {
+      const key = `${wanted} ${name}`;
+      let buffer = this.loops.get(key);
+      if (buffer === undefined) {
+        const samples = engineLoop(wanted, name, context.sampleRate);
+        buffer = context.createBuffer(1, samples.length, context.sampleRate);
+        buffer.getChannelData(0).set(samples);
+        this.loops.set(key, buffer);
+      }
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      gain.connect(filter);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(gain);
+      return { gain, source };
+    };
+    const idle = layer('idle');
+    const full = layer('full');
+    // Started on one instant, so that the two stay on the same firing.
+    idle.source.start();
+    full.source.start();
+    this.engine = {
+      voice: wanted, loops: [idle.source, full.source], gains: [idle.gain, full.gain], filter,
+    };
+    this.write();
+  }
+
+  private dropEngine(): void {
+    const engine = this.engine;
+    if (engine === null) return;
+    this.engine = null;
+    for (const node of engine.loops) { node.stop(); node.disconnect?.(); }
+    for (const node of engine.gains) node.disconnect?.();
+    engine.filter.disconnect?.();
   }
 
   /** Write the envelope into the graph's parameters. The only per-frame work. */
@@ -390,6 +478,14 @@ export class AudioRig {
     voice.motorGain.gain.value = envelope.motorGain;
     voice.propellerGain.gain.value = envelope.propellerGain;
     voice.windGain.gain.value = envelope.windGain;
+    const engine = this.engine;
+    if (engine) {
+      engine.gains[0].gain.value = envelope.idleGain;
+      engine.gains[1].gain.value = envelope.fullGain;
+      engine.loops[0].playbackRate.value = envelope.idleRate;
+      engine.loops[1].playbackRate.value = envelope.fullRate;
+      engine.filter.frequency.value = envelope.cutoffHz;
+    }
     voice.motor.frequency.value = envelope.motorHz;
     voice.propeller.frequency.value = envelope.propellerHz;
   }

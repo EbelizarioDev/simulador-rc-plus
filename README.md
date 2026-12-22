@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm y el Warbird T-28 de 1400 mm con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -91,6 +91,16 @@ tyres): two data files read by the same typed accessors, and the garage (`M`) ch
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
 
+The Ranger's other two sizes are separate airframes with the same look: the **850 mm** is light,
+quick to roll and easily moved by the wind, and the **1800 mm** is the steady one and the only one
+with flaps. Many of their numbers are provisional, each with its basis in
+`src/data/aircraft/ranger-850.json` and `ranger-1800.json`
+([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
+
+The three sizes take parts: a tail wheel conversion, a balsa structure and, on the 850 and the 1220, a
+flap kit. `composeAircraft` in `src/data/config/parts.ts` builds the airframe and `partOptions` says what
+each one takes ([decision](docs/adr/0010-parts-and-the-flap-position.md)).
+
 ## Run it
 
 Node 22.18+ and pnpm (developed on Node 26 / pnpm 12): `node` strips TypeScript types on its
@@ -168,6 +178,11 @@ wind's level follows the **indicated** airspeed, the air-relative speed the HUD 
 ground speed, so an airframe parked in a gale still hears the wind. Close the throttle and the motor and the
 propeller fall to nothing while the wind stays: that is the glide, and it is the one thing the sound
 exists to say that the numbers do not.
+
+**A combustion engine replaces the motor's tone.** The data names the voice: a raspy two-stroke on the
+Rangers, a slower four-stroke on the Cubs, a large twin on the Acrobático and a radial on the T-28.
+Each is two seeded loops of exhaust pulses from `src/core/engine-voice.ts`, one for idle and one for
+full rpm. Their timbre was checked as spectra, not against a recording.
 
 **The wind is heard from where you are watching it.** Its level follows the indicated airspeed and
 then the listener's *actual distance* from the model: full from `chase` (2.56 m behind and above, and
@@ -336,8 +351,8 @@ contribute deltas to the base trainer (`src/data/config/{structure,power,gear}.j
 
 | Axis | Items | What moves |
 | --- | --- | --- |
-| Structure | foam (default) / balsa | balsa is lighter with lower drag and a lower damage threshold (a proxy for M5) |
-| Power | electric (default) / nitro | nitro answers the throttle slowly: thrust response 0.25 s instead of 0.02 s (provisional) |
+| Structure | foam (default) / balsa | balsa is lighter, rolls quicker, is faster at the same throttle and glides further, and breaks sooner |
+| Power | electric (default) / nitro | nitro pulls more and weighs more, burns its tank, idles with some thrust and answers late from idle (see **Engines**; provisional) |
 | Gear | tricycle (default) / conventional | conventional is a taildragger: other contact points, ground handling and rest attitude |
 
 The default, **foam / electric / tricycle**, is a named constant and is the base trainer bit for bit,
@@ -345,9 +360,26 @@ because lessons are graded in it. The garage (**Taller** on the start board, `M`
 picks the model and, for the Ranger, one item per axis, so any of the eight combinations is a few
 clicks. Each change puts the aircraft back on the strip at rest, and the other aircraft show their
 fixed features because they have no parts yet. The HUD rows `Config` and `Derived` show the selection and the values
-computed from its geometry at load (wing loading, stall speed): only the structure axis changes them,
-the other two change how it flies. Fuel burn, the CG drift of a nitro tank and balsa stiffness have no
-seam in the rigid-body core and are recorded as `unmodelled` in the data files, not faked.
+computed from its geometry at load (wing loading, stall speed): the structure and power axes change
+them. The CG drift of a nitro tank and most of balsa's stiffness have no seam in the rigid-body core and are
+recorded as `unmodelled` in the data files, not faked.
+
+### Engines
+
+`src/data/config/powerplants.ts` says which engines an airframe takes and fits one to its data file
+(`applyPowerplant`). The Ranger 1220 and 1800 and both Cubs come electric and take nitro. The
+Acrobático comes with nitro and takes electric. The Ranger 850 and the T-28 are electric only. Every
+figure below is provisional; nothing was measured. See `docs/adr/0009-engine-and-fuel-state.md`.
+
+- **Electric** answers at once and weighs the same all flight. The battery gives its full thrust for
+  the first 80 % of the charge, then loses up to 20 % and never cuts out. On the T-28 it loses none.
+- **Nitro** has about eight minutes of fuel at full throttle. The aircraft gets lighter as it burns
+  it, and glides when it runs out. The closed lever still pulls a little, so the aircraft floats and
+  rolls further: plan the approach and use the brakes. It picks up slowly from idle.
+- **Flooding** is an option, off by default (`AppFlight.setFlooding`). With it on, opening the
+  throttle abruptly from idle stops the engine. It starts again on the ground, stopped, at idle.
+
+A reset, a new start or another aircraft fills the tank. A rewind brings back what was left.
 
 ### Calibrate a radio or controller (S4)
 
@@ -450,8 +482,12 @@ S3's evidence; this repository holds none of it.
 `F` is a **ratchet**, not a spring: one press steps the flap lever to the next setting the airframe
 itself declares, and past its longest setting back to clean, so the stops come from the data file
 and never from an angle written in the code. Flaps are only on the aircraft that have them — the
-Ranger carries none, so on it `F` does nothing at all and its HUD has no flap row, rather than a row
+1220 and 850 mm Rangers leave the factory with none, so without the kit `F` does nothing at all and the HUD has no flap row, rather than a row
 that would say `clean` forever about an aircraft with no flaps to lower.
+
+The panels take 1.8 s from clean to the last setting. Putting them out raises the nose and gives a small
+climb while the drag takes the speed away. The nose drops afterwards, because of the lost speed, and
+bringing them in does the opposite.
 
 The four views are `chase` (behind and above the model), `cockpit` (at the pilot's eye, banking
 with it), `side` (the **external ground observer**: a fixed point beside the strip that turns to keep

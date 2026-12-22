@@ -27,7 +27,7 @@
  *
  * The flaps are the one moving surface an airframe may not have: the group is optional in the data
  * (`S8`), so the model carries no flap part on an airframe that declares none, and drives the two
- * it built from the stick's own `flap` lever on one that does.
+ * it built from the flown flap position on one that does.
  *
  * **The third wheel is the layout's, and so is its name.** A tricycle's third wheel is the nose
  * wheel ahead of the CG; a taildragger's is the tail wheel behind it, with its own smaller tyre. The
@@ -51,6 +51,7 @@
  * two-tone is still per-vertex because the wing's two skins share one planar `uv`.
  */
 
+import { flapsAt } from '../core/flaps';
 import {
   ClampToEdgeWrapping,
   DataTexture,
@@ -257,6 +258,13 @@ export interface TextureRaster {
  */
 export const AIRFRAME_TEXTURE_MEMORY_CEILING_BYTES = 21_000_000;
 
+/** The three Rangers wear one set. */
+const RANGER_FILES = {
+  livery: 'ranger-livery.png',
+  roughness: 'ranger-roughness.png',
+  bump: 'ranger-bump.png',
+} as const;
+
 /**
  * The files the generator writes, per airframe stem and texture kind.
  *
@@ -267,11 +275,9 @@ export const AIRFRAME_TEXTURE_MEMORY_CEILING_BYTES = 21_000_000;
 export const AIRFRAME_TEXTURE_FILES: Readonly<
   Record<AirframeTextureStem, Readonly<Record<AirframeTextureKind, string>>>
 > = {
-  ranger: {
-    livery: 'ranger-livery.png',
-    roughness: 'ranger-roughness.png',
-    bump: 'ranger-bump.png',
-  },
+  ranger: RANGER_FILES,
+  ranger850: RANGER_FILES,
+  ranger1800: RANGER_FILES,
   cub: {
     livery: 'cub-livery.png',
     roughness: 'cub-roughness.png',
@@ -303,12 +309,15 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
  * they live under `src/assets/airframe/`, the one place the architecture guard admits them.
  */
 function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<AirframeTextureKind, string>>>> {
+  const ranger = {
+    livery: new URL('../assets/airframe/ranger-livery.png', import.meta.url).href,
+    roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
+    bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
+  };
   return {
-    ranger: {
-      livery: new URL('../assets/airframe/ranger-livery.png', import.meta.url).href,
-      roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
-      bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
-    },
+    ranger,
+    ranger850: ranger,
+    ranger1800: ranger,
     cub: {
       livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
@@ -1341,11 +1350,12 @@ export function buildRig(aircraft: Aircraft, atlas?: typeof textureFor): Airfram
       // rudder's trailing edge right.
       surfaces.elevator.rotation.z = angle(-elevator * elevatorThrow);
       surfaces.rudder.rotation.y = angle(rudder * rudderThrow);
-      // The flaps, at the lever the core is flying: the airframe's own deflection angle, so the
-      // model shows the throw the physics integrates and the HUD prints. A pure function of the
-      // input — no easing and no animation state, so a lever closed on one frame is shut on it.
+      // The flaps, at the position the core is flying (`src/core/flaps.ts`), not at the lever: the
+      // model shows the angle the physics integrates. No easing of its own, so a rewind or a paused
+      // frame shows exactly the recorded position. A state never flown shows the lever, as in the
+      // hangar.
       if (flaps !== undefined) {
-        const flap = flapDeflectionRad(aircraft, controls.flap ?? 0);
+        const flap = flapDeflectionRad(aircraft, flapsAt(state, controls));
         flaps.left.rotation.z = angle(flap);
         flaps.right.rotation.z = angle(flap);
       }

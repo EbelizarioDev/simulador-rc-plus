@@ -38,6 +38,7 @@ import { NEUTRAL_CONTROLS, type ControlInputs } from '../core/forces';
 import { DOWN, RIGHT, quatNormalize, quatFromAxisAngle, quatMultiply, vec3, type Vec3 } from '../core/frames';
 import { trimPoint } from '../core/trim';
 import { restHeight, restingPitchRad } from '../core/ground';
+import type { EngineSwitches } from '../core/powerplant';
 import { initialState, type FlightState } from '../core/simulation';
 import { aircraftById, defaultAircraft, PA18_ID } from '../data/aircraft/registry';
 import type { LessonStartPlacement } from '../lessons/lesson';
@@ -105,19 +106,38 @@ export class AppFlight {
 
   private fault: Fault = 'normal';
   private lever: ControlInputs = NEUTRAL_CONTROLS;
-  private effective: ControlInputs = NEUTRAL_CONTROLS;
+  private effective: ControlInputs & EngineSwitches = NEUTRAL_CONTROLS;
+  private flooding = false;
 
   get emergency(): Fault { return this.fault; }
   get commanded(): ControlInputs { return this.lever; }
-  get controls(): ControlInputs { return this.effective; }
+  get controls(): ControlInputs & EngineSwitches { return this.effective; }
   set controls(lever: ControlInputs) {
     this.lever = lever;
-    this.effective = applyFault(this.fault,lever);
+    this.effective = this.applied();
+  }
+
+  /** The pilot's option, off by default: a slam from idle may stop a nitro engine. */
+  setFlooding(on: boolean): void {
+    this.flooding = on;
+    this.effective = this.applied();
+  }
+
+  /** The lever after the active fault. A combustion engine has to be told to stop: a closed lever only idles it. */
+  private applied(): ControlInputs & EngineSwitches {
+    const sent = applyFault(this.fault, this.lever);
+    const power = this.aircraft.powerplant;
+    if (power === undefined || power.voice === 'outrunner') return sent;
+    return {
+      ...sent,
+      ...(this.fault === 'cut' ? { ignition: false } : {}),
+      ...(this.flooding ? { canFlood: true } : {}),
+    };
   }
 
   setEmergency(fault: Exclude<Fault,'armed'>): void {
     this.fault = fault;
-    this.effective = applyFault(fault,this.lever);
+    this.effective = this.applied();
   }
 
   /** A repeatable, ungraded approach. In still air both stock models can

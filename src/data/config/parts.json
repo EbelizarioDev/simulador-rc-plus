@@ -1,0 +1,88 @@
+{
+  "note": "Which parts each airframe takes, and what they are on it (S7, S10 of odd/tasks/selector-y-piezas.md). An aircraft opts in with an entry here: src/data/config/parts.ts reads this file and names no airframe. `structure` lists the materials it is offered in, the first from the factory, and the numbers are the ratios in structure.json. `gear.conventional` and `flaps.kit` are written per airframe because they are positions and sizes. Every number is provisional and its `assumption` says on what it rests.",
+  "airframes": {
+    "ranger-v2-1220": {
+      "structure": [
+        "foam",
+        "balsa"
+      ],
+      "gear": {
+        "factory": "tricycle",
+        "conventional": "axis"
+      },
+      "flaps": {
+        "factory": "none",
+        "kit": {
+          "massKg": 0.018,
+          "massAt": {
+            "x": -0.08,
+            "y": 0.14,
+            "z": 0
+          },
+          "controlSurfaceChordM": 0.05,
+          "spanwiseFraction": 0.63,
+          "settingsMm": {
+            "takeoff": 14,
+            "landing": 29
+          },
+          "assumption": "FLAP KIT, provisional: a workshop conversion, no such kit is sold. Plain flaps cut from the trailing edge between the fuselage and the ailerons, whose inner end is at 0.65 of the semi-span: 0.63 leaves a 12 mm rib between them. Like the other files, the fraction is counted from the centreline and so includes the 72 mm under the cabin. The chord is 50 mm, a little under the 55 mm aileron. The throws, 14 and 29 mm, give 16.3 and 35.5 degrees, the settings the Super Cub and the 1800 use. Settled with a ruler on a converted wing.",
+          "massBasis": "Two 5 g micro servos, four hinges, horns, rods and leads: 18 g."
+        }
+      }
+    },
+    "ranger-850": {
+      "structure": [
+        "foam",
+        "balsa"
+      ],
+      "gear": {
+        "factory": "tricycle",
+        "conventional": {
+          "mainWheelArmAheadOfCg": 0.052,
+          "tailWheelArmBehindCg": 0.393,
+          "tailWheelRadius": 0.01,
+          "tailWheelAxleHeightBelowCg": 0.0255,
+          "assumption": "TAIL WHEEL CONVERSION, provisional: the 1220's conversion (gear.json) by the length ratio 657/947 along the fuselage and the span ratio 850/1220 in height. The main legs move to 52 mm ahead of the CG, the 20 mm tail wheel sits 393 mm behind it, and 14 percent of the weight rests on it. It stands 7 degrees nose-up. Settled with a tape on a converted airframe."
+        }
+      },
+      "flaps": {
+        "factory": "none",
+        "kit": {
+          "massKg": 0.009,
+          "massAt": {
+            "x": -0.056,
+            "y": 0.098,
+            "z": 0
+          },
+          "controlSurfaceChordM": 0.035,
+          "spanwiseFraction": 0.63,
+          "settingsMm": {
+            "takeoff": 10,
+            "landing": 20
+          },
+          "assumption": "FLAP KIT, provisional: the 1220's kit by the span ratio, on the same share of the wing. 10 and 20 mm over a 35 mm chord give 16.6 and 34.8 degrees. Settled with a ruler on a converted wing.",
+          "massBasis": "Two 2.5 g sub-micro servos, four hinges, horns, rods and leads: 9 g."
+        }
+      }
+    },
+    "ranger-1800": {
+      "structure": [
+        "foam",
+        "balsa"
+      ],
+      "gear": {
+        "factory": "tricycle",
+        "conventional": {
+          "mainWheelArmAheadOfCg": 0.106,
+          "tailWheelArmBehindCg": 0.8,
+          "tailWheelRadius": 0.022,
+          "tailWheelAxleHeightBelowCg": 0.053,
+          "assumption": "TAIL WHEEL CONVERSION, provisional: the 1220's conversion (gear.json) by the length ratio 1335/947 along the fuselage. The metal main legs keep their oversized tyres and move to 106 mm ahead of the CG. The 44 mm tail wheel sits 800 mm behind it, on a spring under the stern, and 14 percent of the weight rests on it. It stands between 7 and 8 degrees nose-up. Settled with a tape on a converted airframe."
+        }
+      },
+      "flaps": {
+        "factory": "factory"
+      }
+    }
+  }
+}

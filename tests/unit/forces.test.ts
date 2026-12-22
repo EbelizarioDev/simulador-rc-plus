@@ -537,7 +537,7 @@ describe('the flap lever reaches the assembled forces', () => {
     expect(controls().flap).toBe(0);
   });
 
-  it("pitches the nose down with the flaps down, by the flap's own moment", () => {
+  it('pitches the nose up with the flaps down, through the tail', () => {
     const aircraft = loadFlapped();
     const speed = 12;
     const alpha = 0.05;
@@ -548,7 +548,7 @@ describe('the flap lever reaches the assembled forces', () => {
       STILL,
       controls({ flap: 1 }),
     );
-    expect(flapped.y).toBeLessThan(clean.y);
+    expect(flapped.y).toBeGreaterThan(clean.y);
     const q = dynamicPressure(SEA_LEVEL_DENSITY, speed);
     expect(flapped.y - clean.y).toBeCloseTo(
       q *
@@ -557,7 +557,11 @@ describe('the flap lever reaches the assembled forces', () => {
         flapPitchMomentIncrement(aircraft, 1),
       9,
     );
-    expect(flapPitchMomentIncrement(aircraft, 1)).toBeLessThan(0);
+    expect(flapPitchMomentIncrement(aircraft, 1)).toBeGreaterThan(0);
+    // It is the tail's, so the slipstream scales it like the elevator.
+    const blown = (flap: number) => aerodynamicMoment(
+      aircraft, velocity(alpha, 0, speed), STILL, controls({ flap }), SEA_LEVEL_DENSITY, 9).y;
+    expect(blown(1) - blown(0)).toBeGreaterThan(1.05 * (flapped.y - clean.y));
     // Half the throw is not half the moment — the increments are geometry, not a
     // dial — but it is strictly between a closed flap and a full one.
     const half = aerodynamicMoment(
@@ -566,8 +570,8 @@ describe('the flap lever reaches the assembled forces', () => {
       STILL,
       controls({ flap: 0.5 }),
     );
-    expect(half.y).toBeLessThan(clean.y);
-    expect(half.y).toBeGreaterThan(flapped.y);
+    expect(half.y).toBeGreaterThan(clean.y);
+    expect(half.y).toBeLessThan(flapped.y);
   });
 
   it('leaves the moment exactly as it was with the flap lever closed', () => {

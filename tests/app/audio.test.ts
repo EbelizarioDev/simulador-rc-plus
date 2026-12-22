@@ -45,7 +45,9 @@ import {
 } from '../../src/core/audio';
 import { AIRCRAFT } from '../../src/app/flight';
 import { MAX_FRAME_SECONDS } from '../../src/app/loop';
+import { ENGINE_GAIN, IDLE_SHARE } from '../../src/core/engine-voice';
 import { aircraftById } from '../../src/data/aircraft/registry';
+import { aircraftForConfiguration } from '../../src/data/config';
 
 const PA18 = aircraftById('pa18-super-cub-1700').aircraft;
 
@@ -90,6 +92,8 @@ class FakeOscillator extends FakeNode implements OscillatorLike {
 }
 
 class FakeBufferSource extends FakeNode implements AudioBufferSourceLike {
+  readonly playbackRate = new FakeParam();
+
   buffer: AudioBufferLike | null = null;
 
   loop = false;
@@ -541,6 +545,103 @@ describe('reset and aircraft changes', () => {
     }
     expect(motor.frequency.value).toBeCloseTo(PA18.thrust.designRpm / 60, 6);
     expect(propeller.frequency.value).toBeCloseTo((PA18.thrust.designRpm / 60) * 2, 6);
+  });
+});
+
+const NITRO = aircraftForConfiguration('foam-nitro-tricycle');
+const EXTRA = aircraftById('extra-300-2000').aircraft;
+const TROJAN = aircraftById('t28-1400').aircraft;
+
+/** The engine's own part of the graph: the two loops beside the wind, and the filter they share. */
+function engineOf(context: FakeContext) {
+  const live = context.sources.slice(1).filter((source) => !source.stopped);
+  const gains = live.map((source) => source.outputs[0] as FakeGain);
+  return { live, gains, filter: gains[0]?.outputs[0] as FakeFilter | undefined };
+}
+const hold = (rig: AudioRig, lever: number, frames = 240) => {
+  for (let frame = 0; frame < frames; frame += 1) rig.update(lever, 0, 0, 1 / 60);
+};
+
+describe('a combustion engine has its own voice', () => {
+  it('leaves the electric graph as it was', () => {
+    const { rig, context } = rigFor();
+    rig.unlock();
+    expect(context.nodes.length).toBe(3 + 2 + 1 + 1 + 1);
+    expect(engineOf(context).live).toHaveLength(0);
+  });
+
+  it('plays two loops through the master, in place of the electric motor tone', () => {
+    const { rig, context } = rigFor(NITRO);
+    rig.unlock();
+    const { live, gains, filter } = engineOf(context);
+    expect(live).toHaveLength(2);
+    for (const source of live) {
+      expect(source.loop).toBe(true);
+      expect(source.started).toBe(true);
+    }
+    expect(gains.every((gain) => gain.gain.value === 0)).toBe(true);
+    const master = context.gains.find((gain) => gain.outputs.includes(context.destination));
+    expect(filter!.outputs).toContain(master);
+    hold(rig, 1);
+    const motor = context.oscillators.find((one) => one.type === 'sawtooth')!;
+    expect((motor.outputs[0] as FakeGain).gain.value).toBe(0);
+    expect(gains[1]!.gain.value).toBeCloseTo(ENGINE_GAIN, 6);
+    expect(gains[0]!.gain.value).toBeCloseTo(0, 6);
+  });
+
+  it('follows the rpm and is silent once stopped, without a jump on the way', () => {
+    const { rig, context } = rigFor(NITRO);
+    rig.unlock();
+    const { live, gains } = engineOf(context);
+    let last = 0;
+    const steady = (lever: number) => {
+      for (let frame = 0; frame < 240; frame += 1) {
+        rig.update(lever, 0, 0, 1 / 60);
+        const level = gains[0]!.gain.value + gains[1]!.gain.value;
+        expect(Math.abs(level - last)).toBeLessThan(ENGINE_GAIN * 0.25);
+        last = level;
+      }
+      return live[0]!.playbackRate.value;
+    };
+    const idle = steady(IDLE_SHARE);
+    expect(last).toBeGreaterThan(0.05);
+    expect(steady(1)).toBeCloseTo(idle / IDLE_SHARE, 4);
+    steady(0);
+    expect(last).toBeLessThan(1e-9);
+  });
+
+  it('is cut by a reset like every other voice', () => {
+    const { rig, context } = rigFor(EXTRA);
+    rig.unlock();
+    hold(rig, 1);
+    rig.reset();
+    expect(engineOf(context).gains.map((gain) => gain.gain.value)).toEqual([0, 0]);
+    expect(context.nodes.length).toBe(8 + 5);
+  });
+
+  it('keeps the live graph bounded through any number of aircraft', () => {
+    const { rig, context } = rigFor();
+    rig.unlock();
+    for (let round = 0; round < 6; round += 1) {
+      for (const aircraft of [NITRO, EXTRA, TROJAN, AIRCRAFT]) {
+        rig.setAircraft(aircraft);
+        hold(rig, 0.5, 5);
+        expect(engineOf(context).live.length).toBe(aircraft === AIRCRAFT ? 0 : 2);
+      }
+    }
+    // The loops are made once per voice and kept: two per engine beside the wind.
+    expect(context.buffers.length).toBe(1 + 3 * 2);
+    // A stopped engine lets go of everything it was connected to.
+    const master = context.gains.find((gain) => gain.outputs.includes(context.destination));
+    expect(context.nodes.filter((node) => node.outputs.includes(master!)).length).toBe(3);
+    // The same voice on another airframe retunes the loops it has.
+    rig.setAircraft(NITRO);
+    const { live } = engineOf(context);
+    rig.setAircraft(aircraftById('ranger-v2-1220').aircraft);
+    rig.setAircraft(NITRO);
+    expect(live.every((source) => source.stopped)).toBe(true);
+    rig.dispose();
+    expect(engineOf(context).live).toHaveLength(0);
   });
 });
 

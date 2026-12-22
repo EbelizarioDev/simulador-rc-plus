@@ -26,11 +26,11 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T1 Propuestas visuales y elección del piloto | S1–S5, S9 | hecho | 43227f3 |
 | T2 Inicio, actividades y volver al inicio | S1–S3, S9 | hecho | a0f72e7 |
 | T3 HUD despejado y móvil | S4, S9 | hecho | a0f72e7 |
-| T4 Taller con flechas y estadísticas | S5, S9 | en curso | |
-| T5 Ranger de 850 y 1800 mm | S6 | en curso, rama plus-ranger | |
-| T6 Rueda de cola y flaps como piezas | S7 | pendiente | |
-| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | aprobado, pendiente | |
-| T8 Efecto de los flaps | S8 | pendiente | |
+| T4 Taller con flechas y estadísticas | S5, S9 | hecho | e7fe73a |
+| T5 Ranger de 850 y 1800 mm | S6 | vuelo 8f00f2f; aspecto real en curso | |
+| T6 Rueda de cola y flaps como piezas | S7 | hecho en datos y modelo; falta el taller | plus-ranger |
+| T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho en datos; falta conectarlo | ea6b30e |
+| T8 Efecto de los flaps | S8 | hecho | plus-ranger |
 
 ## Log
 
