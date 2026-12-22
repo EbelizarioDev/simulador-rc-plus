@@ -1,4 +1,5 @@
 import type { Viewer } from '../render/viewer';
+import { factoryAccent } from '../render/ranger-livery';
 import type { Field } from '../render/fields';
 import type { AppFlight } from './flight';
 import { names } from './field-panel';
@@ -42,6 +43,7 @@ export class Multiplayer {
   private lobby = el('lobbies');
   private enabled = !!document.querySelector('meta[name="flight-server"]');
   private color = 0;
+  private picked = false;
   private model?: Viewer['airframe'];
   private room: Room | undefined;
   private token = '';
@@ -83,7 +85,7 @@ export class Multiplayer {
         button.title = name;
         button.setAttribute('aria-label',name);
         button.style.setProperty('--paint',hex);
-        button.onclick = () => { this.choose(i); button.blur(); };
+        button.onclick = () => { this.picked = true; this.choose(i); button.blur(); };
         box.append(button);
       });
     }
@@ -213,9 +215,9 @@ export class Multiplayer {
       box.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===color)));
     }
     this.model = this.viewer.airframe;
-    repaint(this.model,color);
+    if (this.picked || this.connected) repaint(this.model,color);
     el('solo-paint').hidden = el('menu-paint').hidden =
-      this.connected || this.model.dimensions.profile.textureStem !== 'ranger';
+      this.connected || factoryAccent(this.model) === undefined;
   }
 
   private async refresh(): Promise<void> {
