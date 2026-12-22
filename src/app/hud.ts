@@ -527,7 +527,7 @@ function displayValue(row: HudRow): string {
     .replace('Tricycle', 'Triciclo').replace('Conventional', 'Rueda de cola');
   if (row.flag || row.label.startsWith('Frame ')) return row.value;
   return row.value.replace('pitch', 'cabeceo')
-    .replace('bank', 'alabeo').replace('thrust', 'empuje').replace('next aircraft', 'otro avión')
+    .replace('bank', 'alabeo').replace('thrust', 'empuje').replace('next aircraft', 'taller')
     .replace('   [N: next configuration]', '').replace(' shapes', '').replace('stall ', 'pérdida ')
     .replace('AIRBORNE', 'EN VUELO').replace('ON THE STRIP', 'EN PISTA')
     .replace('BELOW THE STRIP (tumbled)', 'VOLCADO').replace('ROTATING', 'ROTACIÓN')

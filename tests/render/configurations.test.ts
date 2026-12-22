@@ -185,7 +185,7 @@ describe('the page wiring', () => {
     expect(MAIN).not.toMatch(/nextConfiguration/);
   });
 
-  it('applies a selector choice through the same seam as the aircraft key', () => {
+  it('applies a garage choice through the one seam every airframe change uses', () => {
     const seam = MAIN.slice(
       MAIN.indexOf('new SelectorPanel('),
       MAIN.indexOf("window.addEventListener('keydown'"),
@@ -196,13 +196,15 @@ describe('the page wiring', () => {
     expect(seam).toMatch(/viewer\.setAircraft\(/);
     expect(seam).toMatch(/audio\.setAircraft\(/);
     expect(seam).toMatch(/perf\.cancel\('aircraft'\)/);
-    // M goes through the selector, so the panel cannot disagree with the flight.
-    expect(keyboard).toMatch(/selector\.chooseAircraft\(/);
+    // M opens the garage, the one place to choose, and never swaps the airframe itself.
+    expect(keyboard).toMatch(/event\.code === AIRCRAFT_KEY\)[\s\S]{0,200}hangar\.open\('flight'\)/);
+    expect(keyboard).not.toMatch(/selector\.choose/);
   });
 
-  it('the page has the panel, and the README names it', () => {
-    expect(INDEX).toMatch(/id="selector"/);
-    expect(README).toMatch(/Aircraft menu/);
+  it('the garage holds the panel, and the README names it', () => {
+    expect(INDEX).toMatch(/<section id="hangar"[\s\S]*id="selector"/);
+    expect(README).toMatch(/\*\*Taller\*\*/);
+    expect(README).not.toMatch(/Aircraft menu/);
   });
 });
 

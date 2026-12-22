@@ -44,6 +44,13 @@ export const EXTRA_ID = 'extra-300-2000';
 export const T28_ID = 't28-1400';
 export const J3_ID = 'j3-1300';
 
+/** One model sold in several sizes, which a menu can offer as a single choice. */
+export interface FamilyRef {
+  readonly id: string;
+  /** The model's name without a size, for a heading. */
+  readonly label: string;
+}
+
 /** One aircraft file as the registry lists it: a payload the loader validates. */
 export interface AircraftSource {
   /** The stable id the app keys the airframe by. */
@@ -52,6 +59,10 @@ export interface AircraftSource {
   readonly label: string;
   /** The parsed data file, as `validateAircraft` expects it. */
   readonly payload: unknown;
+  /** The family this airframe is one version of. Absent: it stands alone. */
+  readonly family?: FamilyRef;
+  /** How this version is named inside its family. */
+  readonly version?: string;
 }
 
 /** One aircraft the project can fly: its id, its name, and the loaded airframe. */
@@ -59,7 +70,11 @@ export interface AircraftEntry {
   readonly id: string;
   readonly label: string;
   readonly aircraft: Aircraft;
+  readonly family?: FamilyRef;
+  readonly version?: string;
 }
+
+const RANGER_FAMILY: FamilyRef = { id: 'ranger', label: 'Ranger' };
 
 /**
  * The airframes this project flies, in the order the selector cycles them.
@@ -68,7 +83,7 @@ export interface AircraftEntry {
  * `src/app/`, `src/render/` or `tools/demo/` names an airframe.
  */
 const AIRCRAFT_FILES: readonly AircraftSource[] = [
-  { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters },
+  { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters, family: RANGER_FAMILY, version: '1220 mm' },
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
   { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
@@ -87,6 +102,8 @@ export function loadRegistry(sources: readonly AircraftSource[]): readonly Aircr
     id: source.id,
     label: source.label,
     aircraft: validateAircraft(source.payload),
+    ...(source.family === undefined ? {} : { family: source.family }),
+    ...(source.version === undefined ? {} : { version: source.version }),
   }));
 }
 
@@ -123,6 +140,34 @@ export function aircraftById(id: string): AircraftEntry {
 export function nextAircraft(current: AircraftEntry): AircraftEntry {
   const index = AIRCRAFT_REGISTRY.findIndex((candidate) => candidate.id === current.id);
   return AIRCRAFT_REGISTRY[(index + 1) % AIRCRAFT_REGISTRY.length] as AircraftEntry;
+}
+
+/** A family with every version of it. An ungrouped airframe is a family of one. */
+export interface AircraftFamily extends FamilyRef {
+  readonly versions: readonly AircraftEntry[];
+}
+
+/** The registry grouped for a menu: families in registry order, versions by wingspan. */
+export function aircraftFamilies(
+  entries: readonly AircraftEntry[] = AIRCRAFT_REGISTRY,
+): readonly AircraftFamily[] {
+  const families = new Map<string, FamilyRef & { versions: AircraftEntry[] }>();
+  for (const entry of entries) {
+    const { id, label } = entry.family ?? entry;
+    const known = families.get(id);
+    if (known) known.versions.push(entry);
+    else families.set(id, { id, label, versions: [entry] });
+  }
+  for (const { versions } of families.values()) {
+    versions.sort((a, b) => a.aircraft.geometry.wingspan - b.aircraft.geometry.wingspan);
+  }
+  return [...families.values()];
+}
+
+/** Every version of the model an airframe belongs to, itself included. */
+export function familyVersions(id: string): readonly AircraftEntry[] {
+  const entry = aircraftById(id);
+  return aircraftFamilies().find(({ versions }) => versions.includes(entry))?.versions ?? [entry];
 }
 
 /**

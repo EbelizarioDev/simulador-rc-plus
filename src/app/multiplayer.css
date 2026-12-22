@@ -57,7 +57,6 @@
 .paint button[aria-pressed=true]::after {content:"";display:block;width:11px;height:6px;border:solid #061b29;border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
 #solo-paint {position:absolute;right:4vw;top:5vh;width:min(38vw,374px);padding:14px;background:var(--glass);border-radius:14px}
 #solo-paint div {margin:0 0 4px}
-#menu-paint {padding:0 5px 12px}
 #lobbies #room-name {font-size:clamp(32px,3.6vw,50px);margin:0}
 #squad-panel {font:15px/1.4 var(--ui);color:white}
 #ready-panel {margin:23px 0;padding:18px 0;border-block:var(--line)}

@@ -19,7 +19,7 @@ En vuelo, **☰ Menú** reúne **Continuar**, **Volver a la pista**, **Cambiar a
 
 ## Una vuelta con la Super Cub
 
-Pulsa **M** para pasar a la PA-18 y después **H** para entrar al hangar, o elige el PA-18 con las flechas del **Taller** del tablero. Elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Al volver con **Esc** puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul** desde **Avión**. El cambio de pintura conserva la configuración de vuelo.
+Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha derecha hasta la PA-18. En **Inspeccionar** elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Con **Ver piezas** vuelves al panel, donde puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul**. **Volar** empieza con ese avión. El cambio de pintura conserva la configuración de vuelo.
 
 ![Super Cub de perfil con ruedas de tundra, matrícula, montañas y el cuervo de la deriva](cub-n3817z.png)
 
@@ -27,7 +27,11 @@ El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/p
 
 ## Una vuelta con el Acrobático 2000
 
-Pulsa **M** dos veces desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**, y después **H** para entrar al hangar, o recórrelos con las flechas del **Taller**. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps ni variantes, así que en **Avión** aparece como modelo fijo. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
+En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps y todavía no tiene piezas para cambiar. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
+
+## Las piezas del Ranger
+
+El Ranger es el único avión con piezas por ahora. En el **Taller** eliges **Tren**, **Estructura**, **Motor** y color. Las barras comparan crucero, pérdida, empuje, alabeo y peso entre todos los aviones, y junto a cada cifra aparece la diferencia con el Ranger de serie, por ejemplo **−0,13 kg** con balsa. Debajo de cada pieza se explica qué hace hoy en la simulación. **Volver al Ranger de serie** deshace los cambios. Las lecciones y las salas siempre usan el de serie. La elección se conserva mientras miras otros aviones, hasta que cierras la página.
 
 ## Contrarreloj de aros
 
@@ -61,6 +65,6 @@ Las proporciones se basan en el [manual del Accord Coupé 1999, página 295](htt
 
 ## Dos vuelos a distinta velocidad
 
-Después del Acrobático, pulsa **M** para elegir **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
+Después del Acrobático, la siguiente flecha del **Taller** elige **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
 
-Otra pulsación de **M** selecciona **Warbird T-28 · 1400 mm**. Comprueba los flaps en el hangar con **H** y **Mandos**. El tren triciclo permanece extendido. En crucero vuela a unos 70 km/h. Ambos se pueden usar en vuelo libre y en Misiones.
+Con otra flecha llegas al **Warbird T-28 · 1400 mm**. Comprueba los flaps en **Inspeccionar → Mandos**. El tren triciclo permanece extendido. En crucero vuela a unos 70 km/h. Ambos se pueden usar en vuelo libre y en Misiones.

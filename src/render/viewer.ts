@@ -27,6 +27,7 @@
 
 import {
   ACESFilmicToneMapping,
+  DefaultLoadingManager,
   PCFShadowMap,
   PMREMGenerator,
   SRGBColorSpace,
@@ -72,10 +73,62 @@ const WIND_SOCK_PERIOD_SECONDS = 0.5;
 /** The air a viewer flies in when nobody has handed it one: still air, always. */
 const STILL_AIR_AT_ALL_TIMES = (): Atmosphere => STILL_AIR;
 
+/** A free rectangle of the page, in CSS pixels. */
+export interface FreeArea {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** What a three-quarter view of any of the aircraft takes up, in wingspans. */
+const SUBJECT_WIDTH = 1.12;
+const SUBJECT_HEIGHT = 0.6;
+
+/** `PerspectiveCamera.setViewOffset` arguments. */
+type ViewOffset = readonly [fullWidth: number, fullHeight: number, x: number, y: number, width: number, height: number];
+
+/**
+ * The view offset that puts the subject of a `spans`-tall frame in the middle of a free
+ * area, as large as fits. The camera itself does not move, so an orbit stays steady.
+ */
+export function fitArea(width: number, height: number, spans: number, area: FreeArea): ViewOffset {
+  const pixelsPerSpan = Math.min(area.width / SUBJECT_WIDTH, area.height / SUBJECT_HEIGHT);
+  const fullHeight = pixelsPerSpan * spans;
+  const fullWidth = fullHeight * width / height;
+  return [fullWidth, fullHeight, fullWidth / 2 - area.left - area.width / 2,
+    fullHeight / 2 - area.top - area.height / 2, width, height];
+}
+
+/**
+ * The part of a `spans`-tall frame a photograph of the given proportions keeps: the whole
+ * aircraft, against the right edge of a wide tile so its caption has room.
+ */
+export function photoFrame(width: number, height: number, spans: number, ratio: number): ViewOffset {
+  const pixelsPerSpan = height / spans;
+  const cutSpans = Math.max(SUBJECT_WIDTH, SUBJECT_HEIGHT * ratio);
+  const cutWidth = pixelsPerSpan * cutSpans;
+  const side = 1 - SUBJECT_WIDTH / cutSpans / 2;
+  return [width, height, width / 2 - side * cutWidth, height / 2 - cutWidth / ratio / 2, cutWidth, cutWidth / ratio];
+}
+
+/** Height of the studio camera's frame, in wingspans, as `Studio.draw` places it. */
+function studioSpans(aspect: number): number {
+  return 2 * Math.tan(29 * Math.PI / 360) * Math.max(1.72, 2.42 / aspect) / 1.09;
+}
+
 /** The whole view, ready to be called once per animation frame. */
 export class Viewer {
   preview = false;
+  /** Where the start board leaves room for the live aircraft; the classic framing without it. */
+  previewArea: FreeArea | undefined;
   private classicCub = false;
+  private loadedTextures = 0;
+
+  get classicPaint(): boolean { return this.classicCub; }
+
+  /** Grows each time a batch of textures arrives, so a picture taken before it can be redone. */
+  get texturesReady(): number { return this.loadedTextures; }
 
   setClassicCub(enabled: boolean): void {
     this.classicCub = enabled;
@@ -99,6 +152,37 @@ export class Viewer {
     this.inspecting = false;
     this.scene.add(this.airframe.group);
   }
+
+  /** Keep the studio's aircraft inside a free area of the page, or give it the whole frame. */
+  frameStudio(area?: FreeArea): void {
+    const camera = this.studio?.camera;
+    if (!camera) return;
+    const { clientWidth, clientHeight } = this.renderer.domElement;
+    if (area && area.width > 0 && area.height > 0) {
+      camera.setViewOffset(...fitArea(clientWidth, clientHeight, studioSpans(clientWidth / clientHeight), area));
+    } else if (camera.view?.enabled) camera.clearViewOffset();
+  }
+
+  /**
+   * Photograph the current airframe on the studio stage into a small 2D canvas. The page's
+   * own canvas holds the photograph until the next `render`, which the caller owes it.
+   */
+  photograph(target: HTMLCanvasElement, aircraft: Aircraft): void {
+    const paper = target.getContext('2d');
+    if (!paper) return;
+    const canvas = this.renderer.domElement;
+    const { clientWidth, clientHeight } = canvas;
+    const studio = this.studio ??= new Studio(this.environment);
+    studio.mount(this.airframe, aircraft);
+    // The cut fills the whole buffer; copying it to the tile's shape undoes the stretch.
+    studio.camera.setViewOffset(...photoFrame(clientWidth, clientHeight,
+      studioSpans(clientWidth / clientHeight), target.width / target.height));
+    studio.draw(this.renderer);
+    paper.drawImage(canvas, 0, 0, target.width, target.height);
+    this.scene.add(this.airframe.group);
+    this.chaseState = undefined;
+  }
+
   private chaseState: FlightState | undefined;
   readonly renderer: WebGLRenderer;
 
@@ -172,6 +256,7 @@ export class Viewer {
     aircraft: Aircraft,
     air: () => Atmosphere = STILL_AIR_AT_ALL_TIMES,
   ) {
+    DefaultLoadingManager.onLoad = () => { this.loadedTextures += 1; };
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
@@ -344,7 +429,14 @@ export class Viewer {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
     }
-    if (this.preview) {
+    if (this.preview && this.previewArea) {
+      const { clientWidth, clientHeight } = this.renderer.domElement;
+      const distance = 2 * this.airframe.dimensions.wing.span;
+      camera.position.set(0.72, 0.38, 0.72).normalize().multiplyScalar(distance).add(position);
+      camera.lookAt(position);
+      camera.setViewOffset(...fitArea(clientWidth, clientHeight,
+        4 * Math.tan(camera.fov * Math.PI / 360), this.previewArea));
+    } else if (this.preview) {
       // Photograph the actual model in place. Offset the optical centre to
       // reserve the left (or lower) part of the frame for the device choice.
       const portrait = camera.aspect < 1 && this.renderer.domElement.clientWidth <= 640;

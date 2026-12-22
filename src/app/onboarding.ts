@@ -380,7 +380,7 @@ export class OnboardingOverlay {
     // answering the device question. The arrows still cycle the three devices.
     if (this.screen.isOpen) {
       const extra = Array.from(this.root.querySelectorAll<HTMLButtonElement>(
-        '#learn-controls, #preview-aircraft, #preview-field, #online-mode, #solo-paint button',
+        '#learn-controls, #preview-field, #online-mode, #solo-paint button',
       )).filter(button => button.offsetWidth > 0);
       const active = extra.findIndex(button => button === document.activeElement);
       if (active >= 0) {

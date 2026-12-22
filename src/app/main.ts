@@ -22,23 +22,22 @@
  *
  * Keys are the terminal demo's (`W`/`S` throttle, arrows for elevator and aileron,
  * `A`/`D` rudder and nose wheel, `F` flaps, `B` brakes, `G` wind, `R` reset) plus
- * `C` for the camera cycle, `M` for the aircraft and `P` for the frame-time
+ * `C` for the camera cycle, `M` for the garage and `P` for the frame-time
  * sampler. `F` steps the flap lever one
  * declared setting per press, and on the Ranger — which has no flaps — it does
- * nothing at all. `M` swaps the airframe for the next one in the registry: the
- * flight goes back to the strip at rest with the new one, the model is rebuilt from
- * its dimensions, and the flap lever re-reads its stops. What the browser adds is
+ * nothing at all. `M` opens the garage (`src/app/hangar.ts`), the one place that changes
+ * the airframe or its parts: the flight goes back to the strip at rest with the new one,
+ * the model is rebuilt from its dimensions, and the flap lever re-reads its stops. What the browser adds is
  * the release: `keyup` springs a stick back to centre, which is why `input.ts` owns
  * a discrete, spring-loaded stick and the elevator's sign. Key repeats are dropped:
  * the throttle lever's ramp already covers a held key, counting the browser's
- * repeats as well would double it, a repeated `F` would skip a flap setting, and a
- * repeated `M` would cycle past the aircraft the owner wanted.
+ * repeats as well would double it, and a repeated `F` would skip a flap setting.
  *
  * **The sound is the same state, one graph away.** `src/app/audio.ts` is handed this
  * file's per-frame airspeed and lever and turns them into motor, propeller and wind
  * levels; it is unlocked from the two gestures the page already hears, because a
  * browser will not start audio without one, and it is silenced on `R` and retuned on
- * `M` beside the flight and the model. Nothing here computes a frequency or a level:
+ * an aircraft change beside the flight and the model. Nothing here computes a frequency or a level:
  * the derivations are in `src/core/audio.ts` and the shaft rate is the propeller's
  * own (`propellerRevolutionsPerSecond` in `src/render/airframe.ts`), so the picture
  * and the sound cannot drift.
@@ -146,6 +145,7 @@ import { PracticePanel } from './practice-panel';
 import { flyExample, type Example } from './instructor';
 import { DEFAULT_CONFIGURATION_ID } from '../data/config';
 import { Hangar } from './hangar';
+import { GaragePhoto } from './garage-photo';
 import { PilotPanel } from './pilot-panel';
 import { ParkingPanel } from './parking-panel';
 import { IntroPanel } from './intro-panel';
@@ -172,9 +172,9 @@ import { restHeight } from '../core/ground';
 import { EXTRA_ID, T28_ID, J3_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
-import { AIRCRAFT_REGISTRY, aircraftById, defaultAircraft, nextAircraft, type AircraftEntry } from '../data/aircraft/registry';
+import { aircraftById, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
 import { readGamepads, type GamepadRegistration, type GamepadSource } from '../io/gamepad';
-import { Viewer } from '../render/viewer';
+import { Viewer, type FreeArea } from '../render/viewer';
 import { AudioRig, browserAudioContext } from './audio';
 import {
   CALIBRATION_KEY,
@@ -349,20 +349,19 @@ export function startViewer(host: FrameHost): void {
   flight.obstacleTest = (before,after) => viewer.fields.obstacles.hit(before,after,viewer.airframe.dimensions);
   const panel = new CalibrationOverlay(calibrationElement, calibration);
 
-  // The toolbar: the instruments, the aircraft selector and the key legend each sit
+  // The toolbar: the instruments, the key legend and the lessons each sit
   // behind a button. The input menu is the calibration panel, which `I` and `Esc`
   // also open and close, so its button follows `calibration.isOpen` on every tick.
   const menus = new Menus(
     menuElement('#toolbar'),
     {
       instruments: menuElement('#menu-instruments'),
-      aircraft: menuElement('#menu-aircraft'),
       controls: menuElement('#legend'),
       lesson: menuElement('#menu-lesson'),
     },
     (name, open) => {
       if (open) {
-        for (const other of ['lesson','instruments','aircraft','controls'] as const) {
+        for (const other of ['lesson','instruments','controls'] as const) {
           if (name !== other) menus.set(other, false);
         }
       }
@@ -461,8 +460,8 @@ export function startViewer(host: FrameHost): void {
     audio.unlock();
   });
 
-  // One seam for every airframe change, whether the owner clicked the selector or
-  // pressed `M`: the flight (back on the strip, at rest, with the new airframe), the
+  // One seam for every airframe change, whether the garage, a lesson or a room asked
+  // for it: the flight (back on the strip, at rest, with the new airframe), the
   // keyboard (the flap stops are the new airframe's), the model (rebuilt from the new
   // dimensions) and the sound (the new airframe's own rpm and blade count, from
   // silence) are all told, and a measurement in flight is dropped — it would be
@@ -477,6 +476,9 @@ export function startViewer(host: FrameHost): void {
     selectorElement,
     DEFAULT_SELECTOR_STATE,
     (state, aircraft) => {
+      // The garage keeps the flight in pause and puts the new airframe on its stage.
+      const onStage = viewer.inspecting;
+      if (onStage) viewer.leaveStudio();
       slow = false;
       paused = false;
       deck.sticks.release();
@@ -494,8 +496,11 @@ export function startViewer(host: FrameHost): void {
       viewer.setAircraft(aircraft);
       audio.setAircraft(aircraft);
       perf.cancel('aircraft');
+      if (onStage) {
+        hangar.show(aircraft);
+        pause(true);
+      }
     },
-    'es',
   );
 
   const setWind = (on: boolean): void => {
@@ -624,7 +629,6 @@ export function startViewer(host: FrameHost): void {
         renderLesson();
         menus.set('controls', false);
         menus.set('instruments', false);
-        menus.set('aircraft', false);
         menus.set('lesson', true); // Reveal an automatic crash/invalid-attempt debrief too.
       },
     }),
@@ -713,38 +717,58 @@ export function startViewer(host: FrameHost): void {
     audio.reset();
     lastHud = -Infinity;
   };
-  const hangar = new Hangar(canvas, viewer, () => {
-    if (lesson.active || calibration.isOpen || progressPanel.confirming) return;
-    pause(true);
-    menus.set('aircraft', false);
-    deck.practice(false);
-    return flight.aircraft;
-  }, () => {
-    lastDraw = -Infinity;
-    lastHud = -Infinity;
-  }, () => {
-    screen = 'home';
-    menuElement('#inflight').hidden = true;
-    startScreen?.showHome();
-    lastDraw = -Infinity;
+  const hangar = new Hangar(canvas, viewer, {
+    enter: () => {
+      if (lesson.active || calibration.isOpen || progressPanel.confirming) return undefined;
+      pause(true);
+      for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
+      deck.practice(false);
+      return flight.aircraft;
+    },
+    redraw: () => {
+      lastDraw = -Infinity;
+      lastHud = -Infinity;
+    },
+    heading: () => selector.heading,
+    locked: () => selector.isLocked,
+    step: (direction) => selector.step(direction),
+    fly: (origin, changed) => {
+      if (origin === 'home') {
+        enterFreeFlight();
+        return;
+      }
+      menuElement('#inflight').hidden = false;
+      // A changed aircraft is already back on the strip; a broken one goes there now.
+      if (!changed && flight.crashed) pilot.press('KeyR');
+      if (!multiplayer.raceCountdown) pause(false);
+    },
+    back: (origin) => {
+      if (origin === 'flight') {
+        menuElement('#inflight').hidden = false;
+        return;
+      }
+      startScreen?.showHome(false);
+      menuElement('#home-taller').focus({ preventScroll: true });
+    },
+    home: (origin) => {
+      if (origin === 'flight') leaveTo('home');
+      else {
+        startScreen?.showHome(false);
+        menuElement('#home-taller').focus({ preventScroll: true });
+      }
+    },
   });
-  const stepHangar = (direction: 1 | -1): void => {
-    const index = AIRCRAFT_REGISTRY.findIndex((entry) => entry.id === selected.id);
-    const count = AIRCRAFT_REGISTRY.length;
-    const next = AIRCRAFT_REGISTRY[(index + direction + count) % count] as AircraftEntry;
-    viewer.leaveStudio();
-    selector.chooseAircraft(next.id);
-    hangar.show(flight.aircraft);
-    pause(true);
-    lastDraw = -Infinity;
+  // On an upright phone the board leaves a free strip for the live aircraft, and the
+  // canvas behind it follows the scroll. Elsewhere the strip has no size.
+  const board = menuElement('#home .board');
+  board.addEventListener('scroll', () => {
+    canvas.style.setProperty('--home-scroll', `${-board.scrollTop}px`);
+  }, { passive: true });
+  const homeStage = (): FreeArea | undefined => {
+    const { left, top, width, height } = menuElement('#home-stage').getBoundingClientRect();
+    return width > 0 && height > 0 ? { left, top: top + board.scrollTop, width, height } : undefined;
   };
-  for (const [id, direction] of [['#hangar-prev', -1], ['#hangar-next', 1]] as const) {
-    const button = menuElement(id) as HTMLButtonElement;
-    button.addEventListener('click', () => {
-      button.blur();
-      stepHangar(direction);
-    });
-  }
+  const tallerPhoto = new GaragePhoto(menuElement('#taller-photo') as HTMLCanvasElement, viewer);
   let wasPaused = false;
   const station = new PilotPanel(viewer,flight,() => {
     menuElement('#inflight').hidden = false;
@@ -757,7 +781,7 @@ export function startViewer(host: FrameHost): void {
     wasPaused = paused;
     pause(true);
     deck.practice(false);
-    for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name,false);
+    for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name,false);
     menuElement('#inflight').hidden = true;
     station.open();
   };
@@ -1255,7 +1279,7 @@ export function startViewer(host: FrameHost): void {
         lastHud = -Infinity;
         lastDiagnosis = -Infinity;
         deck.practice(false);
-        for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name, false);
+        for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
       },
       preview: (enabled) => {
         viewer.preview = enabled;
@@ -1352,7 +1376,7 @@ export function startViewer(host: FrameHost): void {
     onChangeAircraft: () => {
       flightMenu?.close();
       if (lesson.active || multiplayer.connected) return;
-      hangar.open(false);
+      hangar.open('flight');
     },
     onActivities: () => {
       flightMenu?.close();
@@ -1374,7 +1398,7 @@ export function startViewer(host: FrameHost): void {
   startScreen = new StartScreen({
     onFreeFlight: enterFreeFlight,
     onOpenHangar: () => {
-      hangar.open(true);
+      hangar.open('home');
     },
     onOpenControl: () => {
       menuElement('#onboarding').inert = false;
@@ -1461,9 +1485,7 @@ export function startViewer(host: FrameHost): void {
       return;
     }
     if (viewer.inspecting) {
-      if (event.code === 'Escape' || event.code === 'KeyH') hangar.close();
-      else if (event.code === 'ArrowLeft') stepHangar(-1);
-      else if (event.code === 'ArrowRight') stepHangar(1);
+      hangar.key(event);
       return;
     }
     if (event.code === 'KeyE' && !event.ctrlKey && !event.altKey && !event.metaKey &&
@@ -1484,7 +1506,7 @@ export function startViewer(host: FrameHost): void {
       return;
     }
     if (event.code === 'KeyH' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      hangar.open();
+      hangar.open('flight');
       return;
     }
     if (progressPanel.handleKey(event.code)) {
@@ -1518,7 +1540,7 @@ export function startViewer(host: FrameHost): void {
     if (event.code === 'KeyX') return changeRate();
     if (event.code === 'Escape') {
       deck.practice(false);
-      for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name, false);
+      for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
     }
     if (lesson.active && lockedDuringAttempt(event.code)) {
       return;
@@ -1529,9 +1551,8 @@ export function startViewer(host: FrameHost): void {
       return;
     }
     if (event.code === AIRCRAFT_KEY) {
-      // The next model in the registry, chosen through the selector panel so the
-      // panel, the flight and the HUD can never disagree about what is flown.
-      selector.chooseAircraft(nextAircraft(selected).id);
+      // The garage is the one place that changes the aircraft. A room flies the standard one.
+      if (!multiplayer.connected) hangar.open('flight');
       return;
     }
     if (event.code === PERF_KEY) {
@@ -1547,7 +1568,7 @@ export function startViewer(host: FrameHost): void {
     }
     if (event.code === CALIBRATION_KEY) {
       if (!calibration.isOpen) {
-        for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name, false);
+        for (const name of ['controls', 'lesson', 'instruments'] as const) menus.set(name, false);
       }
       // `I` is not a flight control either: it opens or closes the calibration panel
       // and the pilot never sees the key. The panel is opened on the pads the flight
@@ -1768,7 +1789,8 @@ export function startViewer(host: FrameHost): void {
     }
     multiplayer.tick(now, screen === 'flight' && !onboarding.isOpen && !viewer.inspecting &&
       !replay.active && !intro.active && !station.active && !parking.active);
-    const running = !paused && screen === 'flight' && !onboarding.isOpen && !document.hidden && !replay.active;
+    const running = !paused && screen === 'flight' && !onboarding.isOpen && !document.hidden && !replay.active &&
+      !viewer.inspecting;
     const wallSeconds = (now - previous) / 1000;
     const elapsed = running ? Math.min(MAX_FRAME_SECONDS, wallSeconds) * (slow ? 0.5 : 1) : 0;
     previous = now;
@@ -1895,6 +1917,11 @@ export function startViewer(host: FrameHost): void {
         lastDraw = now;
         viewer.autoFrame = autoFrame && !lesson.active;
         multiplayer.draw(now);
+        if (viewer.inspecting) hangar.frame();
+        else if (screen === 'home') {
+          tallerPhoto.refresh(flight.aircraft, multiplayer.paint);
+          viewer.previewArea = homeStage();
+        } else viewer.previewArea = undefined;
         viewer.render(
           flight.state,
           Math.min(Math.max(elapsed, 0), MAX_FRAME_SECONDS),
@@ -1919,7 +1946,7 @@ export function startViewer(host: FrameHost): void {
 
       if (now - lastHud >= HUD_PERIOD_MS) {
         lastHud = now;
-        menuElement('#inspect').toggleAttribute('disabled', lesson.active);
+        menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
         menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
         if (multiplayer.rewindBlocked) (menuElement('#rewind') as HTMLButtonElement).disabled = true;

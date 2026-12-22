@@ -110,10 +110,6 @@
         border-color: #7fc4e4;
         font-weight: 700;
       }
-      #menu-aircraft {
-        white-space: normal;
-        font-size: 0.78rem;
-      }
       #hud-aircraft {
         white-space: pre;
         margin-bottom: 0.5rem;
@@ -127,12 +123,6 @@
         color: var(--hud-flag);
         font-weight: 700;
       }
-      #selector .selector__title { font-weight: 700; margin-bottom: 0.3rem; }
-      #selector .selector__row { display: flex; align-items: center; gap: 0.5rem; margin: 0.2rem 0; }
-      #selector .selector__label { color: var(--hud-dim); min-width: 4.8rem; }
-      #selector .selector__choices { display: flex; gap: 0.25rem; flex-wrap: wrap; }
-      #selector .selector__derived { margin-top: 0.35rem; color: var(--hud-dim); }
-      #selector .selector__note { margin-top: 0.25rem; color: var(--hud-dim); font-size: 0.7rem; }
       #menu-lesson {
         white-space: normal;
         max-width: min(24rem, calc(100vw - 3rem));
@@ -156,8 +146,7 @@
       #lesson-list button .lesson-progress { display: block; margin-top: 0.15rem; font-weight: 400; font-size: 0.9em; opacity: 0.85; }
       #lesson-list button:disabled { opacity: 0.5; cursor: default; }
       #lesson-list button[aria-pressed="true"] { background: #2f6f8f; border-color: #7fc4e4; font-weight: 700; }
-      #selector button:disabled { opacity: 0.5; cursor: default; }
-      #selector button, #menu-lesson button {
+      #menu-lesson button {
         font: inherit;
         padding: 0.15rem 0.55rem;
         border: 1px solid #4a6676;
@@ -166,8 +155,7 @@
         color: var(--hud-fg);
         cursor: pointer;
       }
-      #selector button:hover, #lesson-list button:not(:disabled):hover { background: rgba(255, 255, 255, 0.1); }
-      #selector button[aria-pressed="true"] { background: #2f6f8f; border-color: #7fc4e4; font-weight: 700; }
+      #lesson-list button:not(:disabled):hover { background: rgba(255, 255, 255, 0.1); }
 
       #legend[hidden] {
         display: none;
@@ -749,8 +737,10 @@
             <span class="cta go">▶ Volar ahora</span>
           </button>
           <div id="solo-paint" class="paint"></div>
+          <div id="home-stage" aria-hidden="true"></div>
         </div>
         <button class="tile shopt" id="home-taller" type="button">
+          <canvas id="taller-photo" aria-hidden="true"></canvas>
           <strong>Taller</strong><span class="dim">Cambia de avión y personalízalo</span>
         </button>
         <div class="lower">
@@ -833,7 +823,7 @@
       <div id="toolbar" role="toolbar" aria-label="Menús">
         <button type="button" id="squad" hidden aria-expanded="false">Sala</button>
         <button type="button" data-menu="instruments" aria-pressed="false">Instrumentos</button>
-        <button type="button" data-menu="aircraft" aria-pressed="false">Avión</button>
+        <button type="button" id="open-garage" title="Cambiar de avión y de piezas (M)">Taller</button>
         <button type="button" data-menu="controls" aria-pressed="false">Controles</button>
         <button type="button" data-menu="input" aria-pressed="false">Dispositivos</button>
         <button type="button" data-menu="lesson" aria-controls="menu-lesson" aria-pressed="false">Lección</button>
@@ -850,19 +840,6 @@
       <div id="hud" class="panel"></div>
       <div id="attempt" hidden><span id="attempt-title"></span> · <span id="attempt-time"></span><button id="quick-finish">Finalizar</button></div>
       <div id="menu-instruments" class="panel" hidden><div id="hud-instruments"></div></div>
-      <div id="menu-aircraft" class="panel" hidden>
-        <button id="inspect" type="button">Inspeccionar en hangar · H</button>
-        <div id="selector"></div>
-        <div id="menu-paint" class="paint"></div>
-        <div id="cub-paint" role="group" aria-label="Pintura de la Super Cub" hidden>
-          <button type="button" id="paint-alaska" aria-pressed="true">Blanco y gris · N3817Z</button>
-          <button type="button" id="paint-classic" aria-pressed="false">Amarillo y azul</button>
-        </div>
-        <details>
-          <summary>Ficha de vuelo</summary>
-          <div id="hud-aircraft"></div>
-        </details>
-      </div>
       <section id="menu-lesson" class="panel" aria-labelledby="lesson-title" hidden>
         <div id="lesson-summary" aria-live="polite"></div>
         <!--
@@ -914,7 +891,7 @@
           <b>← / →</b> Inclinar las alas
           <b>A / D</b> Timón y dirección
           <b>B / F</b> Frenos / flaps si hay
-          <b>G / M</b> Viento / cambiar avión
+          <b>G / M</b> Viento / taller
           <b>C / J</b> Cámara / puesto de piloto
           <b>K</b> Mover al piloto
           <b>Y</b> Cortar motor / quitar fallo
@@ -929,19 +906,19 @@
         <details lang="en"><summary>Manual en inglés</summary><div class="manual">
       <b>W/S</b> throttle &nbsp; <b>&uarr;</b> nose down / <b>&darr;</b> nose up &nbsp; <b>&larr;/&rarr;</b> aileron
       <b>A/D</b> rudder / nose wheel &nbsp; <b>F</b> flaps &nbsp; <b>B</b> brakes on/off (ramps) &nbsp; <b>G</b> wind on/off
-      <b>R</b> reset &nbsp; <b>M</b> aircraft
+      <b>R</b> reset &nbsp; <b>M</b> garage
       <b>C</b> camera: chase &middot; cockpit &middot; side (ground observer) &middot; free (left-drag orbit, wheel zoom, right-drag pan)
       <b>I</b> calibrate a radio or controller, check axes and optionally save a local copy
       panel: <b>I</b> or <b>Esc</b> closes it &mdash; <b>Esc</b> puts the previous device back
-      <b>P</b> measures 8 s of frame time: 2 s warmup, then 6 s collected &mdash; resize, <b>M</b> or <b>R</b> cancels a run
+      <b>P</b> measures 8 s of frame time: 2 s warmup, then 6 s collected &mdash; resize, <b>R</b> or an aircraft change cancels a run
       flaps: a ratchet, one setting per press &mdash; only on the aircraft that have them
-      menus: the buttons at the top left open the instruments, the aircraft selector (model and, for the Ranger, each axis), this legend and the input calibration
+      menus: the buttons at the top left open the instruments, the garage (model and, for the Ranger, each part), this legend and the input calibration
       lesson: <b>Lección</b> lists the five lessons in order (🔒 locked until the one before is passed; passes and your best attempts are kept in this browser and can be exported to a file or imported from one) and <b>Práctica libre</b>, open from the start
       <b>Empezar</b> sets the stock Ranger (the default configuration), still air and the pilot-station view; lessons 1 and 5 start on the runway, 2&ndash;4 in the air
       the criteria show before the flight and the debrief with measured evidence per phase after it; lessons 4 and 5 end by themselves once the aircraft has stopped after landing
       during an attempt, reset, wind, camera and aircraft changes are locked (brakes, throttle and sticks are not); finish or cancel to return to free flight
-      practice: the other seven configurations are flown from the Aircraft menu; a lesson is never passed outside the default one
-      aircraft: <b>M</b> steps to the next model; the flight goes back to the strip at rest
+      practice: the other seven configurations are chosen in the garage; a lesson is never passed outside the default one
+      aircraft: <b>M</b> opens the garage; a new model or part puts the flight back on the strip at rest
       sound: synthesized in code, starts with your first key press or click &mdash; motor, propeller, wind (silence in the glide)
       wind: heard from where the camera listens &mdash; full in chase and cockpit, quieter from the side observer
       mesh: each aircraft draws its own shapes &mdash; the Ranger V2 1220's, the PA-18 Super Cub 1700's and the Acrobático 2000's
@@ -1336,15 +1313,33 @@
         <button data-parking="back">Desde atrás</button>
       </footer>
     </section>
-    <section id="hangar" hidden aria-label="Inspección de la aeronave">
-      <header><div><small>HANGAR &nbsp; / &nbsp; RC PLUS</small><h2 id="hangar-name"></h2></div>
-        <div class="hangar-nav">
-          <button id="hangar-prev" type="button" aria-label="Avión anterior">‹</button>
-          <button id="hangar-next" type="button" aria-label="Avión siguiente">›</button>
-          <button id="leave-hangar">Volver al vuelo · Esc</button>
-        </div>
+    <section id="hangar" data-mode="garage" hidden aria-label="Taller">
+      <header>
+        <button id="leave-hangar" class="ghost" type="button">← Inicio</button>
+        <button id="garage-inspect" class="ghost" type="button">Inspeccionar</button>
       </header>
-      <div id="hangar-info"></div>
+      <div id="garage-title" aria-live="polite">
+        <h2 id="hangar-name" tabindex="-1"></h2>
+        <p id="garage-role"></p>
+        <p id="hangar-info" hidden></p>
+      </div>
+      <button id="hangar-prev" class="garage-arrow" type="button" aria-label="Avión anterior">‹</button>
+      <button id="hangar-next" class="garage-arrow" type="button" aria-label="Avión siguiente">›</button>
+      <div id="garage-stage" aria-hidden="true"></div>
+      <section id="garage-shop" aria-label="Estadísticas y piezas">
+        <div id="selector"></div>
+        <div id="garage-colour">
+          <div id="menu-paint" class="paint"></div>
+          <div id="cub-paint" role="group" aria-label="Pintura de la Super Cub" hidden>
+            <button type="button" id="paint-alaska" aria-pressed="true">Blanco y gris · N3817Z</button>
+            <button type="button" id="paint-classic" aria-pressed="false">Amarillo y azul</button>
+          </div>
+        </div>
+        <div id="garage-go">
+          <button id="garage-fly" class="cta" type="button">Volar</button>
+          <p id="garage-restart" class="garage-note" hidden>Cambiar de avión o de piezas reinicia el vuelo en la pista.</p>
+        </div>
+      </section>
       <div id="measurements" aria-label="Cotas del modelo" hidden></div>
       <section id="servos" hidden aria-label="Prueba de controles en el hangar">
         <strong>Prueba de mandos</strong>
@@ -1359,7 +1354,11 @@
           <input id="test-flap" type="range" min="0" max="2" value="0"></label>
         <button id="test-reset">Centrar mandos</button>
       </section>
-      <footer>
+      <footer id="hangar-tools" hidden>
+        <details>
+          <summary>Ficha de vuelo</summary>
+          <div id="hud-aircraft"></div>
+        </details>
         <p>Arrastra para girar · Rueda o pellizco para acercar</p>
         <div id="hangar-views">
           <button data-view="three">3D</button><button data-view="side">Perfil</button>

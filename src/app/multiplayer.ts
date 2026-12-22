@@ -62,7 +62,7 @@ export class Multiplayer {
 
   constructor(private viewer: Viewer, private flight: AppFlight,
       private setup: (field:Field,east:number)=>void,
-      private readonly resetAircraft?: () => void,
+      private readonly resetAircraft: () => void,
       raceHost?: RaceHost) {
     const hooks: RaceHooks = {
       place: raceHost?.place ?? (() => {}),
@@ -169,6 +169,8 @@ export class Multiplayer {
   }
 
   get connected(): boolean { return !!this.room; }
+  /** The colour the pilot chose for the Ranger, as an index of `paints`. */
+  get paint(): number { return this.color; }
   get raceActive(): boolean { return this.raceClient.active; }
   get rewindBlocked(): boolean { return this.raceClient.blocksRewind; }
   get raceCountdown(): boolean { return this.raceClient.countdown; }
@@ -178,10 +180,8 @@ export class Multiplayer {
 
   private browse(on:boolean): void {
     if (this.busy || this.connected) return;
-    if (on && this.viewer.airframe.dimensions.profile.textureStem !== 'ranger') {
-      if (this.resetAircraft) this.resetAircraft();
-      else el('preview-aircraft').click();
-    }
+    // A room flies the standard Ranger, so the lobby shows it from the start.
+    if (on) this.resetAircraft();
     this.lobby.hidden = !on;
     el('onboarding').inert = on;
     if (!on) document.querySelector<HTMLButtonElement>('[data-onboarding-choice]')!.focus();

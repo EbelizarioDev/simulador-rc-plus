@@ -27,9 +27,9 @@ Si es tu primera vez, pulsa **Actividades → Aprende los controles** o **E** en
 
 ## Recorrido de la demo
 
-Para ver la **Super Cub** con matrícula **N3817Z**, pulsa **M**, después **H** y elige **Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se conserva en **Avión**. Pulsa **M** otra vez para volar el **Acrobático 2000**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela y las salas de multijugador siguen en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
+Para ver la **Super Cub** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se elige en el mismo **Taller**. Con otra flecha llegas al **Acrobático 2000**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela y las salas de multijugador siguen en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
-1. Pulsa **Vuelo libre**, pulsa **H**. Prueba **Perfil**, **Tren**, **Morro** y **Cotas**. En **Mandos** mueve las superficies con el motor detenido. Sal con **Esc**, pulsa **M** y repite con la Super Cub. **M** vuelve al Ranger. Cambiar de avión reinicia el vuelo.
+1. Pulsa **Taller**. Con las flechas de la pantalla o del teclado recorres los aviones y ves su crucero, pérdida, empuje, alabeo y peso. En el Ranger cambia **Tren**, **Estructura**, **Motor** y color: las cifras se actualizan y muestran la diferencia con el de serie. **Inspeccionar** abre las vistas **Perfil**, **Tren**, **Morro**, **Cotas** y **Mandos**, que mueve las superficies con el motor detenido, y la **Ficha de vuelo**. **Volar** empieza el vuelo libre con ese avión. En vuelo, **M**, **H** o **☰ Menú → Cambiar avión** vuelven al taller; un cambio de avión o de piezas reinicia el vuelo.
 2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión se elige en **Taller** y el campo con el botón **Escenario** del tablero inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes rompen el avión. Tras un impacto, pulsa **R** o **Volver a pista**.
 3. En **Práctica → Escuela** elige **Eslalon**. Observa los mandos, cambia a cabina con **C** o el selector y pulsa **Tomar el mando**. **Espacio** continúa desde la muestra elegida. También hay aterrizaje, rizo y tonel. Los cuatro ejemplos se vuelan con el Ranger de serie, sin viento.
 4. En **Práctica → Volar** prueba **Pasada de precisión** y **Eslalon**. Cruza los ocho aros en orden. El ámbar es el siguiente. Se compara por aciertos, puntos y tiempo. El récord es por configuración y recorrido durante la sesión. Retroceder o tomar un ejemplo permite practicar sin sustituir el récord. En **Práctica → Misiones** prueba **Contrarreloj**: diez aros con cuenta atrás de 3 s, cronómetro, parciales en cada aro y +3 s por aro fallado; el récord es por menor total. También está **Concurso de toma**: cinco intentos desde el mismo inicio y con las mismas condiciones, puntuación por distancia de la primera toma a la diana, −25 por rebotar y −50 por irse al aire, con tabla de clasificación y mejor total de la sesión. Y **Limbo**: una barra cada vez más baja entre dos postes; si la tocas, el avión se rompe con el despiece, y la mejor marca de la sesión se ordena por niveles superados y menor margen en el último. Y **Revienta globos**: doce globos repartidos por el campo que estallan al tocarlos, con contador, cronómetro y pista hacia el globo más cercano; la mejor marca de la sesión es la de más globos y, con los doce, la de menor tiempo. Y **Bombardeo de saquito**: cinco saquitos para soltar con la tecla **N** (o el botón **Soltar** en pantalla táctil) sobre una diana en la hierba junto a la pista; puntúa 100, 50 o 20 puntos según la distancia al centro (anillos de 2, 5 y 10 m) y la mejor marca de la sesión es el mayor total.
@@ -48,7 +48,7 @@ En **Práctica → Volar → Aterrizaje guiado** empiezas en pausa a 12 m, con l
 
 Al tocar verás la distancia al centro y la velocidad de descenso justo antes del contacto. **Repetir** dibuja en blanco discontinuo los últimos 30 s de la trayectoria anterior, hasta la primera toma. La línea describe lo que volaste, incluso si te saliste de la pista. Puedes cambiar viento y efecto suelo entre intentos. El botón × quita la guía sin reiniciar. Con **Ver toma** puedes comparar las dos últimas aproximaciones y saltar a cada puerta. Retroceder conserva el ejercicio. Reiniciar, cambiar de avión o entrar en una lección termina la guía.
 
-Para revisar el Ranger abre el hangar con **H** y elige la vista lateral. [Comparación de perfiles a la misma escala](docs/ranger-perfil.png).
+Para revisar el Ranger abre el taller con **H**, pulsa **Inspeccionar** y elige **Perfil**. [Comparación de perfiles a la misma escala](docs/ranger-perfil.png).
 
 ## Práctica libre
 
@@ -61,7 +61,7 @@ Para revisar el Ranger abre el hangar con **H** y elige la vista lateral. [Compa
 | Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna. **U** silencia el sonido. |
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Practicar emergencias | **Y** corta el motor en vuelo libre y lo devuelve a la posición actual de las palancas. En **Práctica → Fallos** hay además motor limitado al 35 %, alerones bloqueados y planeo desde 21 m con corte a los 3 s. La repetición y el CSV marcan cada cambio. |
-| Reiniciar | **R** regresa al suelo, **M** cambia de avión y **C** cambia de vista. |
+| Reiniciar | **R** regresa al suelo, **M** abre el taller para cambiar de avión y **C** cambia de vista. |
 
 El historial se guarda en memoria y comienza de nuevo al cambiar de avión, configuración o punto de partida. Recupera daños, viento, potencia, flaps y frenos. Los mandos momentáneos se centran. Si hay una emisora conectada, su posición actual vuelve a mandar al continuar.
 
@@ -87,7 +87,7 @@ both ways of flying it exist and they fly the same model.
 The reference airframe is the owner's **FMS Ranger V2 1220 mm** (EPO foam, electric, tricycle
 gear, no flaps), the way he flies it: 3S 2200 mAh pack, no gyro. Beside it — never instead of it —
 sits his second model, the **FMS PA-18 Super Cub 1700 mm** (taildragger, flaps, 6.25 in balloon
-tyres): two data files read by the same typed accessors, and `M` chooses which one you fly. Every
+tyres): two data files read by the same typed accessors, and the garage (`M`) chooses which one you fly. Every
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
 
@@ -117,7 +117,8 @@ Two ways to fly the same aircraft, and the same 250 Hz core step behind both.
 ### The 3D viewer (M2, slice 1)
 
 The page opens on the start board: a large **Vuelo libre** tile with the live 3D preview of the
-selected aircraft, **Taller** (the existing hangar with previous/next arrows), the three activity
+selected aircraft, **Taller** (the garage, with a photograph of that aircraft in its present colour and
+parts), the three activity
 sections (**Entrenamiento**, **Arcade** and **Competencia**) and the **Escenario** and **Control:
 Teclado** buttons. The field button cycles every field; the control button opens the device choice
 (**Teclado**, **Mando**, **Radio**), and choosing Mando or Radio opens the calibration panel with that
@@ -180,7 +181,7 @@ not attenuated by it at all: they are the model's voice, not the camera's.
 
 **The sound starts on a real gesture.** Browsers refuse to start audio outside one, so nothing is
 played until the first key press or mouse click on the page, and it stays on from there. It is
-silenced on `R` (back on the strip at rest, on that frame) and retuned on `M` to the aircraft you
+silenced on `R` (back on the strip at rest, on that frame) and retuned on an aircraft change to the one you
 switched to, at that aircraft's own rpm and blade count. **A browser without Web Audio flies exactly
 as it did — silently**; the rig reports itself unavailable and does nothing at all.
 
@@ -204,12 +205,14 @@ constants so they can be changed in one place.
 | `G` | wind and seeded gusts on / off |
 | `N` | drop a saquito during the bag-drop mission |
 | `R` | reset to the strip, at rest, sticks centred, flaps up |
-| `M` | next aircraft in the registry, back on the strip at rest |
+| `M` or `H` | open the garage: aircraft, parts, colour, figures and inspection |
 | `C` | cycle the camera: chase, cockpit, side, free |
 | `P` | measure 8 s of frame time — the protocol is [below](#measure-the-frame-rate-s7) |
 | `I` | calibrate a radio or controller for this session only, with [optional local copies](#calibrate-a-radio-or-controller-s4) |
 
-`M` picks which aircraft you fly. The list lives in `src/data/aircraft/registry.ts`, keyed by a stable
+The garage picks which aircraft you fly: one stop per family (`aircraftFamilies`), with a version row when
+a family has several sizes, bars computed from the flight model (`src/app/garage-stats.ts`) and the parts
+listed in `src/app/selector.ts`. The list lives in `src/data/aircraft/registry.ts`, keyed by a stable
 id and loaded through the same validation the flight model uses, so adding another model is a row
 there plus its data file — nothing in the app names an airframe. Switching is not a reskin: the new
 aircraft's own data, gear, HUD and physics, back on the strip at rest with the sticks centred and the
@@ -268,8 +271,8 @@ Open **Lección** (top left). The menu lists the five lessons in order and **Pr�
 
 Only lesson 1 is open at the start; each next lesson shows 🔒 *(bloqueada)* until you pass the one before
 it, and the pass is remembered by this browser. **Práctica libre** is open from the
-start and is the ordinary free flight: the **Aircraft menu** keeps the selector with all eight Ranger
-configurations (and the Cub), and nothing is graded there.
+start and is the ordinary free flight: the garage (**Taller**) offers every aircraft and all eight Ranger
+configurations, and nothing is graded there.
 
 Pick a lesson to read its provisional pass criteria before flying, then press **Empezar**. Every lesson is
 flown with the **default Ranger** (foam / electric / tricycle), in still air, from the pilot-station view:
@@ -338,10 +341,10 @@ contribute deltas to the base trainer (`src/data/config/{structure,power,gear}.j
 | Gear | tricycle (default) / conventional | conventional is a taildragger: other contact points, ground handling and rest attitude |
 
 The default, **foam / electric / tricycle**, is a named constant and is the base trainer bit for bit,
-because lessons are graded in it. The **Aircraft menu** (toolbar button, top left) picks the model — Ranger, PA-18 Super Cub or
-Acrobático 2000 — and, for the Ranger, one item per axis, so any of the eight combinations is a few
-clicks. Each change puts the aircraft back on the strip at rest, and the Cub and the Acrobático
-show no axes because they have no variants. The HUD rows `Config` and `Derived` show the selection and the values
+because lessons are graded in it. The garage (**Taller** on the start board, `M` in flight)
+picks the model and, for the Ranger, one item per axis, so any of the eight combinations is a few
+clicks. Each change puts the aircraft back on the strip at rest, and the other aircraft show their
+fixed features because they have no parts yet. The HUD rows `Config` and `Derived` show the selection and the values
 computed from its geometry at load (wing loading, stall speed): only the structure axis changes them,
 the other two change how it flies. Fuel burn, the CG drift of a nitro tank and balsa stiffness have no
 seam in the rigid-body core and are recorded as `unmodelled` in the data files, not faked.
@@ -483,7 +486,7 @@ so that two runs compare the same thing, and it reports a **p95-equivalent** fra
 percentile divided into 1000 ms is an equivalent, not a rate anybody observed. `P` is the whole
 interface: no GPU timer, no new dependency, no panel.
 
-1. Fly to the view and the aircraft you want to measure and **let the scene settle**. After `M` the
+1. Fly to the view and the aircraft you want to measure and **let the scene settle**. After an aircraft change the
    new airframe's livery and roughness maps are uploaded and its shaders compiled, so the frames
    straight after a switch are upload cost rather than aeroplane.
 2. Set the **actual drawing buffer** to 1920 x 1080. The row prints both numbers —
@@ -492,8 +495,8 @@ interface: no GPU timer, no new dependency, no panel.
    or set the pixel ratio until the second pair reads `1920 x 1080`.
 3. Press **`P`**. It measures 8 s: the first 2000 ms are discarded (uploads, shader compile, the
    environment bake), the next 6000 ms are collected, and the run finalises on the first frame after
-   8000 ms. `P` again restarts it. **Resizing the window, `M` or `R` cancels a run in flight**, because
-   the frames would no longer be the ones being measured; `M` after a completed run leaves the result
+   8000 ms. `P` again restarts it. **Resizing the window, changing the aircraft or `R` cancels a run in flight**, because
+   the frames would no longer be the ones being measured; an aircraft change after a completed run leaves the result
    on screen, labelled with the aircraft it measured, until the next `P`.
 4. Run it on **each aircraft** — the Ranger V2 1220, the PA-18 Super Cub 1700 and the Acrobático 2000 — and record, next to
    the numbers, the machine: browser and version, GPU and driver, CPU, and the two resolutions the row

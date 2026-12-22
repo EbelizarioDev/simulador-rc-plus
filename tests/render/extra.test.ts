@@ -210,7 +210,8 @@ describe('the school and the rooms stay on the Ranger', () => {
     expect(roomSetup).toMatch(/selector\.setLocked\(true\)/);
     // The lobby preview returns any non-Ranger model to the Ranger instead of cycling once,
     // which with three aircraft would leave the Cub on the Extra.
-    expect(MULTIPLAYER).toMatch(/textureStem !== 'ranger'/);
+    expect(MULTIPLAYER).toMatch(/if \(on\) this\.resetAircraft\(\)/);
+    expect(roomSetup).toMatch(/selected\.id !== RANGER_ID\) selector\.chooseAircraft\(RANGER_ID\)/);
   });
 });
 

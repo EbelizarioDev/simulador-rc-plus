@@ -35,11 +35,27 @@ describe('the start board replaces the old question screen', () => {
     expect(INDEX).toMatch(/<section\s+id="home"[\s\S]*id="solo-paint"/);
   });
 
-  it('opens the existing hangar from Taller with previous and next arrows', () => {
+  it('opens the garage from Taller with previous and next arrows', () => {
     expect(INDEX).toMatch(/id="hangar-prev"[\s\S]*Avión anterior/);
     expect(INDEX).toMatch(/id="hangar-next"[\s\S]*Avión siguiente/);
-    expect(MAIN).toMatch(/hangar-prev/);
-    expect(MAIN).toMatch(/hangar-next/);
+    expect(MAIN).toMatch(/onOpenHangar: \(\) => \{\s*hangar\.open\('home'\)/);
+    expect(MAIN).toMatch(/step: \(direction\) => selector\.step\(direction\)/);
+  });
+
+  it('shows the selected aircraft in the Taller tile, photographed before the live view is drawn', () => {
+    expect(INDEX).toMatch(/id="home-taller"[\s\S]{0,120}<canvas id="taller-photo" aria-hidden="true">/);
+    const frame = MAIN.slice(MAIN.indexOf('const frame = ('));
+    const taken = frame.indexOf('tallerPhoto.refresh(flight.aircraft, multiplayer.paint)');
+    expect(taken).toBeGreaterThan(0);
+    expect(taken).toBeLessThan(frame.indexOf('viewer.render('));
+    // One WebGL context on the page: the tile is a 2D copy.
+    expect(INDEX.match(/<canvas/g)).toHaveLength(2);
+  });
+
+  it('leaves the live aircraft clear on an upright phone', () => {
+    const portrait = CSS.slice(CSS.lastIndexOf('@media (max-width: 600px) and (orientation: portrait)'));
+    expect(portrait).toMatch(/#home \{\s*background: linear-gradient\(180deg, transparent/);
+    expect(portrait).toMatch(/#home-stage \{\s*display: block/);
   });
 });
 
@@ -118,5 +134,39 @@ describe('the flight menu and returning home', () => {
   it('return home does not reload the page', () => {
     expect(MAIN).not.toMatch(/location\.reload\(/);
     expect(MAIN).toMatch(/leaveFlight\(/);
+  });
+});
+
+describe('one garage replaces every other way to choose an aircraft', () => {
+  const garage = INDEX.slice(INDEX.indexOf('<section id="hangar"'), INDEX.indexOf('<pre id="error">'));
+
+  it('has no in-flight aircraft panel and no rotating button left', () => {
+    for (const gone of ['menu-aircraft', 'preview-aircraft', 'Elige un avión', 'id="inspect"']) {
+      expect(INDEX).not.toContain(gone);
+      expect(MAIN).not.toContain(gone);
+    }
+    expect(MAIN).not.toMatch(/nextAircraft/);
+  });
+
+  it('keeps what the old panel had: colours, Cub livery, flight sheet and inspection', () => {
+    for (const kept of ['menu-paint', 'cub-paint', 'hud-aircraft', 'hangar-views', 'test-controls', 'projection']) {
+      expect(garage).toContain(`id="${kept}"`);
+    }
+  });
+
+  it('opens from the menu, the toolbar and the keys, with a way to fly and a way home', () => {
+    expect(INDEX).toMatch(/id="open-garage"[^>]*>Taller</);
+    expect(garage).toMatch(/id="leave-hangar"[^>]*>← Inicio</);
+    expect(garage).toMatch(/id="garage-fly"[^>]*>Volar</);
+    expect(garage).toMatch(/id="hangar-name" tabindex="-1"/);
+    expect(MAIN.match(/hangar\.open\('flight'\)/g)).toHaveLength(3);
+  });
+
+  it('keeps the garage closed in a lesson, and the menu and M away from it in a room', () => {
+    const open = MAIN.slice(MAIN.indexOf('new Hangar('), MAIN.indexOf('const board'));
+    expect(open).toMatch(/if \(lesson\.active[^)]*\) return undefined/);
+    expect(open).toMatch(/locked: \(\) => selector\.isLocked/);
+    expect(MAIN).toMatch(/aircraft: lesson\.active \|\| multiplayer\.connected/);
+    expect(MAIN).toMatch(/if \(!multiplayer\.connected\) hangar\.open\('flight'\)/);
   });
 });

@@ -75,7 +75,7 @@ export function lockedDuringAttempt(code: string): boolean {
 
 const PRACTICE_LINES: readonly string[] = [
   'Práctica libre: vuelo libre desde el principio, sin calificación.',
-  'El menú Aircraft conserva el selector con las ocho configuraciones del Ranger (y el Cub).',
+  'En el Taller eliges el avión y las piezas del Ranger, con sus ocho configuraciones.',
   'Las lecciones solo se califican con el Ranger de serie: foam, eléctrico, triciclo. Volar otra configuración aquí no cuenta para el arco.',
 ];
 

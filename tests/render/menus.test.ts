@@ -27,7 +27,7 @@ class Fake {
 
 function build() {
   const buttons = Object.fromEntries(MENU_NAMES.map((name) => [name, new Fake()]));
-  const panels = { instruments: new Fake(), aircraft: new Fake(), controls: new Fake(), lesson: new Fake() };
+  const panels = { instruments: new Fake(), controls: new Fake(), lesson: new Fake() };
   const toggles: [MenuName, boolean][] = [];
   const menus = new Menus(
     new Fake(buttons) as never,
@@ -42,7 +42,6 @@ describe('the toolbar', () => {
     expect(OPEN_AT_START).toEqual([]);
     const { panels, menus } = build();
     expect(panels.instruments.hidden).toBe(true);
-    expect(panels.aircraft.hidden).toBe(true);
     expect(panels.controls.hidden).toBe(true);
     expect(panels.lesson.hidden).toBe(true);
     expect(MENU_NAMES.some((name) => menus.isOpen(name))).toBe(false);
@@ -50,29 +49,29 @@ describe('the toolbar', () => {
 
   it('a click opens only that menu and a second click closes it', () => {
     const { buttons, panels, toggles, menus } = build();
-    buttons.aircraft?.listeners.click?.({ preventDefault() {} });
-    expect(panels.aircraft.hidden).toBe(false);
+    buttons.controls?.listeners.click?.({ preventDefault() {} });
+    expect(panels.controls.hidden).toBe(false);
     expect(panels.instruments.hidden).toBe(true);
-    expect(menus.isOpen('aircraft')).toBe(true);
-    buttons.aircraft?.listeners.click?.({ preventDefault() {} });
-    expect(panels.aircraft.hidden).toBe(true);
+    expect(menus.isOpen('controls')).toBe(true);
+    buttons.controls?.listeners.click?.({ preventDefault() {} });
+    expect(panels.controls.hidden).toBe(true);
     expect(toggles).toEqual([
-      ['aircraft', true],
-      ['aircraft', false],
+      ['controls', true],
+      ['controls', false],
     ]);
   });
 
-  it('shows and hides the lesson without changing the aircraft menu', () => {
+  it('shows and hides the lesson without changing the controls menu', () => {
     const { buttons, panels, menus } = build();
-    menus.set('aircraft', true);
+    menus.set('controls', true);
     buttons.lesson?.listeners.click?.({ preventDefault() {} });
     expect(panels.lesson.hidden).toBe(false);
     expect(menus.isOpen('lesson')).toBe(true);
-    expect(panels.aircraft.hidden).toBe(false);
+    expect(panels.controls.hidden).toBe(false);
     buttons.lesson?.listeners.click?.({ preventDefault() {} });
     expect(panels.lesson.hidden).toBe(true);
     expect(menus.isOpen('lesson')).toBe(false);
-    expect(panels.aircraft.hidden).toBe(false);
+    expect(panels.controls.hidden).toBe(false);
   });
 
   it('follows a menu that something else opened, without reporting a toggle', () => {

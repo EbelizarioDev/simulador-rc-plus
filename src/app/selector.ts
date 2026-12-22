@@ -1,28 +1,30 @@
 /**
- * The aircraft selector (M4, S6): choose the model, and for the Ranger choose each
- * axis of its generated configuration separately.
+ * The garage's choices (M4, S5/S6): the aircraft, its version and its parts.
  *
- * The half that decides is pure — `SelectorState` and the functions on it — so the
- * choices can be tested in Node. `SelectorPanel` is the few lines of DOM that draw
- * the state and report a click. Both read only what the data side publishes
- * (L4 of `odd/tasks/aircraft-configurations.md`): the registry's aircraft, the
- * axes with their items, the eight configurations and the values derived from each.
- * Nothing here re-derives a number or keeps a list of its own.
+ * The half that decides is pure — `SelectorState`, the functions on it and the data
+ * list of part groups — so the choices can be tested in Node. `SelectorPanel` is the
+ * few lines of DOM that draw the statistics and the parts and report a click. Both
+ * read only what the data side publishes (L4 of `odd/tasks/aircraft-configurations.md`):
+ * the registry's families, the eight configurations and the flight model's own figures.
  *
- * Only the Ranger has variants: the Cub is a fixed airframe, and its panel says so
- * instead of showing axes that would do nothing. The Ranger's selection is
- * remembered while the Cub is flown, so going back finds the variant just left.
+ * An aircraft without listed parts is shown with its fixed features. The Ranger's
+ * parts and the last version seen of each family are remembered while another
+ * aircraft is looked at.
  */
 
-import { stallSpeed, wingLoading, type Aircraft } from '../core/aircraft';
+import { wingLoading, type Aircraft } from '../core/aircraft';
+import { airframeDimensions } from '../render/geometry';
 import {
   AIRCRAFT_REGISTRY,
-  PA18_ID,
-  T28_ID,
+  EXTRA_ID,
   J3_ID,
+  PA18_ID,
   RANGER_ID,
+  T28_ID,
   aircraftById,
+  aircraftFamilies,
   type AircraftEntry,
+  type AircraftFamily,
 } from '../data/aircraft/registry';
 import {
   AXES,
@@ -34,6 +36,8 @@ import {
   type Selection,
 } from '../data/config';
 import { configurationEntryOf } from './configuration';
+import { decimal, garageStats } from './garage-stats';
+import { flapStops } from './input';
 
 /** What the owner has chosen: a model and, for the Ranger, one item per axis. */
 export interface SelectorState {
@@ -72,14 +76,26 @@ export function configurationOf(state: SelectorState): ConfigurationEntry | unde
   return hasVariants(state) ? entryForSelection(state.selection) : undefined;
 }
 
-/** The airframe the state asks for: a configuration of the Ranger, or the Cub as is. */
-export function aircraftFor(state: SelectorState): Aircraft {
-  return configurationOf(state)?.aircraft ?? aircraftById(state.aircraftId).aircraft;
+/** An entry of the list the garage was given; an id in no list is the registry's error. */
+function entryIn(entries: readonly AircraftEntry[], id: string): AircraftEntry {
+  return entries.find((entry) => entry.id === id) ?? aircraftById(id);
+}
+
+/** The airframe the state asks for: a configuration of the Ranger, or the aircraft as is. */
+export function aircraftFor(
+  state: SelectorState,
+  entries: readonly AircraftEntry[] = AIRCRAFT_REGISTRY,
+): Aircraft {
+  return configurationOf(state)?.aircraft ?? entryIn(entries, state.aircraftId).aircraft;
 }
 
 /** The same state on another model; the Ranger's selection is kept for the way back. */
-export function withAircraft(state: SelectorState, aircraftId: string): SelectorState {
-  aircraftById(aircraftId);
+export function withAircraft(
+  state: SelectorState,
+  aircraftId: string,
+  entries: readonly AircraftEntry[] = AIRCRAFT_REGISTRY,
+): SelectorState {
+  entryIn(entries, aircraftId);
   return { aircraftId, selection: state.selection };
 }
 
@@ -122,46 +138,136 @@ export function unmodelledNotes(state: SelectorState): readonly string[] {
   );
 }
 
-const axisNames: Record<AxisId, string> = {
-  structure: 'Estructura', power: 'Motor', gear: 'Tren',
+/** One choice of a part, and what it honestly does in the simulation today. */
+export interface PartOption {
+  readonly id: string;
+  readonly label: string;
+  readonly detail: string;
+}
+
+/** One row of the garage: a part with its options, on the airframes that have it. */
+export interface PartGroup {
+  readonly id: string;
+  readonly label: string;
+  readonly aircraft: readonly string[];
+  readonly options: readonly PartOption[];
+  selected(state: SelectorState): string;
+  choose(state: SelectorState, optionId: string): SelectorState;
+}
+
+/** A part that is one axis of the generated configurations. */
+function axisPart(axis: AxisId, label: string, options: readonly PartOption[]): PartGroup {
+  return {
+    id: axis,
+    label,
+    aircraft: [RANGER_ID],
+    options,
+    selected: (state) => state.selection[axis],
+    choose: (state, optionId) => withAxisItem(state, axis, optionId),
+  };
+}
+
+/** Every part of every aircraft, in the order the garage shows them. A new part is a row here. */
+const PART_GROUPS: readonly PartGroup[] = [
+  axisPart('gear', 'Tren', [
+    { id: 'tricycle', label: 'Triciclo', detail: 'Rueda de dirección en el morro. El más dócil en la pista.' },
+    { id: 'conventional', label: 'Rueda de cola', detail: 'Rueda pequeña atrás. En la pista exige corregir con el timón.' },
+  ]),
+  axisPart('structure', 'Estructura', [
+    { id: 'foam', label: 'Espuma EPO', detail: 'El material de serie.' },
+    { id: 'balsa', label: 'Balsa', detail: 'Más ligera y con menos resistencia al aire, pero aguanta menos golpes. La rigidez del ala no se simula.' },
+  ]),
+  axisPart('power', 'Motor', [
+    { id: 'electric', label: 'Eléctrico', detail: 'El motor de serie. Responde casi al instante.' },
+    { id: 'nitro', label: 'Nitro', detail: 'Por ahora solo tarda más en responder al acelerador. La fuerza y el peso no cambian y no gasta combustible.' },
+  ]),
+];
+
+/** The parts one airframe offers; none is an aircraft flown as it comes. */
+export function partGroups(aircraftId: string): readonly PartGroup[] {
+  return PART_GROUPS.filter(({ aircraft }) => aircraft.includes(aircraftId));
+}
+
+/** What each family is for, in a word. A family that is not listed shows its wing only. */
+const FAMILY_ROLES: Readonly<Record<string, string>> = {
+  ranger: 'Entrenador',
+  [PA18_ID]: 'Clásico',
+  [EXTRA_ID]: 'Acrobacia',
+  [J3_ID]: 'Clásico',
+  [T28_ID]: 'Warbird',
 };
 
-const itemText: Record<Selection[AxisId], [label: string, detail: string]> = {
-  foam: ['Espuma EPO', 'El material del Ranger de serie.'],
-  balsa: ['Balsa', 'Menos masa y resistencia aerodinámica. Tolera menos daño.'],
-  electric: ['Eléctrico', 'Respuesta rápida al acelerador.'],
-  nitro: ['Nitro', 'Dos tiempos con una respuesta más lenta al acelerador.'],
-  tricycle: ['Triciclo', 'Rueda de dirección en el morro.'],
-  conventional: ['Rueda de cola', 'Tren principal adelantado y rueda de dirección en la cola.'],
-};
+const BLADES: Readonly<Record<number, string>> = { 2: 'bipala', 3: 'tripala' };
+
+function wingPlacement(aircraft: Aircraft): string {
+  return airframeDimensions(aircraft).wing.midPlaneY > 0 ? 'ala alta' : 'ala baja';
+}
+
+/** The features every aircraft can be read by, whether they can be changed or not. */
+function features(state: SelectorState, aircraft: Aircraft): readonly string[] {
+  const stops = flapStops(aircraft).length;
+  // Every airframe in the registry has an electric motor; a configuration can replace it.
+  const engine = hasVariants(state) && state.selection.power === 'nitro' ? 'Nitro' : 'Eléctrico';
+  const wing = wingPlacement(aircraft);
+  return [
+    `${Math.round(1000 * aircraft.geometry.wingspan)} mm de envergadura`,
+    wing[0]!.toUpperCase() + wing.slice(1),
+    aircraft.gear.layout === 'tricycle' ? 'Triciclo' : 'Rueda de cola',
+    aircraft.control.flaps === undefined ? 'Sin flaps' : `Flaps de ${stops} posiciones`,
+    `${engine}, hélice ${BLADES[aircraft.prop.blades] ?? `de ${aircraft.prop.blades} palas`}`,
+    `Carga alar ${decimal(wingLoading(aircraft), 1)} kg/m²`,
+  ];
+}
+
+/** What the garage writes over the aircraft. */
+export interface GarageHeading {
+  readonly name: string;
+  readonly role: string;
+  readonly position: number;
+  readonly total: number;
+}
 
 /** The DOM half: draws the state and reports one choice at a time. */
 export class SelectorPanel {
   private state: SelectorState;
   private locked = false;
+  private readonly families: readonly AircraftFamily[];
+  /** The version each family was left on, for the way back. */
+  private readonly versions = new Map<string, string>();
+  private buttons = new Map<string, HTMLButtonElement>();
 
   constructor(
     private readonly root: HTMLElement,
     initial: SelectorState,
     private readonly onChange: (state: SelectorState, aircraft: Aircraft) => void,
-    private readonly language: 'en' | 'es' = 'en',
+    private readonly entries: readonly AircraftEntry[] = AIRCRAFT_REGISTRY,
   ) {
+    this.families = aircraftFamilies(entries);
     this.state = initial;
     this.render();
   }
 
-  /** The model as the registry knows it, for labels. */
-  get model(): AircraftEntry {
-    return aircraftById(this.state.aircraftId);
-  }
-
-  /** Follow an airframe changed elsewhere (the `M` key). Reports nothing. */
-  follow(aircraft: Aircraft): void {
-    this.state = stateFor(aircraft, this.state);
-    this.render();
-  }
-
   get choice(): SelectorState { return this.state; }
+
+  get isLocked(): boolean { return this.locked; }
+
+  get heading(): GarageHeading {
+    const family = this.family;
+    const wing = wingPlacement(aircraftFor(this.state, this.entries));
+    const role = FAMILY_ROLES[family.id];
+    return {
+      // The size is among the features, and in the version row of a family with several.
+      name: family.label.replace(/[\s·]*\d{3,4}(?: mm)?$/, ''),
+      role: role === undefined ? wing[0]!.toUpperCase() + wing.slice(1) : `${role} · ${wing}`,
+      position: this.families.indexOf(family) + 1,
+      total: this.families.length,
+    };
+  }
+
+  /** Follow an airframe changed elsewhere. Reports nothing. */
+  follow(aircraft: Aircraft): void {
+    this.settle(stateFor(aircraft, this.state));
+  }
 
   setLocked(locked: boolean): void {
     this.locked = locked;
@@ -170,126 +276,120 @@ export class SelectorPanel {
 
   /** Choose a model, as a click would. */
   chooseAircraft(aircraftId: string): void {
-    this.choose(withAircraft(this.state, aircraftId));
+    this.choose(withAircraft(this.state, aircraftId, this.entries));
+  }
+
+  /** The previous or next family, wrapping round, in the version it was left on. */
+  step(direction: 1 | -1): void {
+    const count = this.families.length;
+    const next = this.families[(this.families.indexOf(this.family) + direction + count) % count]!;
+    // A family opens on the version registered first, whatever its size.
+    const first = this.entries.find((entry) => next.versions.includes(entry))!;
+    this.chooseAircraft(this.versions.get(next.id) ?? first.id);
   }
 
   choose(next: SelectorState): void {
     if (this.locked) return;
-    this.state = next;
-    this.render();
-    this.onChange(next, aircraftFor(next));
+    this.settle(next);
+    this.onChange(next, aircraftFor(next, this.entries));
   }
 
-  private button(label: string, pressed: boolean, title: string, pick: () => void): HTMLElement {
+  private get family(): AircraftFamily {
+    return this.families.find(({ versions }) => versions.some(({ id }) => id === this.state.aircraftId))!;
+  }
+
+  private settle(next: SelectorState): void {
+    this.state = next;
+    this.versions.set(this.family.id, next.aircraftId);
+    this.render();
+  }
+
+  private button(key: string, label: string, pressed: boolean | undefined, pick: () => void): HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.disabled = this.locked;
     button.textContent = label;
-    button.title = title;
-    button.setAttribute('aria-pressed', String(pressed));
-    // A focused button would take Space and Enter from the stick: the click
-    // changes the airframe and the page keeps flying on the keys.
+    if (pressed !== undefined) button.setAttribute('aria-pressed', String(pressed));
+    // The mouse leaves the focus where it was, so the arrow keys keep changing aircraft.
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', () => {
-      button.blur();
       if (!pressed) pick();
     });
+    this.buttons.set(key, button);
     return button;
   }
 
-  private line(label: string, ...content: HTMLElement[]): HTMLElement {
-    const row = document.createElement('div');
-    row.className = 'selector__row';
-    const name = document.createElement('span');
-    name.className = 'selector__label';
-    name.textContent = label;
-    row.append(name, ...content);
-    return row;
-  }
-
-  private text(className: string, value: string): HTMLElement {
+  private box(className: string, ...content: (HTMLElement | string)[]): HTMLElement {
     const element = document.createElement('div');
     element.className = className;
-    element.textContent = value;
+    if (typeof content[0] === 'string') element.textContent = content[0];
+    else element.append(...content as HTMLElement[]);
     return element;
   }
 
-  private render(): void {
-    const es = this.language === 'es';
-    const parts: HTMLElement[] = [this.text('selector__title', es ? 'Elige un avión' : 'Aircraft')];
-    const models = document.createElement('span');
-    models.className = 'selector__choices';
-    for (const entry of AIRCRAFT_REGISTRY) {
-      models.append(
-        this.button(entry.label, entry.id === this.state.aircraftId, entry.label, () =>
-          this.chooseAircraft(entry.id),
-        ),
-      );
-    }
-    parts.push(this.line(es ? 'Modelo' : 'Model', models));
+  private group(id: string, label: string, detail: string | undefined, options: HTMLElement[]): HTMLElement {
+    const row = this.box('garage-options', ...options);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label);
+    const group = this.box('garage-group', this.box('garage-label', label), row);
+    group.setAttribute('data-part', id);
+    if (detail !== undefined) group.append(this.box('garage-note', detail));
+    return group;
+  }
 
-    const configuration = configurationOf(this.state);
-    if (configuration === undefined) {
-      const fixed = this.state.aircraftId === PA18_ID
-        ? 'Configuración fija con rueda de cola y flaps de tres posiciones.'
-        : this.state.aircraftId === T28_ID
-          ? 'Ala baja, flaps y tren triciclo fijo extendido.'
-        : this.state.aircraftId === J3_ID
-          ? 'Configuración fija con ala alta, sin flaps y con rueda de cola.'
-          : 'Configuración fija: ala baja, sin flaps y tren de cola.';
-      parts.push(this.text('selector__note', es
-        ? fixed
-        : 'A fixed airframe: no variants to choose.'));
-    } else {
-      for (const axis of AXES) {
-        const choices = document.createElement('span');
-        choices.className = 'selector__choices';
-        for (const item of axis.items) {
-          const [label, summary] = es ? itemText[item.id as Selection[AxisId]] : [item.label, item.summary];
-          choices.append(
-            this.button(
-              label,
-              item.id === this.state.selection[axis.id],
-              summary,
-              () => this.choose(withAxisItem(this.state, axis.id, item.id)),
-            ),
-          );
-        }
-        parts.push(this.line(es ? axisNames[axis.id] : axis.label, choices));
-      }
-      const { wingLoading, stallSpeed } = configuration.derived;
-      if (!es) parts.push(
-        this.text(
-          'selector__derived',
-          `${wingLoading.toFixed(1)} kg/m\u00b2   stall ${stallSpeed.toFixed(1)} m/s`,
-        ),
-      );
-      if (!es) for (const note of unmodelledNotes(this.state)) {
-        parts.push(this.text('selector__note', `not modelled \u2014 ${note}`));
-      }
+  private stats(aircraft: Aircraft): HTMLElement {
+    const standard = entryIn(this.entries, this.state.aircraftId).aircraft;
+    const rows = garageStats(aircraft, standard).map((stat) => {
+      const row = this.box('garage-stat', this.box('garage-stat__label', stat.label),
+        this.box('garage-stat__value', stat.value));
+      if (stat.difference !== undefined) row.append(this.box('garage-stat__difference', stat.difference));
+      const bar = this.box('garage-stat__bar', this.box(''));
+      bar.setAttribute('aria-hidden', 'true');
+      bar.setAttribute('style', `--value:${(100 * stat.ratio).toFixed(1)}%`);
+      row.append(bar);
+      return row;
+    });
+    const stats = this.box('garage-stats', ...rows);
+    stats.setAttribute('role', 'group');
+    stats.setAttribute('aria-label', 'Estadísticas');
+    return stats;
+  }
+
+  private render(): void {
+    const held = [...this.buttons].find(([, button]) => button === document.activeElement)?.[0];
+    this.buttons = new Map();
+    const { aircraftId } = this.state;
+    const aircraft = aircraftFor(this.state, this.entries);
+    const parts: HTMLElement[] = [];
+
+    const { versions } = this.family;
+    if (versions.length > 1) {
+      parts.push(this.group('version', 'Versión', undefined, versions.map((entry) =>
+        this.button(`version/${entry.id}`, entry.version ?? entry.label, entry.id === aircraftId,
+          () => this.chooseAircraft(entry.id)))));
     }
-    if (es) {
-      const aircraft = aircraftFor(this.state);
-      const mass = Math.round(1000 * aircraft.mass.allUpMass);
-      const span = Math.round(1000 * aircraft.geometry.wingspan);
-      const speed = Math.round(stallSpeed(aircraft) * 3.6);
-      parts.push(this.text('selector__derived',
-        `${span} mm · ${mass} g · ${wingLoading(aircraft).toFixed(1)} kg/m² · Pérdida ≈ ${speed} km/h`));
-      const { structure, power } = this.state.selection;
-      if (configuration && structure === 'balsa') {
-        parts.push(this.text('selector__note', 'La balsa conserva la rigidez del ala de espuma en la simulación.'));
-      }
-      if (configuration && power === 'nitro') {
-        parts.push(this.text('selector__note', 'El nitro conserva la masa y el centro de gravedad durante el vuelo.'));
-      }
-      parts.push(this.text('selector__note', this.locked
-        ? 'La lección usa el Ranger de serie.'
-        : 'Cada cambio reinicia el vuelo en la pista.'));
-      if (configuration?.configuration !== DEFAULT_CONFIGURATION) {
-        parts.push(this.button('Volver al Ranger de serie', false, 'Espuma EPO, motor eléctrico y tren triciclo',
-          () => this.choose(DEFAULT_SELECTOR_STATE)));
-      }
+    const groups = partGroups(aircraftId);
+    for (const group of groups) {
+      const selected = group.selected(this.state);
+      parts.push(this.group(group.id, group.label, group.options.find(({ id }) => id === selected)?.detail,
+        group.options.map((option) => this.button(`${group.id}/${option.id}`, option.label, option.id === selected,
+          () => this.choose(group.choose(this.state, option.id))))));
     }
-    this.root.replaceChildren(...parts);
+    const facts = this.box('garage-facts', features(this.state, aircraft).join(' · '));
+    const notes: HTMLElement[] = [facts];
+    if (groups.length === 0) {
+      notes.push(this.box('garage-note', versions.length > 1
+        ? 'Las piezas de esta versión todavía no están disponibles.'
+        : 'Este avión todavía no tiene piezas para cambiar.'));
+    }
+    if (this.locked) notes.push(this.box('garage-note', 'En las salas y las lecciones se vuela el Ranger de serie.'));
+    const configuration = configurationOf(this.state)?.configuration;
+    if (configuration !== undefined && configuration !== DEFAULT_CONFIGURATION) {
+      notes.push(this.button('standard', 'Volver al Ranger de serie', undefined,
+        () => this.choose({ ...this.state, selection: DEFAULT_CONFIGURATION.selection })));
+    }
+    this.root.replaceChildren(this.stats(aircraft),
+      this.box('garage-parts', ...parts, this.box('garage-notes', ...notes)));
+    if (held !== undefined) this.buttons.get(held)?.focus({ preventScroll: true });
   }
 }
