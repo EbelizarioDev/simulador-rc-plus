@@ -19,7 +19,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - **S12** Nitro aprobado: "Completo, con apagón opcional": más empuje (empuje/peso 1,15 en el Ranger), más peso con el tanque lleno, combustible con indicador en el HUD (unos 8 minutos a fondo) que aligera el avión, ralentí que sigue empujando, respuesta con retraso y humo. "Que se pueda ahogar se activa en Ajustes": desactivado de serie. El eléctrico es inmediato y silencioso, y su batería pierde algo de fuerza al final. Cifras de partida, sin medir.
 - **S13** Motor en las Cub: "Ambas opciones, eléctrico y nitro, para que sea el gusto de cada uno". Super Cub y Cub clásico eligen motor en el taller, eléctrico de serie. T-28 con sonido radial.
 - **S14** Ranger de 1220 mm: "ambas versiones del ranger están mucho mejor modeladas que el ranger original. si te das cuenta las proporciones son bastante distintas, ¿será que puedes también afinar el ranger normal y el pa18? el pa18 dejalo para después pero el ranger normal si lo quiero de una vez, ya que es el que usamos como entrenador principal." Solo aspecto y proporciones: el vuelo no cambia.
-- **S15** HUD desplegable: "que haya un botón tipo una flecha que lo despliegue, sin el desplegado, ya desplegado poder palomear que es lo que se quiere ver (instrumentos, mapa, rumbo, etc)." Sustituye a «Más». Lo palomeado sigue visible al cerrar el desplegable.
+- **S15** HUD desplegable: "que haya un botón tipo una flecha que lo despliegue, sin el desplegado, ya desplegado poder palomear que es lo que se quiere ver (instrumentos, mapa, rumbo, etc)." Sustituye a «Más». Lo palomeado sigue visible al cerrar el desplegable. Además: "no me gusta ver la barra negra arriba, siento que contrasta feo, prefiero tener solo la flechita". Sin barra: de inicio solo se ve la flecha. Velocidad, altura y motor son casillas como las demás, y flotan sobre el paisaje con sombra, sin fondo negro. «Menú», pausa, cámara y práctica pasan al desplegable. La elección se recuerda. Los avisos importantes (emergencia, sin combustible, lección o misión) aparecen siempre.
 
 ## Tasks
 
@@ -34,7 +34,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho en datos; falta conectarlo | ea6b30e |
 | T8 Efecto de los flaps | S8 | hecho | plus-ranger |
 | T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
-| T10 HUD con flecha y casillas para elegir qué se ve | S15 | pendiente, tras la conexión de pantallas | |
+| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | pendiente, tras la conexión de pantallas | |
 
 ## Log
 
