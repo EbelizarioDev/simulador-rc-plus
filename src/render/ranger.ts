@@ -8,20 +8,23 @@ import { finishCub } from './cub';
 import { finishJ3 } from './j3';
 import { finishT28 } from './trojan';
 import { finishExtra } from './extra';
+import { withFlapMotion } from './flap-motion';
+import { rangerFit, type RangerFit } from './ranger-fit';
+import { cutWing, largeFittings } from './ranger-large';
 import { loft, mount, rod, rotor, standard, turn, TAU, type Point } from './model-parts';
 
 // Stations inferred from the supplied lateral and three-quarter views. The forebody and
 // cabin share one surface so that there is no overlap or light leak at the windshield.
 // Each station gives X, half-width, crown, keel, roundness, and taper of the roof.
-function hull(d: AirframeDimensions): BufferGeometry {
+function hull(d: AirframeDimensions, fit: RangerFit): BufferGeometry {
   const nose = d.propeller.stationX;
   const tail = d.tailX;
   const roof = d.wing.midPlaneY;
   const stations: [number, number, number, number, number, number][] = [
-    [nose-.010,.0001, .0001,-.0001, 1,0],
-    [nose-.011,.032, .023,-.024, .97,0],
-    [nose-.015,.041, .027,-.031, .92,0],
-    [nose-.022,.048, .030,-.038, .87,0],
+    [nose-.010*fit.length,.0001, .0001,-.0001, 1,0],
+    [nose-.011*fit.length,.032, .023,-.024, .97,0],
+    [nose-.015*fit.length,.041, .027,-.031, .92,0],
+    [nose-.022*fit.length,.048, .030,-.038, .87,0],
     // Move the windshield foot 14 mm forward and lift the belly at the
     // undercarriage. Keep the spinner, wing, CG and all axle stations fixed.
     [.238,.053,.032,-.040, .84,0],
@@ -48,12 +51,16 @@ function hull(d: AirframeDimensions): BufferGeometry {
     [-.494,.022,.028,-.025, .86,0],
     [-.527,.017,.018,-.021, .88,0],
     [-.571,.011,.006,-.017, .92,0],
-    [tail+.008,.006,.001,-.0148,.94,0],
+    [tail+.008*fit.length,.006,.001,-.0148,.94,0],
     [tail,.001,-.013,-.0148,1,0],
   ];
   const power = (n: number, exponent: number) => Math.sign(n) * Math.pow(Math.abs(n),exponent);
   return loft(stations.length,48,(i,a) => {
-    const [x, width, high, low, round, taper] = stations[i]!;
+    const [station, half, crown, keel, round, taper] = stations[i]!;
+    // The ends sit on the propeller and the tailpost. Everything between follows the wing.
+    const x = i<4 || i>stations.length-3 ? station : fit.long(station);
+    const width = half*fit.width, low = keel*fit.height;
+    const high = crown===roof ? roof : crown*fit.height;
     const t = (1 + power(Math.cos(a),round)) / 2;
     return [x,low+t*(high-low),width*power(Math.sin(a),round)*(1-taper*t*t)];
   });
@@ -61,12 +68,13 @@ function hull(d: AirframeDimensions): BufferGeometry {
 
 /** Swept fin with a separate rudder. Preserve the declared vertical area by solving
  * for height after choosing the two chords from the silhouette. */
-function dorsal(model: AirframeModel): void {
+function dorsal(model: AirframeModel, fit: RangerFit): void {
   const { parts, dimensions: d } = model;
-  const root = .165, tip = .090, rake = .43;
-  const base = -.004;
+  const k = fit.fin;
+  const root = .165*k, tip = .090*k, rake = .43;
+  const base = -.004*k;
   const height = 2*d.fin.area/(root+tip);
-  const hingeX = d.tailX + rake*height + .056;
+  const hingeX = d.tailX + rake*height + .056*k;
   const pivot = parts.rudder.parent!;
   pivot.position.set(hingeX,base,0);
   pivot.rotation.set(0,0,Math.atan(rake));
@@ -79,7 +87,7 @@ function dorsal(model: AirframeModel): void {
       const y = base+v*height;
       const aft = d.tailX+(1-v)*height*rake;
       const hinge = hingeX-v*rake*height;
-      const corner = v<.94 ? 0 : .009*(1-Math.sqrt(Math.max(0,1-((v-.94)/.06)**2)));
+      const corner = v<.94 ? 0 : .009*k*(1-Math.sqrt(Math.max(0,1-((v-.94)/.06)**2)));
       const nose = aft+root+(tip-root)*v-corner;
       const x1 = moving ? aft+corner*.2 : hinge+.00034;
       const x2 = moving ? hinge-.00034 : nose;
@@ -90,74 +98,83 @@ function dorsal(model: AirframeModel): void {
   }
   parts.fin.geometry = section(false);
   parts.rudder.geometry = section(true).applyMatrix4(inverse);
-  parts.navLightTail.position.set(d.tailX+.005,base+height-.0035,0);
-  paintRanger('fin',parts.fin,parts.rudder);
+  parts.navLightTail.position.set(d.tailX+.005*k,base+height-.0035*k,0);
+  paintRanger('fin',fit.paint?.fin,parts.fin,parts.rudder);
 }
 
-function undercarriage(model: AirframeModel): void {
+function undercarriage(model: AirframeModel, fit: RangerFit): void {
   const { dimensions: { gear:g }, parts, steer } = model;
-  const r = g.wheelRadius, w = g.wheelWidth/2;
   const rubber = standard(0x27282b,.9);
   const enamel = standard(0xfaf8f3,.43,.07);
   const alloy = standard(0x969fa6,.34,.62);
   const graphite = standard(0x3c4148,.47,.36);
-  const tyre = turn([
-    [.54,-.76],[.59,-.82],[.65,-.86],[.72,-.9],[.83,-.89],[.9,-.81],
-    [.96,-.63],[.99,-.39],[1,-.30],[.982,-.25],[1,-.19],[1,.19],
-    [.982,.25],[1,.3],[.99,.39],[.96,.63],[.9,.81],[.83,.89],[.72,.9],
-    [.65,.86],[.59,.82],[.54,.76],[.54,-.76],
-  ],r,w);
-  const hub = turn([
-    [0,-.85],[.15,-.85],[.2,-.64],[.41,-.62],[.46,-.83],[.52,-.88],
-    [.56,-.79],[.56,.79],[.52,.88],[.46,.83],[.41,.62],[.2,.64],[.15,.85],[0,.85],
-  ],r,w);
-  const nuts: BufferGeometry[]=[];
-  const holes: BufferGeometry[]=[];
-  for(const s of [-1,1]){
-    nuts.push(rod([0,0,s*w*.75],[0,0,s*w*.98],.0036,.0035,6));
-    holes.push(rod([0,0,s*w*.98],[0,0,s*w],.0016));
-    for(let i=0;i<5;i++){
-      const x=.0089*Math.cos(i*TAU/5), y=.0089*Math.sin(i*TAU/5);
-      holes.push(rod([x,y,s*w*.62],[x,y,s*w*.655],.00105,.001,8));
+  // Tyre, rim and their small parts for one wheel size.
+  function wheelSet(r: number, w: number, k: number) {
+    const tyre = turn([
+      [.54,-.76],[.59,-.82],[.65,-.86],[.72,-.9],[.83,-.89],[.9,-.81],
+      [.96,-.63],[.99,-.39],[1,-.30],[.982,-.25],[1,-.19],[1,.19],
+      [.982,.25],[1,.3],[.99,.39],[.96,.63],[.9,.81],[.83,.89],[.72,.9],
+      [.65,.86],[.59,.82],[.54,.76],[.54,-.76],
+    ],r,w);
+    const hub = turn([
+      [0,-.85],[.15,-.85],[.2,-.64],[.41,-.62],[.46,-.83],[.52,-.88],
+      [.56,-.79],[.56,.79],[.52,.88],[.46,.83],[.41,.62],[.2,.64],[.15,.85],[0,.85],
+    ],r,w);
+    const nuts: BufferGeometry[]=[];
+    const holes: BufferGeometry[]=[];
+    for(const s of [-1,1]){
+      nuts.push(rod([0,0,s*w*.75],[0,0,s*w*.98],.0036*k,.0035*k,6));
+      holes.push(rod([0,0,s*w*.98],[0,0,s*w],.0016*k));
+      for(let i=0;i<5;i++){
+        const x=.0089*k*Math.cos(i*TAU/5), y=.0089*k*Math.sin(i*TAU/5);
+        holes.push(rod([x,y,s*w*.62],[x,y,s*w*.655],.00105*k,.001*k,8));
+      }
     }
+    return { tyre, hub, bolts: mergeGeometries(nuts), bores: mergeGeometries(holes) };
   }
-  const bolts = mergeGeometries(nuts), bores = mergeGeometries(holes);
-  for(const [wheel,rim] of [[model.wheels.mainLeft,model.wheelHubs.mainLeft],
-    [model.wheels.mainRight,model.wheelHubs.mainRight], [model.thirdWheel,model.thirdWheelHub]] as const) {
-    wheel.geometry = tyre;
+  const main = wheelSet(g.wheelRadius,g.wheelWidth/2,fit.wheel);
+  const nose = g.thirdWheelRadius===g.wheelRadius ? main
+    : wheelSet(g.thirdWheelRadius,g.thirdWheelWidth/2,fit.noseWheel);
+  for(const [wheel,rim,set] of [[model.wheels.mainLeft,model.wheelHubs.mainLeft,main],
+    [model.wheels.mainRight,model.wheelHubs.mainRight,main], [model.thirdWheel,model.thirdWheelHub,nose]] as const) {
+    wheel.geometry = set.tyre;
     wheel.material = rubber;
-    rim.geometry = hub;
+    rim.geometry = set.hub;
     rim.material = enamel;
-    mount(rim,'axle-cap',bolts,alloy);
-    mount(rim,'hub-holes',bores,graphite);
+    mount(rim,'axle-cap',set.bolts,alloy);
+    mount(rim,'hub-holes',set.bores,graphite);
   }
+  // Leg lengths follow the hull's height, forks the tyre they hold.
+  const w = g.wheelWidth/2, v = g.thirdWheelWidth/2;
+  const { length: l, height: h, noseWheel: n } = fit;
   const y = g.thirdAxleY;
   // All fork pieces belong to the steering pivot. Its bearing and its tyre share an axis.
   const fork = steer.getObjectByName('noseLeg') as Mesh;
-  const legs = [rod([-.012,-.038,0],[-.007,y+.032,0],.0065,.006)];
-  const hardware = [rod([-.011,-.044,0],[-.006,y+.031,0],.0047)];
+  const legs = [rod([-.012*l,-.038*h,0],[-.007*l,y+.032*n,0],.0065*n,.006*n)];
+  const hardware = [rod([-.011*l,-.044*h,0],[-.006*l,y+.031*n,0],.0047*n)];
   for(let i=0;i<5;i++) {
     const top = -.049-i*.0024;
-    hardware.push(rod([-.01+i*.00048,top,0],[-.0097+i*.00048,top-.0013,0],.00695));
+    hardware.push(rod([(-.01+i*.00048)*l,top*h,0],[(-.0097+i*.00048)*l,(top-.0013)*h,0],.00695*n));
   }
   const mains: BufferGeometry[]=[];
   const struts: BufferGeometry[]=[];
   for(const s of [-1,1]){
-    legs.push(rod([-.007,y+.033,0],[-.006,y+.029,s*(w+.002)],.0042));
-    legs.push(rod([-.006,y+.029,s*(w+.002)],[0,y,s*(w+.002)],.0039,.003));
-    hardware.push(rod([0,y,s*w],[0,y,s*(w+.006)],.0028,.0028,6));
+    legs.push(rod([-.007*l,y+.033*n,0],[-.006*l,y+.029*n,s*(v+.002)],.0042*n));
+    legs.push(rod([-.006*l,y+.029*n,s*(v+.002)],[0,y,s*(v+.002)],.0039*n,.003*n));
+    hardware.push(rod([0,y,s*v],[0,y,s*(v+.006*n)],.0028*n,.0028*n,6));
     const near = s*(g.halfTrack-w-.003);
     const x = g.mainStationX, axle = g.axleY;
-    const leg = rod([x-.002,-.034,s*.038],[x,axle,near],.0033,.0024);
+    const leg = rod([x-.002,-.034*h,s*.038*fit.width],[x,axle,near],.0033*l,.0024*l);
     leg.translate(-x,0,0).scale(2.8,1,1).translate(x,0,0);
-    mains.push(leg,rod([x,axle,near-s*.002],[x,axle,s*g.halfTrack],.0033));
-    mains.push(rod([x,-.034,s*.032],[x,-.043,s*.045],.008,.007));
+    mains.push(leg,rod([x,axle,near-s*.002],[x,axle,s*g.halfTrack],.0033*l));
+    mains.push(rod([x,-.034*h,s*.032*fit.width],[x,-.043*h,s*.045*fit.width],.008*l,.007*l));
     // One streamlined lift strut per side, anchored inside the skin at both ends.
-    const foot: Point = [.056,-.024,s*.054];
-    const tip: Point = [-.018,.094,s*.3355];
-    struts.push(rod(foot,tip,.0035,.0029,12),
-      rod([.06,-.023,s*.049],[.054,-.023,s*.061],.005),
-      rod([-.016,.086,s*.321],tip,.0046));
+    const at = (px: number, py: number, pz: number): Point =>
+      [fit.long(px),py*h,s*pz*(pz>.1 ? fit.span : fit.width)];
+    const foot = at(.056,-.024,.054), tip = at(-.018,.094,.3355);
+    struts.push(rod(foot,tip,.0035*l,.0029*l,12),
+      rod(at(.06,-.023,.049),at(.054,-.023,.061),.005*l),
+      rod(at(-.016,.086,.321),tip,.0046*l));
   }
   fork.geometry = mergeGeometries(legs);
   fork.material = enamel;
@@ -168,7 +185,18 @@ function undercarriage(model: AirframeModel): void {
   parts.wingStruts.material = standard(0xdedbd4,.41,.36);
 }
 
-/** Build on the common flight rig. The photographic finish belongs only to the 1220,
+/** The shared rotor assumes the 1220's spinner. Fit it to another propeller. */
+function fitSpinner(model: AirframeModel, fit: RangerFit): void {
+  const { propeller, dimensions: { noseX, propeller: p } } = model;
+  const part = (name: string) => (propeller.getObjectByName(name) as Mesh).geometry;
+  const bore = 1.25;
+  part('spinner').scale((noseX-p.stationX)/(2*p.hubLength),bore,bore);
+  part('spinner-bolts').scale(fit.prop,fit.prop*bore,fit.prop*bore);
+  part('backplate').scale(fit.prop,fit.prop*bore,fit.prop*bore);
+}
+
+/** Build on the common flight rig. One photographic finish serves the three Rangers,
+ * drawn on the 1220 and fitted to the other two,
  * and tools/fit can still reproduce the original reference model with buildAirframe. */
 export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   const model = buildRig(aircraft);
@@ -181,13 +209,19 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   for (const piece of [p.cabin,p.canopy,p.canopyFrame,p.wingTipCheckers,p.panelLines,p.fuselageStripe,p.externalHardware]) {
     piece.visible = false;
   }
-  p.fuselage.geometry = hull(d);
-  paintRanger('body',p.fuselage);
-  paintRanger('wing',p.wing,p.aileronLeft,p.aileronRight);
-  paintRanger('tail',p.tailplane,p.elevator);
-  dorsal(model);
+  const fit = rangerFit(d);
+  const flapped = model.flaps !== undefined;
+  p.fuselage.geometry = hull(d,fit);
+  if (flapped) cutWing(model);
+  paintRanger('body',fit.paint?.body,p.fuselage);
+  paintRanger(flapped ? 'cutWing' : 'wing',fit.paint?.wing,p.wing,p.aileronLeft,p.aileronRight,
+    ...(model.flaps ? [model.flaps.left,model.flaps.right] : []));
+  paintRanger('tail',fit.paint?.tail,p.tailplane,p.elevator);
+  dorsal(model,fit);
   rotor(model);
-  undercarriage(model);
+  if (!fit.drawn) fitSpinner(model,fit);
+  undercarriage(model,fit);
+  const finished = flapped ? withFlapMotion(largeFittings(model,fit),aircraft) : model;
   // Clear the underside of the high wing and stay inside the front glass.
-  return { ...model, cockpitSeat: new Vector3(-.012,.076,0) };
+  return { ...finished, cockpitSeat: new Vector3(fit.long(-.012),.076*fit.height,0) };
 }

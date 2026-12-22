@@ -257,6 +257,13 @@ export interface TextureRaster {
  */
 export const AIRFRAME_TEXTURE_MEMORY_CEILING_BYTES = 21_000_000;
 
+/** The three Rangers wear one set. */
+const RANGER_FILES = {
+  livery: 'ranger-livery.png',
+  roughness: 'ranger-roughness.png',
+  bump: 'ranger-bump.png',
+} as const;
+
 /**
  * The files the generator writes, per airframe stem and texture kind.
  *
@@ -267,11 +274,9 @@ export const AIRFRAME_TEXTURE_MEMORY_CEILING_BYTES = 21_000_000;
 export const AIRFRAME_TEXTURE_FILES: Readonly<
   Record<AirframeTextureStem, Readonly<Record<AirframeTextureKind, string>>>
 > = {
-  ranger: {
-    livery: 'ranger-livery.png',
-    roughness: 'ranger-roughness.png',
-    bump: 'ranger-bump.png',
-  },
+  ranger: RANGER_FILES,
+  ranger850: RANGER_FILES,
+  ranger1800: RANGER_FILES,
   cub: {
     livery: 'cub-livery.png',
     roughness: 'cub-roughness.png',
@@ -303,12 +308,15 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
  * they live under `src/assets/airframe/`, the one place the architecture guard admits them.
  */
 function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<AirframeTextureKind, string>>>> {
+  const ranger = {
+    livery: new URL('../assets/airframe/ranger-livery.png', import.meta.url).href,
+    roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
+    bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
+  };
   return {
-    ranger: {
-      livery: new URL('../assets/airframe/ranger-livery.png', import.meta.url).href,
-      roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
-      bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
-    },
+    ranger,
+    ranger850: ranger,
+    ranger1800: ranger,
     cub: {
       livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,

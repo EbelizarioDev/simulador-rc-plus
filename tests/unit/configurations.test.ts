@@ -305,6 +305,8 @@ describe('the default configuration is the base trainer, bit for bit', () => {
       'extra-300-2000',
       'j3-1300',
       't28-1400',
+      'ranger-850',
+      'ranger-1800',
     ]);
     const [ranger, pa18, extra] = AIRCRAFT_REGISTRY;
     expect(ranger?.aircraft).toEqual(validateAircraft(JSON.parse(BASE_RAW)));

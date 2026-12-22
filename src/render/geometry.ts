@@ -701,7 +701,8 @@ export const EXTRA_LIVERY: LiveryPalette = {
 /* -------------------------------------------------------------------------- */
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
-export type AirframeTextureStem = 'trojan' | 'j3' | 'ranger' | 'cub' | 'extra';
+export type AirframeTextureStem =
+  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'extra';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -772,6 +773,19 @@ export interface LiveryScheme {
   readonly checkers: boolean;
 }
 
+/** The Ranger's scheme, which its three sizes share together with its generated images. */
+const RANGER_SCHEME: LiveryScheme = {
+  textureStem: 'ranger',
+  registration: 'N1220R',
+  registrationAxialFrom: 0.63,
+  registrationCircumferential: 0.32,
+  letterWidthPx: 4,
+  letterHeightPx: 20,
+  // 0.84 L is the tail cone, aft of the cabin and clear of the registration.
+  accentBandAxial: 0.84,
+  checkers: true,
+};
+
 /**
  * The two schemes, chosen and declared here so the painter and the assertion read one source.
  *
@@ -784,17 +798,9 @@ export interface LiveryScheme {
  * clear the 1 texel/mm bar, and neither is stretched into mush.
  */
 export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, LiveryScheme>> = {
-  ranger: {
-    textureStem: 'ranger',
-    registration: 'N1220R',
-    registrationAxialFrom: 0.63,
-    registrationCircumferential: 0.32,
-    letterWidthPx: 4,
-    letterHeightPx: 20,
-    // 0.84 L is the tail cone, aft of the cabin and clear of the registration.
-    accentBandAxial: 0.84,
-    checkers: true,
-  },
+  ranger: RANGER_SCHEME,
+  ranger850: RANGER_SCHEME,
+  ranger1800: RANGER_SCHEME,
   cub: {
     textureStem: 'cub',
     registration: 'N5188C',
@@ -1832,6 +1838,10 @@ export interface ShapeProfile {
      * belly (the aerobatic monoplane): a cantilever low/mid wing with no struts.
      */
     readonly mount: 'flushCrown' | 'onRoof' | 'lowWing';
+    /** A drawn outline instead of one taper: a straight centre section with tapered outer panels. */
+    readonly planform?: readonly PanelPlanformPoint[];
+    /** Where the ailerons end on a drawn outline, as a share of the half span. Omitted: the tip. */
+    readonly aileronEndToHalfSpan?: number;
   };
   readonly tailplane: {
     /**
@@ -1971,6 +1981,13 @@ export interface ShapeProfile {
   readonly navLightRadiusToWheelRadius: number;
   /** The main tyres' width over their radius. Omitted: `WHEEL_WIDTH_TO_RADIUS`. */
   readonly wheelWidthToRadius?: number;
+  /**
+   * The nose tyre's radius over the mains', on a tricycle drawn with a smaller one.
+   *
+   * The core has one radius for the three wheels of a tricycle. The drawn axle is lowered by the
+   * difference, so the tyre still touches the strip at the contact point the core solves.
+   */
+  readonly noseWheelToMainRadius?: number;
   readonly markings: {
     /** Whether the wings carry the checker block. The Cub is single-colour: it does not. */
     readonly wingTipCheckers: boolean;
@@ -2430,6 +2447,51 @@ export const T28_PROFILE: ShapeProfile = {
   textureStem: 'trojan',
 };
 
+/** The smallest Ranger: the 1220's proportions, which its own published length nearly matches. */
+export const RANGER_850_PROFILE: ShapeProfile = {
+  ...RANGER_PROFILE,
+  aircraftNamePrefix: 'FMS Ranger 850',
+  label: 'Ranger · 850 mm',
+  textureStem: 'ranger850',
+};
+
+/**
+ * The largest Ranger, read off the line drawings in its instruction manual.
+ *
+ * The plan view (page 11) gives the straight centre section, the break at 0.44 of the half span,
+ * the outer panel's two sweeps and a cabin 0.165 m wide. The chord is scaled so the outline
+ * encloses the published 45.6 dm². The wheels are measured on the cover and the front view.
+ */
+export const RANGER_1800_PROFILE: ShapeProfile = {
+  ...RANGER_PROFILE,
+  aircraftNamePrefix: 'FMS Ranger 1800',
+  label: 'Ranger · 1800 mm',
+  textureStem: 'ranger1800',
+  fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: 0.097 },
+  wing: {
+    ...RANGER_PROFILE.wing,
+    chordToSpan: 0.456 / 1.8 ** 2,
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: 0.44, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: 0.93, chordToRootChord: 0.793, leadingShiftToRootChord: 0.0625 },
+      { u: 0.955, chordToRootChord: 0.768, leadingShiftToRootChord: 0.076 },
+      { u: 0.975, chordToRootChord: 0.72, leadingShiftToRootChord: 0.11 },
+      { u: 0.99, chordToRootChord: 0.632, leadingShiftToRootChord: 0.18 },
+      { u: 0.997, chordToRootChord: 0.53, leadingShiftToRootChord: 0.265 },
+      { u: 1, chordToRootChord: 0.43, leadingShiftToRootChord: 0.35 },
+    ],
+    aileronEndToHalfSpan: 0.93,
+  },
+  wheelWidthToRadius: 0.8,
+  noseWheelToMainRadius: 0.7,
+  navLightRadiusToWheelRadius: 0.085,
+  markings: { wingTipCheckers: false },
+};
+
+/** Profiles that reuse another airframe's generated images instead of owning a set. */
+const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [RANGER_850_PROFILE, RANGER_1800_PROFILE];
+
 export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
 
 /**
@@ -2442,11 +2504,12 @@ export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROF
  * file does know.
  */
 export function shapeProfileFor(aircraft: Aircraft): ShapeProfile {
-  const profile = SHAPE_PROFILES.find((candidate) =>
+  const profiles = [...SHAPE_PROFILES, ...SHARED_IMAGE_PROFILES];
+  const profile = profiles.find((candidate) =>
     aircraft.name.startsWith(candidate.aircraftNamePrefix),
   );
   if (profile === undefined) {
-    const known = SHAPE_PROFILES.map((candidate) => `"${candidate.aircraftNamePrefix}"`).join(
+    const known = profiles.map((candidate) => `"${candidate.aircraftNamePrefix}"`).join(
       ', ',
     );
     throw new Error(
@@ -2913,9 +2976,11 @@ function requireFiniteGearDimension(
  */
 function gearDimensions(aircraft: Aircraft): GearDimensions {
   const [main, , third] = gearStations(aircraft);
-  const widthToRadius = shapeProfileFor(aircraft).wheelWidthToRadius ?? WHEEL_WIDTH_TO_RADIUS;
+  const profile = shapeProfileFor(aircraft);
+  const widthToRadius = profile.wheelWidthToRadius ?? WHEEL_WIDTH_TO_RADIUS;
   const wheelRadius = main.tyreRadius;
-  const thirdWheelRadius = third.tyreRadius;
+  const noseShare = third.id === 'nose' ? profile.noseWheelToMainRadius : undefined;
+  const thirdWheelRadius = third.tyreRadius * (noseShare ?? 1);
   const halfTrack = Math.abs(main.armY);
   const dimensions: GearDimensions = {
     mainStationX: main.armX,
@@ -2926,9 +2991,9 @@ function gearDimensions(aircraft: Aircraft): GearDimensions {
     wheelRadius,
     wheelWidth: wheelRadius * widthToRadius,
     thirdWheelRadius,
-    thirdWheelWidth: thirdWheelRadius * WHEEL_WIDTH_TO_RADIUS,
+    thirdWheelWidth: thirdWheelRadius * (noseShare === undefined ? WHEEL_WIDTH_TO_RADIUS : widthToRadius),
     axleY: -main.axleDrop,
-    thirdAxleY: -third.axleDrop,
+    thirdAxleY: -third.axleDrop - (third.tyreRadius - thirdWheelRadius),
   };
   for (const field of PLACEABLE_GEAR_DIMENSIONS) {
     requireFiniteGearDimension(aircraft, field, dimensions[field]);
@@ -3015,8 +3080,12 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   // chord would move the lift model, the stall speed and every measured band, and is the owner's
   // separate decision. Nothing here reads back into the physics.
   const visibleChord = geometry.wingspan * profile.wing.chordToSpan;
-  const wingRootChord = (2 * visibleChord) / (1 + profile.wing.taperRatio);
-  const wingTipChord = wingRootChord * profile.wing.taperRatio;
+  const wingPlanform = profile.wing.planform;
+  const wingRootChord = wingPlanform === undefined
+    ? (2 * visibleChord) / (1 + profile.wing.taperRatio)
+    : visibleChord / planformMeanChordRatio(wingPlanform);
+  const wingTipChord = wingRootChord *
+    (wingPlanform?.at(-1)?.chordToRootChord ?? profile.wing.taperRatio);
   const wingThickness = chord * profile.wing.thicknessToChord;
   const propellerRadius = prop.diameter / 2;
   const wingLeadingEdgeX = mass.cgFromLeadingEdge.nominal;
@@ -3131,7 +3200,8 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   // own half thickness below that roof. `onRoof` (the Cub): the wing stands on the crown and the
   // whole section is above it. Either way the cabin's highest point is the wing's own reference,
   // so the two are one structure and not two parts placed near each other.
-  const wingRootThickness = wingThickness * (wingRootChord / ((wingRootChord + wingTipChord) / 2));
+  const wingRootThickness = wingThickness * (wingRootChord /
+    (wingPlanform === undefined ? (wingRootChord + wingTipChord) / 2 : visibleChord));
   // The cabin's highest point is the wing's highest point, and with dihedral the wing's highest
   // point is at its *tip*: so the cabin's roof is set to the tip's top skin and the wing's
   // mid-plane sits below it by the tip's rise plus half the section's thickness. The root is
@@ -3155,7 +3225,10 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
     cornerToTipChord: profile.wing.tipCornerToTipChord,
     // The area the panel actually draws (0.228 m²). The published `wingArea` stays published and is
     // what the lift model reads: see `WING_CHORD_TO_SPAN` for the accepted divergence.
-    area: (geometry.wingspan * (wingRootChord + wingTipChord)) / 2,
+    area: wingPlanform === undefined
+      ? (geometry.wingspan * (wingRootChord + wingTipChord)) / 2
+      : geometry.wingspan * visibleChord,
+    ...(wingPlanform === undefined ? {} : { planform: wingPlanform }),
     thickness: wingThickness,
     leadingEdgeX: wingLeadingEdgeX,
     midPlaneY: wingMidPlaneY,
@@ -3296,7 +3369,9 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   // the wing starts to round off; the hinge is a straight line, because a control
   // surface is one rigid part.
   const aileronInnerZ = (geometry.wingspan / 2) * (1 - derivatives.aileronSpanFraction);
-  const aileronOuterZ = panelRoundStart(wing);
+  const aileronOuterZ = profile.wing.aileronEndToHalfSpan === undefined
+    ? panelRoundStart(wing)
+    : (geometry.wingspan / 2) * profile.wing.aileronEndToHalfSpan;
   const aileronChord = control.controlSurfaceChordM.aileron;
   const aileronFixedChord = panelChordAt(wing, aileronInnerZ) - aileronChord;
   const aileron: AileronDimensions = {

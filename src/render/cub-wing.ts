@@ -9,10 +9,21 @@ const stations = [0,.004,.017,.042,.09,.16,.255,.37,.50,.64,.79,.94,.99,1];
 // wing. These are visible panel/servo locations, not aerodynamic coefficients.
 export const cubBays = { root: .067, split: .331, flapServo: .184, aileronServo: .504 } as const;
 
+/** How a foam panel is moulded: edge radius, half thickness and camber in metres. */
+export interface PanelStyle {
+  readonly edge: number;
+  readonly half: number;
+  readonly camber: number;
+  /** Shallow bays between the ribs of a covered wing. */
+  readonly scallop: boolean;
+}
+const CUB_WING: PanelStyle = { edge: .00058, half: .0154, camber: .0042, scallop: true };
+const CUB_TAIL: PanelStyle = { edge: .00058, half: .007, camber: 0, scallop: false };
+
 /** Make both skins and cap the foam on the four exposed edges. The edge vertices
  * are separate so the bevel never pulls the surface normals towards the end caps. */
-function section(panel: PanelDimensions, span: number[], tail: boolean,
-  cut?: { hinge: number; moving: boolean }): BufferGeometry {
+export function section(panel: PanelDimensions, span: number[], style: PanelStyle,
+  cut?: { hinge: number | ((z: number) => number); moving: boolean }): BufferGeometry {
   const vertices: number[] = [], faces: number[] = [];
   const n = stations.length;
   const wall = (a: number, b: number) => {
@@ -23,7 +34,7 @@ function section(panel: PanelDimensions, span: number[], tail: boolean,
   for (const [i,z] of span.entries()) {
     const { leadingX, chord } = panelPlanformAt(panel,Math.abs(z));
     const rear = leadingX - chord;
-    const hinge = cut?.hinge ?? rear;
+    const hinge = typeof cut?.hinge === 'function' ? cut.hinge(Math.abs(z)) : cut?.hinge ?? rear;
     const gap = Math.min(.00037,chord*.015);
     const a = cut?.moving ? hinge-gap : leadingX;
     const b = cut && !cut.moving ? hinge+gap : rear;
@@ -34,13 +45,13 @@ function section(panel: PanelDimensions, span: number[], tail: boolean,
       const arc = Math.sqrt(4*u*(1-u));
       // A fuller leading edge and a slightly cambered upper surface, inset at
       // each hinge so the lower edge clears the wing when deploying flaps.
-      const h = taper*(.00058+arc*(tail ? .007 : .0154)*(1-.69*u));
+      const h = taper*(style.edge+arc*style.half*(1-.69*u));
       // Shallow moulded bays between the ribs. Keep hinge edges, mounting
       // section and underside fair for the moving trailing edge.
-      const scallop = !tail && cut && !cut.moving
+      const scallop = style.scallop && cut && !cut.moving
         ? .0013 * Math.pow(Math.sin(Math.PI*(Math.abs(z)-cubBays.root)/.066),2)
           * Math.pow(Math.sin(Math.PI*t),2) : 0;
-      const y = panel.midPlaneY + (tail ? 0 : .0042*taper*arc*(1-u*u));
+      const y = panel.midPlaneY + style.camber*taper*arc*(1-u*u);
       const bevel = Math.max(0, 1-Math.abs(x-hinge)/.004);
       const relief = cut ? 1-.58*bevel : 1;
       const id = vertices.length/3;
@@ -68,7 +79,8 @@ function section(panel: PanelDimensions, span: number[], tail: boolean,
   return geometry;
 }
 
-function local(mesh: Mesh, geometry: BufferGeometry): void {
+/** Express a part built in airframe axes around the hinge that carries it. */
+export function local(mesh: Mesh, geometry: BufferGeometry): void {
   const pivot = mesh.parent!;
   pivot.updateMatrix();
   mesh.geometry = geometry.applyMatrix4(pivot.matrix.clone().invert());
@@ -80,20 +92,20 @@ export function cubWing(model: AirframeModel): void {
   const { parts, dimensions: d, flaps } = model;
   const { wing, aileron } = d;
   const { root, split } = cubBays;
-  const fixed = [section(wing,[-root,0,root],false)];
+  const fixed = [section(wing,[-root,0,root],CUB_WING)];
   for (const s of [-1,1]) {
     const extent = (a: number,b: number) => s < 0 ? [-b,-a] : [a,b];
     const panelPair = (mesh: Mesh, start: number, end: number, hinge: number) => {
       const steps = Math.ceil((end-start)/.011);
       const ribs = Array.from({length:steps+1},(_,i)=>s*(start+(end-start)*i/steps));
-      fixed.push(section(wing,s<0 ? ribs.reverse() : ribs,false,{hinge,moving:false}));
-      local(mesh, section(wing,extent(start+.00052,end-.00052),false,{hinge,moving:true}));
+      fixed.push(section(wing,s<0 ? ribs.reverse() : ribs,CUB_WING,{hinge,moving:false}));
+      local(mesh, section(wing,extent(start+.00052,end-.00052),CUB_WING,{hinge,moving:true}));
     };
     panelPair(s<0 ? flaps!.left : flaps!.right,root,split,d.flaps!.hingeX);
     panelPair(s<0 ? parts.aileronLeft : parts.aileronRight,split,aileron.outerZ,aileron.hingeX);
     const tip = Array.from({length: 14},(_,i)=>s*(aileron.outerZ+
       (wing.span*.5-aileron.outerZ)*Math.sin(i*Math.PI/26)));
-    fixed.push(section(wing, s<0 ? tip.reverse() : tip,false));
+    fixed.push(section(wing, s<0 ? tip.reverse() : tip,CUB_WING));
   }
   parts.wing.geometry = mergeGeometries(fixed);
 
@@ -103,6 +115,6 @@ export function cubWing(model: AirframeModel): void {
   const half = horizontal.planform!.map(p => Math.min(.9999,p.u)*horizontal.span*.5);
   const span = [...half.slice(1).reverse().map(z=>-z),...half];
   const hinge = d.elevator.hingeX;
-  parts.tailplane.geometry = section(horizontal,span,true,{hinge,moving:false});
-  local(parts.elevator,section(horizontal,span,true,{hinge,moving:true}));
+  parts.tailplane.geometry = section(horizontal,span,CUB_TAIL,{hinge,moving:false});
+  local(parts.elevator,section(horizontal,span,CUB_TAIL,{hinge,moving:true}));
 }

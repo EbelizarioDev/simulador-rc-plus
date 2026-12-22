@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm y el Warbird T-28 de 1400 mm con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -90,6 +90,12 @@ sits his second model, the **FMS PA-18 Super Cub 1700 mm** (taildragger, flaps, 
 tyres): two data files read by the same typed accessors, and `M` chooses which one you fly. Every
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
+
+The Ranger's other two sizes are separate airframes with the same look: the **850 mm** is light,
+quick to roll and easily moved by the wind, and the **1800 mm** is the steady one and the only one
+with flaps. Many of their numbers are provisional, each with its basis in
+`src/data/aircraft/ranger-850.json` and `ranger-1800.json`
+([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
 
 ## Run it
 
@@ -440,7 +446,7 @@ S3's evidence; this repository holds none of it.
 `F` is a **ratchet**, not a spring: one press steps the flap lever to the next setting the airframe
 itself declares, and past its longest setting back to clean, so the stops come from the data file
 and never from an angle written in the code. Flaps are only on the aircraft that have them — the
-Ranger carries none, so on it `F` does nothing at all and its HUD has no flap row, rather than a row
+1220 and 850 mm Rangers carry none, so on them `F` does nothing at all and the HUD has no flap row, rather than a row
 that would say `clean` forever about an aircraft with no flaps to lower.
 
 The four views are `chase` (behind and above the model), `cockpit` (at the pilot's eye, banking

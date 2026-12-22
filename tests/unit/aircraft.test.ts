@@ -1142,6 +1142,8 @@ describe('the aircraft registry', () => {
       'extra-300-2000',
       'j3-1300',
       't28-1400',
+      'ranger-850',
+      'ranger-1800',
     ]);
     // Each entry is the validated, frozen object the loader produces from that
     // file: the registry carries no second copy of any number.
@@ -1186,7 +1188,13 @@ describe('the aircraft registry', () => {
     const trojan = nextAircraft(j3);
     expect(trojan.id).toBe('t28-1400');
     expect(aircraftLabel(trojan.aircraft)).toBe('Warbird T-28 · 1400 mm');
-    expect(nextAircraft(trojan).id).toBe('ranger-v2-1220');
+    const small = nextAircraft(trojan);
+    expect(small.id).toBe('ranger-850');
+    expect(aircraftLabel(small.aircraft)).toBe('Ranger · 850 mm');
+    const large = nextAircraft(small);
+    expect(large.id).toBe('ranger-1800');
+    expect(aircraftLabel(large.aircraft)).toBe('Ranger · 1800 mm');
+    expect(nextAircraft(large).id).toBe('ranger-v2-1220');
   });
 
   it('names the airframe in words, and falls back to its own name when it is not one of ours', () => {
