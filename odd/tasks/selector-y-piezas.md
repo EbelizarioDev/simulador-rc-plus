@@ -34,7 +34,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho en datos; falta conectarlo | ea6b30e |
 | T8 Efecto de los flaps | S8 | hecho | plus-ranger |
 | T9 Afinar el aspecto del Ranger de 1220 mm | S14 | en curso | |
-| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | pendiente, tras la conexión de pantallas | |
+| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | en curso, preferencias y pruebas | |
 
 ## Log
 
