@@ -303,10 +303,13 @@ describe('the default configuration is the base trainer, bit for bit', () => {
       'ranger-v2-1220',
       'pa18-super-cub-1700',
       'extra-300-2000',
+      'j3-1300',
     ]);
     const [ranger, pa18, extra] = AIRCRAFT_REGISTRY;
     expect(ranger?.aircraft).toEqual(validateAircraft(JSON.parse(BASE_RAW)));
     expect(pa18?.aircraft).toEqual(validateAircraft(JSON.parse(PA18_RAW)));
+    const j3 = readFileSync(new URL('../../src/data/aircraft/j3-1300.json', import.meta.url), 'utf8');
+    expect(AIRCRAFT_REGISTRY[3]?.aircraft).toEqual(validateAircraft(JSON.parse(j3)));
     expect(extra?.aircraft).toEqual(validateAircraft(JSON.parse(EXTRA_RAW)));
     // And the base trainer's own numbers are the ones the calibration document
     // pins, so a delta layer that rewrote them would fail here as well.

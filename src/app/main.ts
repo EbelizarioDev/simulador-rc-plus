@@ -169,7 +169,7 @@ import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
 import { restHeight } from '../core/ground';
-import { EXTRA_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, J3_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, nextAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -453,7 +453,7 @@ export function startViewer(host: FrameHost): void {
       selected = aircraftById(state.aircraftId);
       menuElement('#preview-name').textContent = selected.id === PA18_ID
         ? 'Super Cub · 1700 mm'
-        : selected.id === EXTRA_ID ? 'Acrobático · 2000 mm' : 'Ranger V2 · 1220 mm';
+        : selected.id === EXTRA_ID ? 'Acrobático · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -763,6 +763,7 @@ export function startViewer(host: FrameHost): void {
   const missionSpeeds: Record<string, number> = {
     [RANGER_ID]: 13.5,
     [PA18_ID]: 16.1,
+    [J3_ID]: 10.9,
     [EXTRA_ID]: 23.3,
   };
   const missionStart = <T extends { airspeedMs: number }>(start: T): T =>

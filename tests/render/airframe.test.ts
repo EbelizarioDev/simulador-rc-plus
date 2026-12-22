@@ -89,6 +89,7 @@ const DIMENSIONS = airframeDimensions(AIRCRAFT);
 const PA18 = aircraftById('pa18-super-cub-1700').aircraft;
 
 /** The third airframe: the aerobatic monoplane of T7. */
+const J3 = aircraftById('j3-1300').aircraft;
 const EXTRA = aircraftById('extra-300-2000').aircraft;
 
 /**
@@ -376,7 +377,7 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
   it('generates the same bytes every time, and the committed assets are those bytes', async () => {
     const first = await firstRun();
     const second = await generateFleet();
-    expect(first.length).toBe(9);
+    expect(first.length).toBe(12);
     expect(second.map((file) => file.file)).toEqual(first.map((file) => file.file));
     for (let index = 0; index < first.length; index += 1) {
       const one = first[index] as (typeof first)[number];
@@ -392,7 +393,7 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
   }, 60_000);
 
   it('paints a livery, a roughness map and a bump map for each airframe', () => {
-    for (const aircraft of [AIRCRAFT, PA18, EXTRA]) {
+    for (const aircraft of [AIRCRAFT, PA18, J3, EXTRA]) {
       const profile = airframeDimensions(aircraft).profile;
       const rasters = airframeTextureRasters(profile);
       expect(rasters.map((raster) => raster.kind)).toEqual(['livery', 'roughness', 'bump']);
@@ -716,7 +717,7 @@ describe('the controls and the propeller follow the pilot', () => {
     // function instead of keeping a second copy of "design rpm x throttle". This is
     // the regression that pins the picture: the mesh still turns at exactly that
     // rate, on the airframe's own data, for both models.
-    for (const aircraft of [AIRCRAFT, PA18, EXTRA]) {
+    for (const aircraft of [AIRCRAFT, PA18, J3, EXTRA]) {
       const airframe = buildAirframe(aircraft);
       const seconds = 0.05;
       const throttle = 0.8;
@@ -931,10 +932,10 @@ describe('the taildragger is drawn on its own three wheels', () => {
     return model.group.worldToLocal(new Vector3().setFromMatrixPosition(mesh.matrixWorld));
   };
 
-  it('is built from the dimensions `airframeDimensions` reports, for all three aircraft', () => {
+  it('is built from the dimensions `airframeDimensions` reports, for all registered aircraft', () => {
     // What the viewer hangs in the scene is `buildAirframe(aircraft).dimensions`, so those have to
     // be the dimensions a test measures rather than a second, independently derived set.
-    for (const aircraft of [AIRCRAFT, PA18, EXTRA]) {
+    for (const aircraft of [AIRCRAFT, PA18, J3, EXTRA]) {
       expect(buildAirframe(aircraft).dimensions).toEqual(airframeDimensions(aircraft));
     }
   });
@@ -2815,7 +2816,7 @@ describe('the compromise the published length forces', () => {
  * vertex is a console warning and a hole in the model, never an error, so it is asserted
  * over every part of both aircraft here.
  */
-describe('all three airframes are assembled from their own shapes', () => {
+describe('all registered airframes are assembled from their own shapes', () => {
   const ranger = buildAirframe(AIRCRAFT);
   const cub = buildAirframe(PA18);
   const extra = buildAirframe(EXTRA);
@@ -2832,7 +2833,7 @@ describe('all three airframes are assembled from their own shapes', () => {
   }
 
   it('emits no non-finite vertex anywhere on any aircraft', () => {
-    for (const model of [ranger, cub, extra]) {
+    for (const model of [ranger, cub, buildAirframe(J3), extra]) {
       const meshes = meshesOf(model);
       expect(meshes.length).toBeGreaterThan(20);
       for (const part of meshes) {

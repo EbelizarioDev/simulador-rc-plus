@@ -102,6 +102,16 @@ describe('the selector panel', () => {
     expect(changes.at(-1)?.aircraft).toBe(aircraftFor(DEFAULT_SELECTOR_STATE));
   });
 
+  it('selects j3-1300 with the correct gear and equipment', () => {
+    const { root, selector } = panel('es');
+    selector.chooseAircraft('j3-1300');
+    expect(selector.model.label).toBe('Cub clásico · 1300 mm');
+    const content = all(root).map(n => n.textContent).join(' ');
+    expect(content).toContain('1050 g');
+    expect(content).toContain('sin flaps');
+    expect(content).not.toContain('Nitro');
+  });
+
   it('shows the Acrobático 2000 as a fixed airframe with its own dimensions', () => {
     const { root, selector } = panel('es');
     selector.chooseAircraft('extra-300-2000');

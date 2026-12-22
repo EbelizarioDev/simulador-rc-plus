@@ -6,6 +6,7 @@ import { airspeed, controls, fly, lowestClearance, pitchOf, trimmedState, trimOf
 
 const cases = [
   { id: 'extra-300-2000', span: 2, stall: [9, 11], cruise: [19, 25], ratio: 1.5 },
+  { id: 'j3-1300', span: 1.3, stall: [6, 8], cruise: [10, 15], ratio: 0.6 },
 ];
 
 for (const { id, span, stall, cruise, ratio } of cases) {
@@ -23,8 +24,8 @@ for (const { id, span, stall, cruise, ratio } of cases) {
     const level = fly(plane, trimmedState(plane), () => controls({ throttle: trim.throttle }), 5);
     expect(level.position.z).toBeCloseTo(-400, 1);
     const up = fly(plane, stripState(plane), (_, s) => controls({
-      throttle: 1, elevator: airspeed(s) > vs ? 0.18 - pitchOf(s) : 0,
-    }), 4);
+      throttle: 1, elevator: airspeed(s) > vs ? (id === 'j3-1300' ? 0.43 : 0.18) - pitchOf(s) : 0,
+    }), id === 'j3-1300' ? 6 : 4);
     expect(lowestClearance(plane, up)).toBeGreaterThan(1);
     expect(Math.abs(pitchOf(up))).toBeLessThan(0.6);
     const approach = trimmedState(plane);

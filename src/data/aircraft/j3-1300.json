@@ -1,0 +1,200 @@
+{
+  "name": "J3 clásico 1300 mm",
+  "notes": "See docs/calibration/j3-1300.md for sources and uncertainty.",
+  "geometry": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the geometry values, uncertainties and verification method.",
+    "wingspan": 1.3,
+    "wingArea": 0.25,
+    "overallLength": 0.86,
+    "horizontalTailSpan": 0.355,
+    "horizontalTailArea": 0.041,
+    "verticalTailArea": 0.0135
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the tailGeometry values, uncertainties and verification method.",
+    "horizontalTailMomentArm": 0.48,
+    "verticalTailMomentArm": 0.48
+  },
+  "mass": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the mass values, uncertainties and verification method.",
+    "allUpMass": 1.05,
+    "cgFromLeadingEdge": {
+      "min": 0.053,
+      "nominal": 0.058,
+      "max": 0.063
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the pointMasses values, uncertainties and verification method.",
+    "items": [
+      {
+        "label": "wingLeft",
+        "mass": 0.11,
+        "offset": {
+          "x": -0.01529,
+          "y": -0.37471,
+          "z": -0.02294
+        }
+      },
+      {
+        "label": "wingRight",
+        "mass": 0.11,
+        "offset": {
+          "x": -0.01529,
+          "y": 0.37471,
+          "z": -0.02294
+        }
+      },
+      {
+        "label": "fuselage",
+        "mass": 0.31,
+        "offset": {
+          "x": -0.00765,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "tail",
+        "mass": 0.065,
+        "offset": {
+          "x": -0.45882,
+          "y": 0.0,
+          "z": -0.00765
+        }
+      },
+      {
+        "label": "motor",
+        "mass": 0.105,
+        "offset": {
+          "x": 0.26,
+          "y": 0.0,
+          "z": -0.02294
+        }
+      },
+      {
+        "label": "battery",
+        "mass": 0.14,
+        "offset": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.01529
+        }
+      },
+      {
+        "label": "systems",
+        "mass": 0.21,
+        "offset": {
+          "x": 0.01529,
+          "y": 0.0,
+          "z": 0.01529
+        }
+      }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the lift values, uncertainties and verification method.",
+    "cl0": 0.25,
+    "clAlphaPerRad": 4.4,
+    "clMax": 1.4,
+    "alphaStall": 0.26,
+    "postStallSlopePerRad": -0.85
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the drag values, uncertainties and verification method.",
+    "cd0": 0.048,
+    "oswaldEfficiency": 0.75
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the lateral values, uncertainties and verification method.",
+    "clBetaPerRad": -0.1,
+    "cnBetaPerRad": 0.1,
+    "rollDampingPerRad": -0.5,
+    "pitchDampingPerRad": -7.0,
+    "yawDampingPerRad": -0.12
+  },
+  "control": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the control values, uncertainties and verification method.",
+    "maxDeflectionMm": {
+      "aileron": {
+        "low": 8,
+        "high": 12
+      },
+      "elevator": {
+        "low": 10,
+        "high": 14
+      },
+      "rudder": {
+        "low": 14,
+        "high": 19
+      }
+    },
+    "flownRate": {
+      "aileron": "low",
+      "elevator": "low",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Planform estimates within 20 percent. Verify hinge to trailing edge with a ruler.",
+      "aileron": 0.048,
+      "elevator": 0.053,
+      "rudder": 0.062
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the thrust values, uncertainties and verification method.",
+    "thrustToWeightRatio": 0.6,
+    "responseTimeConstantSeconds": 0.02,
+    "designRpm": 8600,
+    "cruiseThrottleFraction": 0.5
+  },
+  "prop": {
+    "provenance": "estimated",
+    "diameter": 0.2286,
+    "pitch": 0.127,
+    "blades": 2,
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the prop values, uncertainties and verification method."
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the slipstream values, uncertainties and verification method."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the gear values, uncertainties and verification method.",
+    "layout": "taildragger",
+    "mainWheelArmAheadOfCg": 0.061,
+    "tailWheelArmBehindCg": 0.515,
+    "halfTrack": 0.118,
+    "wheelRadius": 0.036,
+    "tailWheelRadius": 0.013,
+    "axleHeightBelowCg": 0.105,
+    "tailWheelAxleHeightBelowCg": 0.025,
+    "tyreFrictionCoefficient": 0.6,
+    "rollingResistanceCoefficient": 0.035,
+    "brakeTorquePerWheelNm": 0.064,
+    "steeringLimitRad": 0.35
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "Class estimate for j3-1300 based on pa18-super-cub-1700 layout. See docs/calibration/j3-1300.md for the derivatives values, uncertainties and verification method.",
+    "tailLiftSlopePerRad": 3.5,
+    "downwashReduction": 0.6,
+    "aerodynamicCentreFraction": 0.25,
+    "elevatorEffectiveness": 0.5,
+    "aileronEffectiveness": 0.4,
+    "rudderEffectiveness": 0.45,
+    "aileronSpanFraction": 0.4,
+    "sideForcePerRad": -0.35
+  }
+}

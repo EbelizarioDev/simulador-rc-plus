@@ -18,6 +18,7 @@ import { stallSpeed, wingLoading, type Aircraft } from '../core/aircraft';
 import {
   AIRCRAFT_REGISTRY,
   PA18_ID,
+  J3_ID,
   RANGER_ID,
   aircraftById,
   type AircraftEntry,
@@ -230,7 +231,9 @@ export class SelectorPanel {
     if (configuration === undefined) {
       const fixed = this.state.aircraftId === PA18_ID
         ? 'Configuración fija con rueda de cola y flaps de tres posiciones.'
-        : 'Configuración fija: ala baja, sin flaps y tren de cola.';
+        : this.state.aircraftId === J3_ID
+          ? 'Configuración fija con ala alta, sin flaps y con rueda de cola.'
+          : 'Configuración fija: ala baja, sin flaps y tren de cola.';
       parts.push(this.text('selector__note', es
         ? fixed
         : 'A fixed airframe: no variants to choose.'));

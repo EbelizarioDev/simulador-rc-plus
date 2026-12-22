@@ -213,3 +213,35 @@ describe('the school and the rooms stay on the Ranger', () => {
     expect(MULTIPLAYER).toMatch(/textureStem !== 'ranger'/);
   });
 });
+
+describe('additional scale aircraft', () => {
+  for (const spec of [
+    { id: 'j3-1300', stem: 'j3', part: 'cylinders', gear: 'tail', blades: 2, flaps: false },
+  ]) {
+    it(spec.id + ' builds a finite live model with working controls', () => {
+      const { aircraft, label } = aircraftById(spec.id);
+      const model = buildFlightModel(aircraft);
+      expect(model.dimensions.profile.label).toBe(label);
+      expect(model.dimensions.profile.textureStem).toBe(spec.stem);
+      expect(model.thirdWheelId).toBe(spec.gear);
+      expect(aircraft.prop.blades).toBe(spec.blades);
+      expect(Boolean(model.flaps)).toBe(spec.flaps);
+      expect(model.group.getObjectByName(spec.part)).toBeDefined();
+      if (spec.stem === 'j3') {
+        expect(model.group.getObjectByName('spinner')).toBeUndefined();
+        expect(model.dimensions.struts).toHaveLength(4);
+      }
+      model.update(stripState(aircraft), .1, { ...NEUTRAL_CONTROLS, aileron: .7, flap: 1 });
+      expect(model.surfaces.aileronLeft.rotation.z).toBeCloseTo(.7 * flownDeflectionRad(aircraft, 'aileron'), 10);
+      let vertices = 0;
+      model.group.traverse(object => {
+        if (!(object instanceof Mesh)) return;
+        const positions = object.geometry.getAttribute('position');
+        vertices += positions.count;
+        expect(positions.array.every(Number.isFinite), object.name).toBe(true);
+      });
+      expect(vertices).toBeGreaterThan(1000);
+      expect(vertices).toBeLessThan(150000);
+    });
+  }
+});

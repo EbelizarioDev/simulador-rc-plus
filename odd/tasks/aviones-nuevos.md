@@ -2,7 +2,7 @@
 
 - [x] Base limpia `bec73b3`. Respaldo en `build/revision/Plus-antes-aviones.html`.
 - [x] 1. Acrobático 2000, sustitución del deportivo, ajuste de mandos y velocidades por avión.
-- [ ] 2. Cub clásico amarillo de 1300 mm, sin flaps.
+- [x] 2. Cub clásico amarillo de 1300 mm, sin flaps.
 - [ ] 3. T-28 de 1400 mm, flaps y tren triciclo extendido.
 
 Cada fase requiere tipos, Vitest, servidor, comparación del Ranger y la Super Cub y revisión en Chromium.
@@ -16,3 +16,9 @@ Base y respaldo en `6c32c3e`. El Acrobático pasa a 2 m, 5,4 kg, 10S, 20 × 10, 
 
 Archivos de datos y calibración extra-300-2000, registry, geometry, extra, extra-skin, main, documentación y pruebas de unidad, escenario y render. La salida de las misiones usa velocidades por id. Se mantuvieron escuela y salas con el Ranger. El ensayo invertido amplía la búsqueda del mando conservando los criterios de equilibrio. El nuevo escenario fleet cubre despegue y toma desde final corta. Dos tiempos de espera al ejecutar la suite junto al navegador motivaron limitar los trabajadores.
 Tipos y servidor 11/11 en verde. Tras ceder el control entre perfiles al verificar los PNG, npx vitest run --maxWorkers=4 --minWorkers=1 terminó con 1809 aprobadas y 3 omitidas. Diferencial idéntico y cinco vistas revisadas en Chromium.
+
+## Fase 2
+
+Fase 1 en `8963d4e`. El J3 usa el esquema de la Super Cub a 1,30 m con 1,05 kg, bipala, sin flaps, rueda de cola y pendiente más suave tras la pérdida. Estimaciones y márgenes en `docs/calibration/j3-1300.md`. Pérdida de 6,93 m/s, trim de 10,91 m/s, empuje/peso 0,60 y alabeo de 62,4 °/s en el mismo ensayo. Con el menor empuje el ensayo de despegue usa seis segundos.
+
+Datos y registro en src/data/aircraft, perfiles y materiales en geometry, airframe, airframe-paint, extra-skin, j3 y ranger, selector y misiones en selector y main. PNG y procedencia en src/assets/airframe. El generador de tools/art admite perfiles individuales. El script local de generación se ejecuta con `node node_modules/.pnpm/vite-node@3.2.4_*/node_modules/vite-node/vite-node.mjs build/revision/aviones/generate.ts` sobre el último perfil. Se probaron carga, configuración, geometría, material, mandos, R8, vuelo y selector. Tipos, servidor 11/11 y `npx vitest run --maxWorkers=5 --minWorkers=1` con 1812 aprobadas, tres omitidas. Comparación de dimensiones y vuelo idéntica. Capturas con prefijo 3. La primera vista mostró un hueco bajo la deriva y luces separadas de las puntas. Corregidos usando las secciones de la deriva y el centro de la punta.

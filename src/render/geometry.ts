@@ -701,7 +701,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 /* -------------------------------------------------------------------------- */
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
-export type AirframeTextureStem = 'ranger' | 'cub' | 'extra';
+export type AirframeTextureStem = 'j3' | 'ranger' | 'cub' | 'extra';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -804,6 +804,16 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
     letterHeightPx: 20,
     // 0.68 L is just aft of the Cub's cabin, where its 13 mm cheat line is full height.
     accentBandAxial: 0.68,
+    checkers: false,
+  },
+  j3: {
+    textureStem: 'j3',
+    registration: 'RC1300',
+    registrationAxialFrom: 0.63,
+    registrationCircumferential: 0.32,
+    letterWidthPx: 4,
+    letterHeightPx: 20,
+    accentBandAxial: 0.82,
     checkers: false,
   },
   extra: {
@@ -2362,7 +2372,19 @@ export const EXTRA_PROFILE: ShapeProfile = {
 };
 
 /** Every airframe whose shapes this file can draw. A fourth aircraft is a fourth row. */
-export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE];
+export const J3_PROFILE: ShapeProfile = {
+  ...CUB_PROFILE,
+  wing: { ...CUB_PROFILE.wing, chordToSpan: 0.148, thicknessToChord: 0.11 },
+  nose: { spinnerLengthToPropRadius: 0.16, cowling: 'round' },
+  wheelWidthToRadius: 0.41,
+  navLightRadiusToWheelRadius: 0.08,
+  livery: { ...CUB_LIVERY, body: 0xffc21a, underside: 0xffc21a, accent: 0x171921, spinner: 0x24262a },
+  aircraftNamePrefix: 'J3 clásico 1300 mm',
+  label: 'Cub clásico · 1300 mm',
+  textureStem: 'j3',
+};
+
+export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE];
 
 /**
  * The shape profile of an aircraft, by the `name` its data file carries.
