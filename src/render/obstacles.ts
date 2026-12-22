@@ -17,6 +17,7 @@ const solids: Record<string,string> = {
   guamuchilPalms:'Palmera', scrub:'Matorral o roca', yucca:'Yuca',
   clubParking:'Vehículo', windSockPole:'Poste de la manga', pilotStations:'Puesto de piloto',
   fenceRails:'Cerca', fencePosts:'Cerca', pitTables:'Mesa', ridge:'Ladera', sierra:'Sierra', sandstone:'Meseta',
+  limboBar:'Barra de limbo', limboPost:'Barra de limbo',
 };
 
 type Crown = { center:Vector3; radii:Vector3 };

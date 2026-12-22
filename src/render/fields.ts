@@ -21,6 +21,10 @@ export class Fields {
   get obstacles(): FieldObstacles {
     return this.index ??= new FieldObstacles(this.scene);
   }
+  /** Rebuild the index after adding, moving or removing a collidable mesh. */
+  invalidateObstacles(): void {
+    this.index = undefined;
+  }
   readonly spots = new PilotSpots();
   get pilotSpot() { return this.spots.at(this.field); }
   private readonly club: Club;
@@ -51,7 +55,7 @@ export class Fields {
       this.scene.add(this.school.group);
     }
     this.field = field;
-    this.index = undefined;
+    this.invalidateObstacles();
     const sport = field === 'guamuchil';
     for (const name of clubProps) this.scene.getObjectByName(name)!.visible = field === 'club';
     if (this.mesa) this.mesa.group.visible = field === 'mesa';

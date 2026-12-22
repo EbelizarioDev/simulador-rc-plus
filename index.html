@@ -920,6 +920,7 @@
           <small>Arcade</small>
           <button class="mission" id="mission-sprint" data-free><strong>Contrarreloj</strong><span>10 aros · Cuenta atrás, parciales y +3 s por aro fallado</span></button>
           <button class="mission" id="mission-landing" data-free><strong>Concurso de toma</strong><span>5 intentos · Diana, clasificación y penalización por rebote o ida al aire</span></button>
+          <button class="mission" id="mission-limbo" data-free><strong>Limbo</strong><span>Barra cada vez más baja · Si la tocas, se rompe el avión</span></button>
         </section>
         <section data-practice-pane="school" id="examples" hidden>
           <button class="mission" id="learn-again" data-free><strong>Aprende los controles</strong>
@@ -1054,6 +1055,14 @@
       <table id="contest-table" aria-label="Clasificación del concurso" hidden></table>
       <button id="contest-again">Repetir</button>
       <button id="contest-close" aria-label="Quitar concurso de toma">×</button>
+    </section>
+    <section id="limbo-card" class="exercise" hidden aria-label="Misión de limbo">
+      <div><strong id="limbo-title"></strong><span id="limbo-live"></span></div>
+      <div id="limbo-detail"></div>
+      <div id="limbo-extra"></div>
+      <div id="limbo-last"></div>
+      <button id="limbo-again">Repetir</button>
+      <button id="limbo-close" aria-label="Quitar misión de limbo">×</button>
     </section>
     <div id="banner" hidden>
       <span id="state-text" role="status"></span>

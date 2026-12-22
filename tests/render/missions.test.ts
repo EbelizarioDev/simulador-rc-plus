@@ -21,6 +21,15 @@ describe('Concurso de toma mission', () => {
   });
 });
 
+describe('Limbo mission', () => {
+  it('offers the Limbo mission beside the other arcade missions with its card', () => {
+    expect(INDEX).toMatch(
+      /<button class="mission" id="mission-limbo" data-free><strong>Limbo<\/strong><span>Barra cada vez más baja · Si la tocas, se rompe el avión<\/span><\/button>/,
+    );
+    expect(INDEX).toMatch(/id="limbo-card"[\s\S]*id="limbo-title"[\s\S]*id="limbo-again">Repetir<\/button>/);
+  });
+});
+
 describe('guided landing remains available', () => {
   it('keeps the guided landing button in the fly tab unchanged', () => {
     expect(INDEX).toContain('<button class="mission" id="guided-final"><strong>Aterrizaje guiado</strong><span>4 puertas · Diana y trazo anterior</span></button>');

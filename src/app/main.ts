@@ -157,6 +157,8 @@ import { KeyboardPanel } from './keyboard-practice';
 import { FlightHistory, type Checkpoint } from './history';
 import cruise from '../lessons/definitions/straight-and-level.json' with { type: 'json' };
 import { LandingPanel } from './landing-panel';
+import { LimboPanel } from './limbo-panel';
+import { limboAirframeHalfHeight, limboStart } from './limbo-practice';
 import { RingPanel } from './ring-panel';
 import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
@@ -682,15 +684,27 @@ export function startViewer(host: FrameHost): void {
   };
   const landing = new LandingPanel(flight, history);
   const rings = new RingPanel(flight, history);
-  viewer.scene.add(landing.guide.group, rings.guide.group);
+  const limbo = new LimboPanel(flight, history,
+    () => viewer.fields.invalidateObstacles(),
+    () => limboAirframeHalfHeight(viewer.airframe.dimensions));
+  viewer.scene.add(landing.guide.group, rings.guide.group, limbo.bar.group);
   let contestNextAt: number | undefined;
   let contestResumeAt: number | undefined;
   let contestDone = false;
+  let limboNextAt: number | undefined;
+  let limboResumeAt: number | undefined;
+  let limboDone = false;
   const CONTEST_RESTART_PAUSE_MS = 1200;
   const CONTEST_START_PAUSE_MS = 700;
+  const LIMBO_NEXT_PAUSE_MS = 1200;
+  const LIMBO_START_PAUSE_MS = 700;
   const clearContestPause = (): void => {
     contestNextAt = undefined;
     contestResumeAt = undefined;
+  };
+  const clearLimboPause = (): void => {
+    limboNextAt = undefined;
+    limboResumeAt = undefined;
   };
   let countdownEnd: number | undefined;
   let yaUntil: number | undefined;
@@ -703,7 +717,9 @@ export function startViewer(host: FrameHost): void {
     if (lesson.active) return false;
     clearCountdown();
     clearContestPause();
+    clearLimboPause();
     landing.close();
+    limbo.close();
     pilot.centre();
     flight.startAt(ringStart(selected.id === PA18_ID));
     pilot.setThrottle(flight.controls.throttle);
@@ -736,8 +752,10 @@ export function startViewer(host: FrameHost): void {
     if (lesson.active) return;
     clearCountdown();
     clearContestPause();
+    clearLimboPause();
     rings.close();
     landing.close();
+    limbo.close();
     pilot.centre();
     flight.startPractice('final', approach.start);
     pilot.setThrottle(flight.controls.throttle);
@@ -750,8 +768,10 @@ export function startViewer(host: FrameHost): void {
     if (lesson.active) return;
     clearContestPause();
     clearCountdown();
+    clearLimboPause();
     rings.close();
     landing.close();
+    limbo.close();
     pilot.centre();
     flight.startPractice('final', approach.start);
     pilot.setThrottle(flight.controls.throttle);
@@ -776,12 +796,46 @@ export function startViewer(host: FrameHost): void {
     contestResumeAt = host.now() + CONTEST_START_PAUSE_MS;
     lastDraw = -Infinity;
   };
+  const beginLimbo = (): void => {
+    if (lesson.active) return;
+    clearLimboPause();
+    clearContestPause();
+    clearCountdown();
+    landing.close();
+    rings.close();
+    limbo.close();
+    pilot.centre();
+    flight.startAt(limboStart(selected.id === PA18_ID));
+    pilot.setThrottle(flight.controls.throttle);
+    pilot.windOn = flight.windOn;
+    viewer.cameras.setMode('chase');
+    reposition();
+    limbo.start();
+    limboDone = false;
+    limboResumeAt = host.now() + LIMBO_START_PAUSE_MS;
+    lastDraw = -Infinity;
+  };
+  const nextLimboAttempt = (): void => {
+    if (!limbo.practice.run) return;
+    pilot.centre();
+    flight.startAt(limboStart(selected.id === PA18_ID));
+    pilot.setThrottle(flight.controls.throttle);
+    pilot.windOn = flight.windOn;
+    viewer.cameras.setMode('chase');
+    reposition();
+    limbo.nextLevel();
+    limboResumeAt = host.now() + LIMBO_START_PAUSE_MS;
+    lastDraw = -Infinity;
+  };
   deck.bind('guided-final', startTraining);
   deck.bind('landing-again', startTraining);
   deck.bind('mission-landing', beginContest);
   deck.bind('contest-again', beginContest);
   deck.bind('landing-close', () => { clearContestPause(); landing.close(); });
   deck.bind('contest-close', () => { clearContestPause(); landing.close(); });
+  deck.bind('mission-limbo', beginLimbo);
+  deck.bind('limbo-again', beginLimbo);
+  deck.bind('limbo-close', () => { clearLimboPause(); limbo.close(); });
 
   const changeFault = (mode: Exclude<Fault,'armed'>): void => {
     if (lesson.active || calibration.isOpen || flight.crashed) return;
@@ -798,8 +852,10 @@ export function startViewer(host: FrameHost): void {
     if (lesson.active || calibration.isOpen) return;
     clearCountdown();
     clearContestPause();
+    clearLimboPause();
     landing.close();
     rings.close();
+    limbo.close();
     pilot.centre();
     flight.startGlide();
     pilot.setThrottle(flight.commanded.throttle);
@@ -813,12 +869,14 @@ export function startViewer(host: FrameHost): void {
     const guided = landing.practice.active;
     const contesting = landing.contest.active && landing.contest.run !== undefined;
     const racing = rings.practice.active;
+    const limboing = limbo.practice.active && limbo.practice.run !== undefined;
     const sample = history.rewind(flight, point);
     if (!sample) return;
     pilot.restore(sample);
     reposition();
     if (guided || contesting) landing.rewind();
     if (racing) rings.rewind();
+    if (limboing) { clearLimboPause(); limbo.rewind(); }
   };
   const changeRate = (): void => {
     if (!lesson.active) slow = !slow;
@@ -851,8 +909,10 @@ export function startViewer(host: FrameHost): void {
     if (demo) {
       if (point) {
         if (!stock()) selector.choose(DEFAULT_SELECTOR_STATE);
+        clearLimboPause();
         landing.close();
         rings.close();
+        limbo.close();
         flight.restore(point);
         pilot.restore(point);
         viewer.cameras.setMode('chase');
@@ -1218,6 +1278,48 @@ export function startViewer(host: FrameHost): void {
     }
   };
 
+  const syncLimbo = (now: number): void => {
+    const practice = limbo.practice;
+    if (!practice.run) {
+      clearLimboPause();
+      limboDone = false;
+      return;
+    }
+    if (lesson.active || !practice.active) {
+      clearLimboPause();
+      limboDone = false;
+      limbo.close();
+      return;
+    }
+    if (flight.crashed || practice.run.done) {
+      if (!limboDone) {
+        limboDone = true;
+        clearLimboPause();
+        pause(true);
+        limbo.update();
+      }
+      return;
+    }
+    limboDone = false;
+    if (practice.awaitingNext) {
+      if (limboNextAt === undefined && limboResumeAt === undefined) {
+        pause(true);
+        limboNextAt = now + LIMBO_NEXT_PAUSE_MS;
+        limbo.update();
+      }
+      if (limboNextAt !== undefined && now >= limboNextAt) {
+        limboNextAt = undefined;
+        nextLimboAttempt();
+      }
+      return;
+    }
+    if (limboResumeAt !== undefined && now >= limboResumeAt) {
+      limboResumeAt = undefined;
+      pause(false);
+      limbo.update();
+    }
+  };
+
   const clock = new FixedStepClock();
   let previous = host.now();
   let lastHud = Number.NEGATIVE_INFINITY;
@@ -1307,14 +1409,17 @@ export function startViewer(host: FrameHost): void {
         if (!lesson.active) {
           const contact = landing.practice.observe();
           const crossing = rings.practice.observe();
-          history.observe(flight, pilot.brakesOn, contact || crossing);
+          const limboCrossing = limbo.practice.observe();
+          history.observe(flight, pilot.brakesOn, contact || crossing || limboCrossing);
         }
         lesson.observe();
       });
 
       if (pilot.takeReset()) {
         if (!lesson.active) {
-          if (landing.contest.open) {
+          if (limbo.practice.run) {
+            beginLimbo();
+          } else if (landing.contest.open) {
             beginContest();
           } else {
             flight.reset();
@@ -1333,6 +1438,7 @@ export function startViewer(host: FrameHost): void {
         }
       }
       if (landing.contest.open && !replay.active) syncContest(now);
+      if (limbo.practice.run && !replay.active) syncLimbo(now);
       if (pilot.windOn !== flight.windOn) {
         flight.setWind(pilot.windOn);
       }
@@ -1350,6 +1456,10 @@ export function startViewer(host: FrameHost): void {
       if (rings.practice.run && !replay.active) {
         if (lesson.active || !rings.practice.active) rings.close();
         else if (now - lastHud >= HUD_PERIOD_MS) rings.update();
+      }
+      if (limbo.practice.run && !replay.active) {
+        if (lesson.active || !limbo.practice.active) { clearLimboPause(); limbo.close(); }
+        else if (now - lastHud >= HUD_PERIOD_MS) limbo.update();
       }
 
       // The model is placed from the core's state every frame; real time only drives

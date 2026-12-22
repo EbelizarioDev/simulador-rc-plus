@@ -31,6 +31,10 @@ En **Práctica → Misiones** elige **Contrarreloj**. Tras la cuenta atrás de 3
 
 En **Práctica → Misiones** elige **Concurso de toma**. Se juegan cinco intentos seguidos desde el mismo inicio, con el viento y las condiciones congelados al empezar. Cada intento puntúa según la distancia de la primera toma al centro de la diana: 100 puntos en el centro y 0 a 20 m o más. Un rebote después de tocar resta 25 puntos y una ida al aire resta 50; un choque puntúa 0. Al terminar los cinco intentos aparece la tabla de clasificación con la distancia y la penalización de cada intento, el total del concurso y el mejor total de la sesión. **Repetir** o **R** reinicia el concurso completo y **Z** invalida el intento actual sin puntuación.
 
+## Limbo
+
+En **Práctica → Misiones** elige **Limbo**. La barra cruza la pista entre dos postes y empieza a 6 m de altura; cada nivel superado la baja 0.75 m hasta un mínimo de 1.5 m. Pasa por debajo y entre los postes. Si pasas por encima de la barra o fuera de los postes la pasada falla, y si tocas la barra o los postes el avión se rompe con el despiece. La tarjeta muestra el nivel, la altura de la barra, el último margen bajo la barra y la mejor marca de la sesión: más niveles y, a igualdad, menor margen en el último. **Repetir** o **R** reinicia la misión y **Z** invalida el récord de la pasada.
+
 ## Una visita al estacionamiento
 
 En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.
