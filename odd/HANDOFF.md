@@ -4,6 +4,20 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**22 de diciembre de 2026 · Daños progresivos y silenciador nitro.** Rama `plus`, solo en local: la versión 4 de Sites es anterior. Detalle y pruebas en [danos-progresivos](tasks/danos-progresivos.md).
+
+- El daño depende de la velocidad perpendicular al obstáculo, la zona, el avión y el material (`0a79247`). El tren puede romperse sin destruir el avión. Umbrales provisionales, por ajustar con pilotos: en el Ranger de 1220 mm, daño de ala desde unos 3,6 m/s y destrucción hacia 11 m/s. El avión no rebota contra los objetos. El choque entre pilotos no cambia.
+- Silenciador metálico exterior solo con motor nitro, con el humo saliendo del tubo (`b808838`, `4e7e485`). Capturas en `build/revision/danos/`.
+- TypeScript correcto, 2123 pruebas aprobadas y 3 omitidas, 11 de servidor aprobadas, revisión independiente sin bloqueos.
+- Prototipo en `dist/Simulador-RC-Plus.html`. Copia anterior en `build/revision/pre-danos-eQLd/dist`. Pendiente: que el piloto lo vuele, decidir si se sube la rama `plus` a GitHub y si se actualiza Sites.
+
+**22 de diciembre de 2026 · Sites, versión 4 publicada y verificada.** El piloto autorizó esta actualización del [sitio multijugador público](https://ranger-rc-plus.jokeybutterfly4.chatgpt.site). Se conservaron el proyecto, el enlace, el acceso público y las versiones 1 a 3. Esta entrega sustituye las notas anteriores sobre la carrera pendiente de publicación. Sin cambios en GitHub.
+
+- Fuente preparada en `build/sites/plus-cca350b-tsIO`. En `build/sites/ranger` se conservó el comando de compilación del Worker. Commit de Sites `b19df7f74c592f6cd594bc0033a2a5e4c447cffc`, hijo de `bdc0a4e`. Versión `appgprj_6b29581979cc81919c03468c168ed410~appgver_18256e7b4bf08191869f29076c293931`. Despliegue `appgdep_6b2b0498028c819182d101539390c8df` con estado `succeeded`.
+- TypeScript y 11 pruebas del servidor aprobadas. Worker idéntico al preparado. Se incluyó `drizzle/0001_race.sql` y se confirmó que D1 conserva `pilots` y ahora contiene `races`. Tras la propagación, el módulo JavaScript público coincidió byte por byte con el preparado.
+- Prueba por HTTP en producción en sala privada con dos pilotos temporales. Ambos recibieron la misma salida de 5 s para 3 vueltas. La carrera arrancó y terminó con dos retiros registrados. Ambas sesiones se cerraron. Siguiente paso sugerido, volar las tres vueltas desde dos dispositivos y comprobar la clasificación en pantalla.
+- Prototipo local sin cambios en `dist/Simulador-RC-Plus.html`. Se solicitó la apertura a Windows con `npm run abrir`. Sin revisión visual en esta sesión.
+
 **22 de diciembre de 2026 · Versión para pruebas de usuarios.** Rama `plus`, perfil Premium-Full. [Selector, piezas y HUD](tasks/selector-y-piezas.md) contiene S1–S15 y los cambios por tarea.
 
 - Integrado en `db5906a`: tablero, actividades, vuelta al inicio, taller, motores, combustible, humo, flaps y tres Ranger. El 1220 se redibujó con el manual V2 y fotografías; la comparación de vuelo coincide byte por byte con la referencia. Las ruedas conservan los puntos de apoyo de la simulación y están algo más juntas que en el avión real. Detalles en `docs/adr/0008-ranger-family-of-three-airframes.md`.
