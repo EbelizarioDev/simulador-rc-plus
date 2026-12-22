@@ -27,7 +27,7 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 
 ## 3. Comprobaciones pendientes
 
-- [ ] Contrastar las filas 7.2, 7.6 y 7.8 con observaciones del piloto siguiendo la [guía de validación](validacion-plus.md). Registrar incertidumbre y procedencia de cada dato.
-- [ ] Probar emisora y mando físicos, comprobar sentidos y extremos de cada eje, desconexión, recuperación y latencia.
-- [ ] Medir con P a 1080p en ambos aviones. Registrar equipo, navegador, resoluciones, tiempos de cuadro y FPS según el README.
-- [ ] Realizar la [prueba con una persona nueva](newcomer-trial.md) y registrar si vuela en 60 segundos sin ayuda.
+- [ ] Contrastar las filas 7.2, 7.6 y 7.8 con observaciones del piloto siguiendo la [guía de validación](validacion-plus.md). Registrar incertidumbre y procedencia de cada dato. *En espera (22 dic 2026)*: el piloto no puede medir por ahora el ascenso cronometrado ni la carrera de despegue. Se propone aceptar 7.6.
+- [ ] Probar emisora y mando físicos, comprobar sentidos y extremos de cada eje, desconexión, recuperación y latencia. El piloto vuela con mando calibrado sin problemas. *En espera*: confirmar el perfil automático «Mando estándar · Mode 2» (`d6c1b51`) con un mando sin calibrar.
+- [ ] Medir con P a 1080p en ambos aviones. Registrar equipo, navegador, resoluciones, tiempos de cuadro y FPS según el README. El piloto informa vuelo fluido a 1080p (22 dic 2026). Falta el registro numérico.
+- [ ] Realizar la [prueba con una persona nueva](newcomer-trial.md) y registrar si vuela en 60 segundos sin ayuda. El piloto informa pruebas con otras personas (22 dic 2026). Falta registrar el resultado de los 60 segundos.
