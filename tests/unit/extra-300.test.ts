@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import { liftCoefficient } from '../../src/core/aero';
+import {
+  deriveAll,
+  maxStaticThrust,
+  stallSpeed,
+  validateAircraft,
+  weight,
+  type Aircraft,
+} from '../../src/core/aircraft';
+
+const RAW = readFileSync(
+  new URL('../../src/data/aircraft/extra-300-1200.json', import.meta.url),
+  'utf8',
+);
+
+function load(): Aircraft {
+  return validateAircraft(JSON.parse(RAW));
+}
+
+describe('avión deportivo acrobático de 1200 mm: datos de vuelo', () => {
+  it('carga y valida el archivo por el loader público de aeronaves', () => {
+    const aircraft = load();
+    expect(aircraft.name).toBeTruthy();
+    expect(Object.isFrozen(aircraft)).toBe(true);
+
+    // Clase de ~1,2 m: envergadura, superficie alar y largo publicados de clase.
+    expect(aircraft.geometry.wingspan).toBeCloseTo(1.2, 2);
+    expect(aircraft.geometry.wingArea).toBeCloseTo(0.3, 2);
+    expect(aircraft.geometry.overallLength).toBeCloseTo(1.1, 2);
+    expect(deriveAll(aircraft).aspectRatio).toBeCloseTo(4.8, 1);
+
+    // Ala baja/media con hélice, sin flaps y tren convencional de cola.
+    expect(aircraft.prop.blades).toBe(2);
+    expect(aircraft.prop.diameter).toBeGreaterThan(0.25);
+    expect(aircraft.control.flaps).toBeUndefined();
+    expect(aircraft.gear.layout).toBe('taildragger');
+
+    // La distribución de masas suma la masa total y da inercias positivas.
+    const total = aircraft.pointMasses.items.reduce((sum, item) => sum + item.mass, 0);
+    expect(total).toBeCloseTo(aircraft.mass.allUpMass, 6);
+    const tensor = deriveAll(aircraft).inertia;
+    expect(tensor.ixx).toBeGreaterThan(0);
+    expect(tensor.iyy).toBeGreaterThan(0);
+    expect(tensor.izz).toBeGreaterThan(0);
+    expect(tensor.iyy).toBeGreaterThan(tensor.ixx);
+  });
+
+  it('usa un perfil simétrico: CL en alpha 0 es aproximadamente cero', () => {
+    const aircraft = load();
+    expect(aircraft.lift.cl0).toBeCloseTo(0, 6);
+    expect(liftCoefficient(aircraft, 0)).toBeCloseTo(0, 6);
+    expect(liftCoefficient(aircraft, 0.1)).toBeGreaterThan(0);
+    expect(liftCoefficient(aircraft, -0.1)).toBeLessThan(0);
+    // La curva es simétrica respecto de alpha = 0.
+    const stall = aircraft.lift.alphaStall;
+    expect(liftCoefficient(aircraft, stall) + liftCoefficient(aircraft, -stall)).toBeCloseTo(
+      0,
+      9,
+    );
+  });
+
+  it('tiene empuje estático mayor que 1,2 veces su peso', () => {
+    const aircraft = load();
+    const ratio = maxStaticThrust(aircraft) / weight(aircraft);
+    expect(ratio).toBeGreaterThan(1.2);
+    expect(ratio).toBeLessThan(1.6);
+  });
+
+  it('tiene una velocidad de pérdida plausible de 6 a 9 m/s a 1 g', () => {
+    const aircraft = load();
+    expect(aircraft.mass.allUpMass).toBeGreaterThanOrEqual(1.1);
+    expect(aircraft.mass.allUpMass).toBeLessThanOrEqual(1.3);
+    expect(stallSpeed(aircraft)).toBeGreaterThan(6);
+    expect(stallSpeed(aircraft)).toBeLessThan(9);
+  });
+});
