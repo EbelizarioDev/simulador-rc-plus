@@ -1,0 +1,49 @@
+{
+  "title": "Inicio, taller y HUD",
+  "brief": "Menú de inicio con Vuelo libre claro y Actividades (entrenamiento, arcade, competencia), taller de aviones con flechas, estadísticas y piezas, y HUD despejado que no tape el avión en celular.",
+  "artboards": [
+    {
+      "file": "01-pista.html",
+      "title": "Pista",
+      "tradeoff": "Se parece a la portada de hoy y tiene un solo botón enorme para volar. El avión se elige en otra pantalla.",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "file": "02-garaje.html",
+      "title": "Garaje",
+      "tradeoff": "La portada ya es el garaje: avión al centro y flechas, como Need for Speed Underground. Es la más vistosa; las actividades quedan un paso más atrás.",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "file": "03-tablero.html",
+      "title": "Tablero",
+      "tradeoff": "Todo a la vista y aviones fáciles de comparar en una lista. Es la más práctica, pero la menos emocionante.",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "file": "04-pista-celular.html",
+      "title": "Pista · celular",
+      "tradeoff": "Mismo diseño en un celular horizontal, abierto en vuelo. El menú lleva a las demás pantallas.",
+      "width": 844,
+      "height": 390
+    },
+    {
+      "file": "05-garaje-celular.html",
+      "title": "Garaje · celular",
+      "tradeoff": "Mismo diseño en un celular horizontal, abierto en vuelo. El menú lleva a las demás pantallas.",
+      "width": 844,
+      "height": 390
+    },
+    {
+      "file": "06-tablero-celular.html",
+      "title": "Tablero · celular",
+      "tradeoff": "Mismo diseño en un celular horizontal, abierto en vuelo. El menú lleva a las demás pantallas.",
+      "width": 844,
+      "height": 390
+    }
+  ],
+  "feature": "odd/tasks/selector-y-piezas.md"
+}

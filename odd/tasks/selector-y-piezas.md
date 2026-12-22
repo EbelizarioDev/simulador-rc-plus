@@ -1,0 +1,32 @@
+# Inicio, actividades, HUD, taller y piezas del Ranger
+
+Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas visuales en `design/inicio-taller-hud/`.
+
+## Specs
+
+- **S1** Inicio: "necesito que haya una opción para vuelo libre, unbotón claro porque ya me han dado feedback de que no saben donde aplastarle para iniciar, además otro botón para las "actividades"".
+- **S2** Actividades: "tenemos que agregar secciones como de entrenamiento, arcade, competencia".
+- **S3** "necesitamos un botón para volver al inicio, usualmente tengo que reiniciar la página".
+- **S4** HUD: "En móviles los instrumentos tapan al avión, hay que corregir eso también". "Además siento muy lleno de cosas el HUD."
+- **S5** Taller: "quiero que sea un menú, estilo Need For Speed Underground, en el cual teníamos el carro en el medio y flechas para cambiar entre carros e irlos viendo, sus estadísticas y personalizarlos de ahí mismo". "solo el Ranger va tener las modificaciones que te menciono, pero los demás aviones si quiero que aparezcan ahí y sus características". Sustituye al botón que rota y al panel «Elige un avión». El color del inicio se conserva: "Escoger el color ahí me parece perfecto".
+- **S6** Ranger: "hay 3 versiones del Ranger, 850mm 1220mm y 1800mm, vamos a añadir las otras 2 versiones". "la más grande tiene flaps pero las otras 2 no".
+- **S7** Piezas generales: "la conversión a taildragger y el añadido de flaps". "si necesito que los flaps tengan su modelo y se extiendan gradualmente, no que instantáneamente aparezcan completamente desplegados".
+- **S8** Efecto de los flaps, al terminar lo anterior y en la misma sesión: "necesito que no apunten hacia abajo, en la vida real es literalmente lo contrario, apuntan la nariz hacia arriba y reducen la velocidad, lo que apunta la nariz hacia abajo es la reducción de velocidad, no la aerodinámica como tal. También sucede con el supercub."
+
+## Tasks
+
+| ID | Specs | Estado | Commit |
+|---|---|---|---|
+| T1 Propuestas visuales y elección del piloto | S1–S5 | esperando elección | |
+| T2 Inicio, actividades y volver al inicio | S1–S3 | pendiente | |
+| T3 HUD despejado y móvil | S4 | pendiente | |
+| T4 Taller con flechas y estadísticas | S5 | pendiente | |
+| T5 Ranger de 850 y 1800 mm | S6 | pendiente | |
+| T6 Rueda de cola y flaps como piezas | S7 | pendiente | |
+| T7 Efecto de los flaps | S8 | pendiente | |
+
+## Log
+
+- **L1** (piloto): "Escoger el color ahí me parece perfecto, pero volvemos a lo mismo, tenemos que volver al taller para escoger las modificaciones."
+- **L2** (piloto): "sigue con las propuestas visuales tu."
+- **L3** `design/inicio-taller-hud/`: 01-pista, 02-garaje, 03-tablero y sus versiones de celular 04, 05 y 06. Estructura y Motor del Ranger aparecen como piezas, pendiente de confirmar.
