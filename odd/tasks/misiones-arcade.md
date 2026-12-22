@@ -27,7 +27,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 | T5 | S2, S5 | worker (context backstop) | hecho | 2ce5753 |
 | T6 | S3, S5 | worker (context backstop) | hecho | 0853ca2 |
 | T7 | S3, S5 | worker (context backstop) | hecho | db0fdcb |
-| T8 | S4, S5 | por decidir | pendiente | |
+| T8 | S4, S5 | worker (context backstop) | hecho | 5fec520 |
 | T9 | S1–S5 | inline | pendiente | |
 
 - T1: menú Misiones y contrarreloj de aros. Diseño: recorrido `sprint` «Contrarreloj» de 10 aros en `src/sim/rings.ts`; lógica pura en `src/sim/time-trial.ts` (total = transcurrido + 3 s por aro fallado, parciales, récord por menor total, rótulos 3-2-1-¡Ya!); cuenta atrás de 3 s con el vuelo en pausa que lo reanuda sola; pestaña «Misiones» en Práctica. Prueba roja: `tests/unit/time-trial.test.ts`.
@@ -47,3 +47,4 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 - **L4** (piloto): "Acrobático tipo Extra 300 (~1,2 m)".
 - **L3** (piloto, selección múltiple): "Menú Misiones: contrarreloj, precisión, limbo", "Globos y bombardeo de saquito", "Avión deportivo de ala baja", "Carrera multijugador". Mapa de reutilización: aros en `src/sim/rings.ts` y `src/app/ring-practice.ts`; toma en `src/sim/landing-run.ts` y `src/app/landing-practice.ts`; obstáculos en `src/render/obstacles.ts`; despiece en `src/render/breakup.ts`; salas en `src/app/multiplayer.ts`; avión nuevo en `src/data/aircraft/registry.ts` y `ShapeProfile` en `src/render/geometry.ts`.
 - **L5** (evidencia T7): Risk item 3. Verificador independiente no disponible (límite de créditos del piloto hasta el 28 dic 2026). En su lugar: diferencial Ranger/Cub (modelo y vuelo de 3 s) entre df9becf y el cambio, idéntico; suite 1798 aprobadas. Una ejecución concurrente falló `damage.test.ts` por carga y pasó sola y en la suite repetida.
+- **L6** (evidencia T8): Risk item 4. Verificador independiente no disponible (mismo límite de créditos). Servidor 11/11, incluye reportes inválidos rechazados sin cambiar lo guardado y cliente antiguo; prueba local con dos clientes por HTTP. El parent sustituyó el préstamo del nombre `limboPost` por la entrada propia `racePylon` → 'Pilón'. Sin verificar: latencia y sincronía en redes reales, aspecto en navegador.
