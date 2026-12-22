@@ -172,7 +172,7 @@ import { restHeight } from '../core/ground';
 import { EXTRA_ID, T28_ID, J3_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
-import { aircraftById, defaultAircraft, nextAircraft, type AircraftEntry } from '../data/aircraft/registry';
+import { AIRCRAFT_REGISTRY, aircraftById, defaultAircraft, nextAircraft, type AircraftEntry } from '../data/aircraft/registry';
 import { readGamepads, type GamepadRegistration, type GamepadSource } from '../io/gamepad';
 import { Viewer } from '../render/viewer';
 import { AudioRig, browserAudioContext } from './audio';
@@ -186,12 +186,15 @@ import { DEFAULT_SELECTOR_STATE, SelectorPanel } from './selector';
 import { AppFlight, STRIP_HEADING_RAD } from './flight';
 import { lessonFlightHost } from './lesson-flight';
 import { LessonList } from './lesson-menu';
-import { LessonSession, lockedDuringAttempt } from './lesson-session';
-import { HudOverlay, diagnosisRows, flightStatusRow, hudRows, progressRow } from './hud';
+import { PRACTICE_ID, LessonSession, lockedDuringAttempt } from './lesson-session';
+import { HudOverlay, HudStrip, diagnosisRows, flightStatusRow, hudRows, progressRow } from './hud';
 import { ProgressKeeper } from './progress-keeper';
 import { ProgressPanel } from './progress-panel';
 import { Menus } from './menus';
 import { OnboardingOverlay, OnboardingScreen, answered } from './onboarding';
+import { cycleDialogFocus } from './dialog-focus';
+import { activityById, requiresRanger, type ActivityId } from './activities';
+import { FlightMenu, RingsChoice, StartScreen, leaveFlight } from './home';
 import { AIRCRAFT_KEY, CAMERA_KEY, KEY_ACTIONS, Pilot } from './input';
 import { FixedStepClock } from './loop';
 import { FrameSampler, PERF_KEY, perfRows } from './perf';
@@ -382,20 +385,49 @@ export function startViewer(host: FrameHost): void {
   const history = new FlightHistory();
   let paused = false;
   let slow = false;
-  const onboarding = new OnboardingScreen();
+  let lastDraw = Number.NEGATIVE_INFINITY;
+  let previous = host.now();
+  let screen: 'home' | 'activities' | 'flight' = 'home';
+  let startScreen: StartScreen | undefined;
+  let flightMenu: FlightMenu | undefined;
+  let ringsChoice: RingsChoice | undefined;
+  const hudStrip = new HudStrip(
+    menuElement('#hud-strip'),
+    menuElement('#hud-more-toggle') as HTMLButtonElement,
+    menuElement('#hud-more-panel'),
+    Array.from(document.querySelectorAll<HTMLElement>('[data-hud-extra]')),
+  );
+  const setControlLabel = (label: string): void => {
+    menuElement('#home-device').textContent = label;
+  };
+  if (deck.touch) setControlLabel('Táctil');
+  const enterFlightScreen = (): void => {
+    screen = 'flight';
+    menuElement('#home').hidden = true;
+    menuElement('#activities').hidden = true;
+    menuElement('#onboarding').hidden = true;
+    menuElement('#inflight').hidden = false;
+    viewer.preview = false;
+    lastDraw = -Infinity;
+    viewer.cameras.setMode('chase');
+    previous = host.now();
+  };
+  const onboarding = new OnboardingScreen(false);
   const onboardingPanel = new OnboardingOverlay(
     menuElement('#onboarding'),
     onboarding,
     (outcome) => {
-      menuElement('#inflight').hidden = false;
-      viewer.preview = false;
-      lastDraw = -Infinity;
-      viewer.cameras.setMode('chase');
-      previous = host.now();
+      // From a multiplayer room the device choice is the last step before flying;
+      // from the start board's header it only records which control is in use and
+      // leaves the pilot on the board (or opens calibration).
+      if (multiplayer.connected) enterFlightScreen();
+      setControlLabel(outcome.kind === 'calibrate'
+        ? outcome.deviceClass === 'console' ? 'Mando' : 'Radio'
+        : deck.touch ? 'Táctil' : 'Teclado');
       answered(outcome, {
-        // "Teclado" changes nothing about the flight: it only puts the key legend on
-        // screen, because the pilot is about to use it.
-        revealKeys: () => menus.set('controls', true),
+        // "Teclado" changes nothing about the flight: in flight it only puts the key
+        // legend on screen, because the pilot is about to use it.
+        revealKeys: () => { if (screen === 'flight') menus.set('controls', true); },
         // "Mando" and "Radio" are the calibration panel with that class already chosen:
         // a device still has to be measured, and the answer says what kind of device it is.
         calibrate: (kind) => panel.openWith(kind, readGamepads(host.gamepads)),
@@ -410,7 +442,6 @@ export function startViewer(host: FrameHost): void {
   }
   if (deck.touch) menuElement('[data-onboarding-choice="keyboard"] .onboarding__label').textContent = 'Táctil';
 
-  let lastDraw = Number.NEGATIVE_INFINITY;
   const resize = (): void => {
     lastDraw = -Infinity;
     viewer.resize(window.innerWidth, window.innerHeight);
@@ -481,11 +512,6 @@ export function startViewer(host: FrameHost): void {
     });
   }
   const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; });
-  menuElement('#preview-aircraft').addEventListener('click', () => {
-    if (!onboarding.isOpen) return;
-    selector.chooseAircraft(nextAircraft(selected).id);
-    lastDraw = -Infinity;
-  });
   const multiplayer = new Multiplayer(viewer, flight, (field, east) => {
     flight.inRoom = true;
     flight.runwayEast = east;
@@ -530,6 +556,35 @@ export function startViewer(host: FrameHost): void {
       pause(false);
     },
   });
+
+  // Leaving a room for the start board happens without reloading.
+  const leaveRoom = (): void => {
+    if (!multiplayer.connected) return;
+    multiplayer.exit();
+    flight.inRoom = false;
+    flight.runwayEast = 0;
+    fields.leave();
+    selector.setLocked(false);
+    lastDraw = -Infinity;
+  };
+  menuElement('#online-mode').addEventListener('click', () => {
+    const lobby = menuElement('#lobbies');
+    if (!lobby.hidden) {
+      menuElement('#home').hidden = true;
+      menuElement('#activities').hidden = true;
+    }
+  });
+  menuElement('#solo-mode').addEventListener('click', () => {
+    if (!menuElement('#lobbies').hidden || startScreen === undefined) return;
+    if (screen === 'home') startScreen.showHome();
+    else if (screen === 'activities') startScreen.showActivities(startScreen.section);
+  });
+  menuElement('#devices').addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('button') : null;
+    if (target === null || !multiplayer.connected) return;
+    onboarding.open();
+    onboardingPanel.render();
+  }, true);
   const lessonTitle = menuElement('#lesson-title');
   const lessonSummary = menuElement('#lesson-summary');
   const lessonLines = menuElement('#lesson-lines');
@@ -667,7 +722,29 @@ export function startViewer(host: FrameHost): void {
   }, () => {
     lastDraw = -Infinity;
     lastHud = -Infinity;
+  }, () => {
+    screen = 'home';
+    menuElement('#inflight').hidden = true;
+    startScreen?.showHome();
+    lastDraw = -Infinity;
   });
+  const stepHangar = (direction: 1 | -1): void => {
+    const index = AIRCRAFT_REGISTRY.findIndex((entry) => entry.id === selected.id);
+    const count = AIRCRAFT_REGISTRY.length;
+    const next = AIRCRAFT_REGISTRY[(index + direction + count) % count] as AircraftEntry;
+    viewer.leaveStudio();
+    selector.chooseAircraft(next.id);
+    hangar.show(flight.aircraft);
+    pause(true);
+    lastDraw = -Infinity;
+  };
+  for (const [id, direction] of [['#hangar-prev', -1], ['#hangar-next', 1]] as const) {
+    const button = menuElement(id) as HTMLButtonElement;
+    button.addEventListener('click', () => {
+      button.blur();
+      stepHangar(direction);
+    });
+  }
   let wasPaused = false;
   const station = new PilotPanel(viewer,flight,() => {
     menuElement('#inflight').hidden = false;
@@ -699,21 +776,19 @@ export function startViewer(host: FrameHost): void {
     parking.open();
   });
   const intro = new IntroPanel(viewer, host.gamepads, () => {
-    if (onboarding.isOpen) {
-      onboardingPanel.render();
-      onboardingPanel.focusCurrent();
-    } else menuElement('#inflight').hidden = false;
-    pause(!onboarding.isOpen);
+    if (screen === 'flight') menuElement('#inflight').hidden = false;
+    pause(screen !== 'flight' || document.hidden);
     lastDraw = -Infinity;
   });
   const learn = (): void => {
     if (lesson.active || calibration.isOpen || progressPanel.confirming ||
         viewer.inspecting || replay.active || parking.active) return;
+    if (screen !== 'flight') enterFlightScreen();
     pause(true);
     deck.practice(false);
     menuElement('#inflight').hidden = true;
     menuElement('#onboarding').hidden = true;
-    intro.open(flight.aircraft, registration, onboarding.isOpen);
+    intro.open(flight.aircraft, registration, false);
   };
   deck.bind('learn-controls', learn);
   deck.bind('learn-again', learn);
@@ -1127,6 +1202,190 @@ export function startViewer(host: FrameHost): void {
   for (const [id, code] of [['brake', 'KeyB'], ['flap', 'KeyF']] as const) {
     deck.bind(id, () => { pilot.press(code); pilot.release(code); });
   }
+  const closeFlightOverlays = (): void => {
+    flightMenu?.close();
+    ringsChoice?.close();
+    if (replay.active) menuElement('#replay-close').click();
+    if (intro.active) menuElement('#intro-close').click();
+    if (station.active) menuElement('#pilot-cancel').click();
+    if (parking.active) menuElement('#parking-close').click();
+    if (viewer.inspecting) hangar.close();
+    if (calibration.isOpen) panel.cancel();
+  };
+
+  const leaveTo = (target: 'home' | 'activities'): void => {
+    leaveFlight({
+      closeOverlays: closeFlightOverlays,
+      lessonActive: () => lesson.active,
+      abortLesson: () => lesson.abort(),
+      selectPractice: () => {
+        if (lesson.selectedId !== PRACTICE_ID) lesson.select(PRACTICE_ID);
+      },
+      closeMissions: () => {
+        clearCountdown();
+        clearContestPause();
+        clearLimboPause();
+        landing.close();
+        rings.close();
+        limbo.close();
+        balloons.close();
+        bag.close();
+        contestDone = false;
+        limboDone = false;
+      },
+      leaveRoom,
+      resetFlight: () => {
+        releaseKeys();
+        keyboard.feel.release();
+        keyboard.feel.setTrim(0);
+        pilot.centre();
+        flight.reset();
+        history.observe(flight, pilot.brakesOn);
+        audio.reset();
+        perf.cancel('reset');
+        viewer.cameras.setMode('chase');
+      },
+      resetPause: () => {
+        slow = false;
+        pause(false);
+        paused = false;
+        previous = host.now();
+        clock.reset();
+        lastDraw = -Infinity;
+        lastHud = -Infinity;
+        lastDiagnosis = -Infinity;
+        deck.practice(false);
+        for (const name of ['controls', 'aircraft', 'lesson', 'instruments'] as const) menus.set(name, false);
+      },
+      preview: (enabled) => {
+        viewer.preview = enabled;
+        lastDraw = -Infinity;
+      },
+    }, target);
+    screen = target;
+    menuElement('#inflight').hidden = true;
+    if (target === 'home') startScreen?.showHome();
+    else startScreen?.showActivities(startScreen?.section ?? 'training');
+  };
+
+  const enterFreeFlight = (): void => {
+    enterFlightScreen();
+    pilot.centre();
+    flight.reset();
+    pilot.setThrottle(flight.controls.throttle);
+    viewer.cameras.setMode('chase');
+    history.observe(flight, pilot.brakesOn);
+    pause(false);
+    lastDraw = -Infinity;
+    lastHud = -Infinity;
+    lastDiagnosis = -Infinity;
+  };
+
+  const launchRing = (kind: 'level' | 'slalom'): void => {
+    enterFlightScreen();
+    menuElement(kind === 'level' ? '#fly-level' : '#fly-slalom').click();
+  };
+
+  const launchActivity = (id: ActivityId): void => {
+    if (requiresRanger(activityById(id)) && selected.id !== RANGER_ID) {
+      selector.choose(DEFAULT_SELECTOR_STATE);
+    }
+    if (id === 'rings') {
+      ringsChoice?.open();
+      return;
+    }
+    if (id === 'multiplayer-race') {
+      menuElement('#online-mode').click();
+      return;
+    }
+    enterFlightScreen();
+    const click = (selectorId: string): void => { menuElement(selectorId).click(); };
+    switch (id) {
+      case 'learn-controls': click('#learn-controls'); break;
+      case 'lessons':
+        pause(false);
+        deck.practice(false);
+        menus.set('lesson', true);
+        break;
+      case 'school':
+        pause(false);
+        hudStrip.set(true);
+        practice.openPane('school');
+        deck.practice(true);
+        break;
+      case 'guided-landing': click('#guided-final'); break;
+      case 'emergencies': click('#glide'); break;
+      case 'limbo': click('#mission-limbo'); break;
+      case 'balloons': click('#mission-balloons'); break;
+      case 'bag': click('#mission-bag'); break;
+      case 'sprint': click('#mission-sprint'); break;
+      case 'landing-contest': click('#mission-landing'); break;
+    }
+  };
+
+  ringsChoice = new RingsChoice(
+    () => { launchRing('level'); },
+    () => { launchRing('slalom'); },
+  );
+
+  const openFlightMenu = (): void => {
+    if (screen !== 'flight' || viewer.inspecting || replay.active) return;
+    pause(true);
+    flightMenu?.open({
+      runway: lesson.active,
+      aircraft: lesson.active || multiplayer.connected,
+    });
+  };
+
+  flightMenu = new FlightMenu({
+    onContinue: () => {
+      flightMenu?.close();
+      if (!document.hidden) pause(false);
+      lastDraw = -Infinity;
+    },
+    onRunway: () => {
+      flightMenu?.close();
+      if (lesson.active) return;
+      menuElement('#runway').click();
+      deck.practice(false);
+    },
+    onChangeAircraft: () => {
+      flightMenu?.close();
+      if (lesson.active || multiplayer.connected) return;
+      hangar.open(false);
+    },
+    onActivities: () => {
+      flightMenu?.close();
+      leaveTo('activities');
+    },
+    onHome: () => {
+      flightMenu?.close();
+      leaveTo('home');
+    },
+  });
+
+  const menuButton = menuElement('#menu-open') as HTMLButtonElement;
+  menuButton.addEventListener('mousedown', (event) => event.preventDefault());
+  menuButton.addEventListener('click', () => {
+    menuButton.blur();
+    openFlightMenu();
+  });
+
+  startScreen = new StartScreen({
+    onFreeFlight: enterFreeFlight,
+    onOpenHangar: () => {
+      hangar.open(true);
+    },
+    onOpenControl: () => {
+      menuElement('#onboarding').inert = false;
+      onboarding.open();
+      onboardingPanel.render();
+      onboardingPanel.focusCurrent();
+    },
+    onActivity: launchActivity,
+  });
+  startScreen.showHome();
+
   window.addEventListener('blur', () => {
     releaseKeys();
     if (intro.active) intro.release();
@@ -1138,7 +1397,7 @@ export function startViewer(host: FrameHost): void {
       station.release();
       wasPaused = true;
     }
-    if (document.hidden && !onboarding.isOpen) {
+    if (document.hidden && screen === 'flight' && !onboarding.isOpen) {
       pause(true);
       replay.pause();
     }
@@ -1150,6 +1409,26 @@ export function startViewer(host: FrameHost): void {
     audio.unlock();
     if (multiplayer.handleKey(event)) return;
     if (multiplayer.raceCountdown) return;
+    if (flightMenu?.isOpen) {
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        flightMenu.close();
+        if (!document.hidden) pause(false);
+        lastDraw = -Infinity;
+      } else if (event.code === 'Tab') {
+        cycleDialogFocus(menuElement('#flight-menu'), event);
+      }
+      return;
+    }
+    if (ringsChoice?.isOpen) {
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        ringsChoice.close();
+      } else if (event.code === 'Tab') {
+        cycleDialogFocus(menuElement('#rings-choice'), event);
+      }
+      return;
+    }
     if (intro.active) {
       intro.key(event);
       return;
@@ -1163,11 +1442,6 @@ export function startViewer(host: FrameHost): void {
     }
     if (parking.active) {
       parking.key(event);
-      return;
-    }
-    if (event.code === 'KeyE' && !event.ctrlKey && !event.altKey && !event.metaKey &&
-        !(event.target instanceof Element && event.target.closest('input, select, textarea'))) {
-      learn();
       return;
     }
     // The device choice answers first while it is on screen (M10, T2): the arrows walk its
@@ -1186,6 +1460,18 @@ export function startViewer(host: FrameHost): void {
       }
       return;
     }
+    if (viewer.inspecting) {
+      if (event.code === 'Escape' || event.code === 'KeyH') hangar.close();
+      else if (event.code === 'ArrowLeft') stepHangar(-1);
+      else if (event.code === 'ArrowRight') stepHangar(1);
+      return;
+    }
+    if (event.code === 'KeyE' && !event.ctrlKey && !event.altKey && !event.metaKey &&
+        !(event.target instanceof Element && event.target.closest('input, select, textarea'))) {
+      learn();
+      return;
+    }
+    if (screen !== 'flight') return;
     // `Esc` closes the import confirmation and changes nothing (M9, T5). With no confirmation open
     // it falls through to the flight exactly as before.
     if (replay.active) {
@@ -1195,10 +1481,6 @@ export function startViewer(host: FrameHost): void {
     if (calibration.isOpen && event.code === 'Escape') {
       event.preventDefault();
       panel.cancel();
-      return;
-    }
-    if (viewer.inspecting) {
-      if (event.code === 'Escape' || event.code === 'KeyH') hangar.close();
       return;
     }
     if (event.code === 'KeyH' && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -1446,7 +1728,6 @@ export function startViewer(host: FrameHost): void {
   };
 
   const clock = new FixedStepClock();
-  let previous = host.now();
   let lastHud = Number.NEGATIVE_INFINITY;
   let lastDiagnosis = Number.NEGATIVE_INFINITY;
   // The findings of the last evaluation, kept between HUD ticks so the rows do not change
@@ -1485,9 +1766,9 @@ export function startViewer(host: FrameHost): void {
         rings.update();
       }
     }
-    multiplayer.tick(now, !onboarding.isOpen && !viewer.inspecting && !replay.active &&
-      !intro.active && !station.active && !parking.active);
-    const running = !paused && !onboarding.isOpen && !document.hidden && !replay.active;
+    multiplayer.tick(now, screen === 'flight' && !onboarding.isOpen && !viewer.inspecting &&
+      !replay.active && !intro.active && !station.active && !parking.active);
+    const running = !paused && screen === 'flight' && !onboarding.isOpen && !document.hidden && !replay.active;
     const wallSeconds = (now - previous) / 1000;
     const elapsed = running ? Math.min(MAX_FRAME_SECONDS, wallSeconds) * (slow ? 0.5 : 1) : 0;
     previous = now;

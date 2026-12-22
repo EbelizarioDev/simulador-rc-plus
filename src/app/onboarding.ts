@@ -153,6 +153,20 @@ export class OnboardingScreen {
   /** The button the screen is on: the one `Enter` answers and the ring is drawn on. */
   private focused: OnboardingChoice = 'keyboard';
 
+  /**
+   * The dialog is closed by default on the start board: the header's
+   * "Control: …" button opens it. Tests and embedders can start it open.
+   */
+  constructor(startOpen = true) {
+    this.openFlag = startOpen;
+  }
+
+  /** Open the device dialog again, on its first answer. */
+  open(): void {
+    this.openFlag = true;
+    this.focused = 'keyboard';
+  }
+
   /** True while the question is on screen. */
   get isOpen(): boolean {
     return this.openFlag;
@@ -425,6 +439,7 @@ export class OnboardingOverlay {
 
   /** Move the page's focus to the button the screen is on. */
   focusCurrent(): void {
+    if (!this.screen.isOpen) return;
     for (const { choice, button } of this.buttons) {
       if (choice === this.screen.focusedChoice) {
         button.focus();

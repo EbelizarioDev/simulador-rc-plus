@@ -540,3 +540,871 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media (max-width:919px) {
   #contest-table, #race-results { font-size:11px }
 }
+
+/* -------------------------------------------------------------------------
+   T2 / T3 — tablero de inicio, actividades, menú de vuelo y HUD despejado
+   ------------------------------------------------------------------------- */
+
+#home,
+#activities {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  color: white;
+  font: 14px/1.45 var(--ui);
+}
+#home[hidden],
+#activities[hidden] {
+  display: none !important;
+}
+#home {
+  background: linear-gradient(90deg, #0b1b2830 0%, #0b1b2870 34%, #0b1b28e6 55%, #0b1b28 100%);
+}
+/* The preview camera reserves the left of the frame for the old start text.
+   Shifting the live canvas under the spotting tile puts the selected aircraft
+   inside "Vuelo libre" on wide screens; portrait already frames it there. */
+@media (orientation: landscape), (min-width: 601px) {
+  body:has(#home:not([hidden])) #view {
+    transform: translateX(-42vw);
+  }
+}
+#home .board {
+  position: absolute;
+  inset: 0;
+  padding: 22px 28px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  grid-template-rows: auto 1.25fr 1fr;
+  gap: 14px;
+  overflow: auto;
+}
+#home .board header {
+  grid-column: 1 / 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand {
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.brand b {
+  color: var(--mint);
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 2px 6px;
+}
+.home-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#home .home-tools button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.ghost {
+  background: #102635f5;
+  border: 1px solid #57707f;
+  border-radius: 12px;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+  font-family: var(--ui);
+}
+.ghost:hover {
+  border-color: var(--mint);
+}
+.cta {
+  background: var(--mint);
+  color: #10242c;
+  font-weight: 800;
+  border-radius: 12px;
+  border: 0;
+  cursor: pointer;
+  font-family: var(--ui);
+}
+#preview-field small {
+  display: block;
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--ice);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+#preview-field span {
+  white-space: nowrap;
+}
+.tile {
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid #57707f;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px;
+  background: #102635f5;
+  color: white;
+  cursor: pointer;
+  font: 14px var(--ui);
+}
+.tile:hover {
+  border-color: var(--mint);
+}
+.tile > * {
+  position: relative;
+  z-index: 1;
+}
+.tile strong {
+  font-size: 22px;
+  line-height: 1.15;
+}
+.tile .dim {
+  color: var(--ice);
+}
+.fly-wrap {
+  grid-row: 2 / 4;
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+.fly {
+  flex: 1;
+  width: 100%;
+  background: linear-gradient(180deg, #0b1b2808 0%, #0b1b2824 42%, #0b1b2880 62%, #0b1b28e0 80%, #0b1b28fa 100%);
+  border: 2px solid #b8d6e6;
+  box-shadow: inset 0 0 0 1px #0b1b28aa;
+  padding: 22px;
+}
+.fly strong {
+  font-size: clamp(34px, 4.6vw, 60px);
+  letter-spacing: -.04em;
+}
+.fly > span:not(.go) {
+  display: block;
+  color: #e6f1fb;
+  margin-top: 4px;
+}
+.fly .go {
+  align-self: flex-start;
+  margin-top: 14px;
+  font-size: 20px;
+  padding: 15px 30px;
+  display: inline-block;
+}
+.shopt {
+  grid-column: 2 / 4;
+}
+.shopt strong {
+  font-size: 26px;
+}
+.lower {
+  grid-column: 2 / 4;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.sec {
+  justify-content: flex-start;
+  padding: 16px;
+}
+.sec strong {
+  font-size: 22px;
+}
+.sec ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  color: var(--ice);
+  font-size: 13px;
+}
+.sec li {
+  line-height: 1.6;
+}
+#home #solo-paint {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(246px, calc(100% - 24px));
+  padding: 8px 10px;
+  background: #0b212fd9;
+  border: var(--line);
+  border-radius: 11px;
+  z-index: 2;
+}
+#home #solo-paint div {
+  margin: 0 0 4px;
+  font-size: 11px;
+  gap: 6px;
+}
+#home #solo-paint button {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+}
+
+#activities {
+  background: #0b1b28;
+}
+#activities .wrap {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 22px 28px;
+}
+#activities .top {
+  position: sticky;
+  top: -22px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 10px 0;
+  background: #0b1b28;
+}
+#activities .top button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+#activities .top h1 {
+  font-size: 28px;
+  margin: 0;
+}
+#activities .list {
+  max-width: 1100px;
+}
+#activities .list section {
+  outline: none;
+  scroll-margin-top: 72px;
+}
+#activities .list h2 {
+  font-size: 15px;
+  color: var(--mint);
+  margin: 16px 0 2px;
+}
+#activities .list p {
+  margin: 0 0 4px;
+  color: var(--ice);
+}
+.act {
+  display: grid;
+  grid-template-columns: 240px 1fr 150px;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  border: 0;
+  border-top: var(--line);
+  align-items: center;
+  min-height: 44px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  font: 14px var(--ui);
+}
+.act strong {
+  font-size: 16px;
+}
+.act span {
+  color: var(--ice);
+}
+.act small {
+  text-align: right;
+  color: var(--ice);
+}
+.act:hover {
+  background: #0b212f;
+}
+
+.choice-dialog,
+.menu-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #0b1b28cc;
+  color: white;
+  font-family: var(--ui);
+}
+.choice-dialog[hidden],
+.menu-dialog[hidden] {
+  display: none !important;
+}
+.choice-dialog > div,
+.menu-dialog > div {
+  background: #0b212f;
+  border: var(--line);
+  border-radius: 13px;
+  padding: 22px;
+  width: min(330px, 92vw);
+  display: grid;
+  gap: 8px;
+  max-height: 96dvh;
+  overflow: auto;
+}
+.choice-dialog h2,
+.menu-dialog h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.choice-dialog button,
+.menu-dialog button {
+  min-height: 46px;
+  text-align: left;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  font: 700 15px var(--ui);
+  color: white;
+}
+.choice-dialog .ghost,
+.menu-dialog .ghost {
+  background: #102635f5;
+  border: 1px solid #57707f;
+}
+.menu-dialog .ghost:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* The device choice is a modal opened from the board's Control button. */
+#onboarding {
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px;
+  background: rgba(6, 12, 17, .88);
+  font-family: var(--ui);
+  overflow: auto;
+}
+#onboarding h2 {
+  font-size: clamp(26px, 4vw, 42px);
+  max-width: none;
+  line-height: 1.05;
+  letter-spacing: -.03em;
+}
+#onboarding .onboarding__question {
+  max-width: 34em;
+  color: #dbe8f2;
+}
+#onboarding .onboarding__choices {
+  gap: 12px;
+  margin: 10px 0;
+}
+#onboarding .onboarding__choice {
+  width: clamp(100px, 16vw, 150px);
+  padding: 18px 8px;
+}
+#onboarding .onboarding__escape {
+  margin: 0;
+}
+
+/* The flight HUD: slim top strip with speed, height and motor; the rest behind Más. */
+#hud-strip {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 6px 16px;
+  background: var(--glass);
+  border-bottom: var(--line);
+  color: white;
+  font-family: var(--ui);
+  box-shadow: 0 5px 22px #04111d25;
+}
+#hud-strip button {
+  min-height: 44px;
+  padding: 0 14px;
+  flex: 0 0 auto;
+}
+#hud-strip #deck {
+  position: static;
+  transform: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#deck > div {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ice);
+  white-space: nowrap;
+}
+#deck strong {
+  display: inline;
+  font-size: 22px;
+  line-height: 1.1;
+  color: white;
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+#deck #power {
+  color: var(--mint);
+}
+#deck #power-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--mint) var(--gas), #415762 var(--gas));
+}
+#hud-strip #emergency-alert {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  bottom: auto;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+#hud-strip #key-status {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  bottom: auto;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+#hud-more-panel {
+  position: fixed;
+  z-index: 4;
+  top: 56px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #081823ee;
+  border: var(--line);
+  border-top: 0;
+  border-radius: 0 0 13px 13px;
+  box-shadow: 0 10px 30px #04111d55;
+  color: white;
+  font-family: var(--ui);
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+}
+#hud-more-panel[hidden] {
+  display: none !important;
+}
+#deck-extra {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+#deck-extra > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ice);
+  white-space: nowrap;
+}
+#deck-extra > div[hidden] {
+  display: none !important;
+}
+#deck-extra strong {
+  font-size: 18px;
+  color: white;
+  font-weight: 650;
+}
+#deck-extra #attitude {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #57707f;
+}
+#deck-extra #heading {
+  margin: 0;
+}
+#hud-more-panel #toolbar,
+#hud-more-panel #actions {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  background: #0d2230;
+  border: 1px solid #223b4a;
+  border-radius: 10px;
+  box-shadow: none;
+}
+#hud-more-panel button,
+#practice button {
+  font: 600 13px var(--ui);
+  border: 0;
+  border-radius: 9px;
+  color: #f5faff;
+  background: transparent;
+  padding: 9px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 44px;
+}
+#hud-more-panel button:hover:not(:disabled),
+#practice button:hover:not(:disabled) {
+  background: #345161;
+}
+
+#stack {
+  position: fixed;
+  z-index: 4;
+  top: 64px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  pointer-events: none;
+}
+#stack > * {
+  pointer-events: auto;
+}
+#stack #hud {
+  margin: 0;
+}
+#radar {
+  top: 72px;
+  right: 16px;
+}
+#hud-strip:not(.hud-expanded) ~ #radar,
+#hud-strip:not(.hud-expanded) ~ #legend,
+#hud-strip:not(.hud-expanded) ~ #practice {
+  display: none !important;
+}
+#hud-strip.hud-expanded ~ #radar {
+  top: 64px;
+  right: 16px;
+  width: clamp(132px, 13vw, 180px);
+}
+#hud-strip.hud-expanded ~ #legend {
+  top: 64px;
+  left: 16px;
+  bottom: auto;
+  max-height: calc(100dvh - 90px);
+}
+#hud-strip.hud-expanded ~ #practice {
+  position: fixed;
+  z-index: 5;
+  top: 106px;
+  right: 16px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--glass);
+  border: var(--line);
+  box-shadow: 0 5px 22px #04111d25;
+}
+#hud-strip.hud-expanded ~ #practice #starts {
+  position: fixed;
+  right: 16px;
+  top: 158px;
+  bottom: auto;
+  max-height: calc(100dvh - 180px);
+  overflow: auto;
+  z-index: 7;
+}
+#inflight .exercise {
+  top: 68px;
+}
+#inflight #banner {
+  top: 72px;
+}
+body:has(#flight-menu:not([hidden])) #banner {
+  display: none !important;
+}
+
+#sticks button {
+  position: fixed;
+  bottom: calc(22px + var(--size));
+  z-index: 5;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--glass);
+  border: var(--line);
+  color: white;
+  font: 700 13px var(--ui);
+}
+#brake {
+  left: 22px;
+}
+#flap {
+  right: 22px;
+}
+#bag-release {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 960px) {
+  #home .board {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  #home .home-tools button {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #home .brand {
+    font-size: 12px;
+    letter-spacing: 1px;
+    gap: 6px;
+  }
+  .tile {
+    padding: 11px;
+  }
+  .tile strong,
+  .sec strong {
+    font-size: 16px;
+  }
+  .fly {
+    padding: 14px;
+  }
+  .fly strong {
+    font-size: 30px;
+  }
+  .fly .go {
+    padding: 10px 22px;
+    margin-top: 6px;
+    font-size: 17px;
+  }
+  .lower {
+    gap: 8px;
+  }
+  .sec ul {
+    display: none;
+  }
+  #home #solo-paint {
+    top: 8px;
+    right: 8px;
+    width: min(210px, calc(100% - 16px));
+    padding: 6px 8px;
+  }
+  #home #solo-paint div {
+    display: none;
+  }
+  #activities .top {
+    top: -10px;
+  }
+  #activities .wrap {
+    padding: 10px 14px;
+  }
+  #activities .top {
+    margin-bottom: 4px;
+  }
+  #activities .top h1 {
+    font-size: 22px;
+  }
+  .act {
+    grid-template-columns: 190px 1fr 120px;
+    gap: 10px;
+    padding: 9px 10px;
+  }
+  .act strong {
+    font-size: 15px;
+  }
+  #hud-strip {
+    min-height: 48px;
+    padding: 2px 8px;
+    gap: 8px;
+  }
+  #hud-strip button {
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  #hud-strip #deck {
+    gap: 12px;
+  }
+  #deck > div {
+    font-size: 10px;
+    gap: 3px;
+  }
+  #deck strong {
+    font-size: 18px;
+  }
+  #hud-more-panel {
+    top: 48px;
+    left: 8px;
+    right: 8px;
+    padding: 6px;
+  }
+  #hud-strip #emergency-alert,
+  #hud-strip #key-status {
+    top: 54px;
+  }
+  #stack {
+    top: 56px;
+    left: 8px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 64px);
+  }
+  #hud-strip.hud-expanded ~ #radar {
+    top: 56px;
+    right: 8px;
+    width: 98px;
+  }
+  #hud-strip.hud-expanded ~ #legend {
+    top: 56px;
+    left: 8px;
+    width: 190px;
+  }
+  #hud-strip.hud-expanded ~ #practice {
+    top: 96px;
+    right: 8px;
+  }
+  #hud-strip.hud-expanded ~ #practice #starts {
+    top: 146px;
+    right: 8px;
+    max-height: calc(100dvh - 160px);
+  }
+  #inflight .exercise {
+    top: 56px;
+  }
+  #inflight #banner {
+    top: 58px;
+  }
+  #sticks > div {
+    bottom: 26px;
+  }
+  #sticks span {
+    left: -20px;
+    width: calc(100% + 40px);
+    white-space: nowrap;
+  }
+  #sticks button {
+    bottom: calc(32px + var(--size));
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  #home .board {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(250px, auto) auto auto;
+  }
+  #home .board > .shopt {
+    min-height: 104px;
+  }
+  #home .board header {
+    grid-column: 1;
+  }
+  .fly-wrap {
+    grid-row: auto;
+    min-height: 250px;
+  }
+  .shopt,
+  .lower {
+    grid-column: 1;
+  }
+  .lower {
+    grid-template-columns: 1fr;
+  }
+  .sec ul {
+    display: block;
+  }
+  #activities .list p {
+    display: none;
+  }
+  .act {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .act small {
+    text-align: left;
+  }
+  #home .home-tools {
+    justify-content: flex-start;
+  }
+  #inFlight,
+  #inflight {
+    --edge: 10px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 601px) {
+  #home .board {
+    grid-template-rows: auto 1.1fr 1fr;
+  }
+  .fly strong {
+    font-size: 27px;
+  }
+  .fly .go {
+    padding: 8px 18px;
+    font-size: 15px;
+  }
+  .tile strong,
+  .sec strong {
+    font-size: 15px;
+  }
+  .sec .dim {
+    font-size: 12px;
+  }
+  .sec ul {
+    display: none;
+  }
+  #home #solo-paint {
+    top: 6px;
+    right: 6px;
+    width: 174px;
+    padding: 4px 5px;
+  }
+}
+
+@media (max-width: 390px) {
+  #hud-strip {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  #hud-strip #deck {
+    gap: 8px;
+  }
+  #hud-strip button {
+    padding: 0 8px;
+  }
+}

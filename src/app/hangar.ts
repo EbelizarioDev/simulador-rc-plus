@@ -10,9 +10,11 @@ export class Hangar {
   private readonly fingers = new Map<number, PointerEvent>();
   private readonly inspection: Inspection;
   private readonly presets = document.querySelectorAll<HTMLButtonElement>('#hangar [data-view]');
+  private fromHome = false;
 
   constructor(private canvas: HTMLCanvasElement, private viewer: Viewer,
-    private enter: () => Aircraft | undefined, private redraw: () => void) {
+    private enter: () => Aircraft | undefined, private redraw: () => void,
+    private readonly returnFromHome?: () => void) {
     this.inspection = new Inspection(viewer, name => this.choose(name), redraw);
     byId('inspect').addEventListener('click', () => this.open());
     byId('leave-hangar').addEventListener('click', () => this.close());
@@ -65,19 +67,27 @@ export class Hangar {
     this.redraw();
   }
 
-  open(): void {
+  open(fromHome = false): void {
     const aircraft = this.enter();
     if (!aircraft) return;
+    this.fromHome = fromHome;
+    this.show(aircraft);
+    if (fromHome) byId('home').hidden = true;
+    else byId('inflight').hidden = true;
+    byId('hangar').hidden = false;
+    this.canvas.style.touchAction = 'none';
+    byId('leave-hangar').textContent = fromHome ? 'Volver al inicio · Esc' : 'Volver al vuelo · Esc';
+    byId('leave-hangar').focus({ preventScroll: true });
+  }
+
+  /** Re-mount the current airframe after the arrows changed it, keeping the hangar open. */
+  show(aircraft: Aircraft): void {
     this.viewer.inspect(aircraft);
     this.inspection.open(aircraft);
     const d = this.viewer.airframe.dimensions;
     byId('hangar-name').textContent = d.profile.label;
     byId('hangar-info').textContent = Math.round(d.wing.span * 1000) + ' mm de envergadura · '
       + Math.round(d.length * 1000) + ' mm de largo · ' + Math.round(aircraft.mass.allUpMass * 1000) + ' g en el modelo';
-    byId('inflight').hidden = true;
-    byId('hangar').hidden = false;
-    this.canvas.style.touchAction = 'none';
-    byId('leave-hangar').focus({ preventScroll: true });
     this.choose('three');
   }
 
@@ -85,7 +95,13 @@ export class Hangar {
     this.fingers.clear();
     this.viewer.leaveStudio();
     byId('hangar').hidden = true;
-    byId('inflight').hidden = false;
+    byId('leave-hangar').textContent = 'Volver al vuelo · Esc';
+    if (this.fromHome) {
+      this.fromHome = false;
+      this.returnFromHome?.();
+    } else {
+      byId('inflight').hidden = false;
+    }
     this.canvas.style.touchAction = '';
     this.redraw();
   }

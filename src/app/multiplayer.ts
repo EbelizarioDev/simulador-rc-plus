@@ -43,7 +43,7 @@ export class Multiplayer {
   private enabled = !!document.querySelector('meta[name="flight-server"]');
   private color = 0;
   private model?: Viewer['airframe'];
-  private room?: Room;
+  private room: Room | undefined;
   private token = '';
   private flying = false;
   private busy = false;
@@ -95,7 +95,6 @@ export class Multiplayer {
       el('online-mode').onclick = () => { location.href = 'https://ranger-rc-plus.jokeybutterfly4.chatgpt.site/'; };
       return;
     }
-    this.browse(true);
     input('pilot-name').value = 'Piloto '+crypto.getRandomValues(new Uint16Array(1))[0]!%1000;
     input('pilot-name').onfocus = () => input('pilot-name').select();
     el('online-mode').hidden = false;
@@ -122,6 +121,7 @@ export class Multiplayer {
     }
     const code = location.hash.slice(1).toUpperCase();
     if (/^[A-Z2-9]{8}$/.test(code)) {
+      this.browse(true);
       this.form('join-room');
       input('room-code').value = code;
     }
@@ -289,6 +289,33 @@ export class Multiplayer {
     this.token = '';
   }
 
+  /** Leaves the room and restores the lobby without reloading the page. */
+  exit(): void {
+    if (!this.room) return;
+    this.leave();
+    this.token = '';
+    this.room = undefined;
+    this.expired = this.raceBusy = false;
+    this.radio = null;
+    this.roster = '';
+    this.failureSince = undefined;
+    this.flying = false;
+    for (const peer of this.peers.values()) peer.dispose();
+    this.peers.clear();
+    this.raceClient.receive(undefined, {seat:0,east:0,pilots:[]}, this.now + this.serverOffset);
+    document.body.append(el('squad-panel'));
+    this.panel(false);
+    for (const id of ['lobbies','ready','race-start','squad','radio','transmission']) el(id).hidden = true;
+    for (const id of ['directory','solo-mode','devices','invite']) el(id).hidden = false;
+    el('squad').textContent = 'Sala';
+    el('roster').replaceChildren();
+    el('room-status').textContent = el('network-error').textContent = '';
+    delete el('room-status').dataset.retry;
+    document.querySelector<HTMLElement>('[data-menu="lesson"]')!.hidden = false;
+    history.replaceState(null,'',location.pathname);
+    this.choose(this.color);
+  }
+
   private applyServerTime(serverNow: number | undefined, sentAt: number): void {
     if (typeof serverNow !== 'number') return;
     this.serverOffset = serverNow - (sentAt + this.now) / 2;
@@ -298,21 +325,25 @@ export class Multiplayer {
     if (!this.room || !this.token || this.raceBusy) return;
     this.raceBusy = true;
     const sentAt = this.now;
+    const token = this.token;
     try {
-      const data = await api<Room>({action:'race-start',room:this.room.room,token:this.token});
+      const data = await api<Room>({action:'race-start',room:this.room.room,token});
+      if (this.token !== token) return;
       this.applyServerTime(data.serverNow, sentAt);
       this.receive(data);
     } catch (error) {
-      el('room-status').textContent = (error as Error).message;
+      if (this.token === token) el('room-status').textContent = (error as Error).message;
     } finally { this.raceBusy = false; }
   }
 
   private async reportRace(report: RaceReport): Promise<void> {
     if (!this.room || !this.token) throw new Error('Sin sala');
     const sentAt = this.now;
+    const token = this.token;
     const data = await api<Room>({
-      action:'race-report', room:this.room.room, token:this.token, ...report,
+      action:'race-report', room:this.room.room, token, ...report,
     });
+    if (this.token !== token) return;
     this.applyServerTime(data.serverNow, sentAt);
     this.receive(data);
   }
@@ -350,8 +381,11 @@ export class Multiplayer {
     this.next = this.now + (raceActive ? 250 : this.flying && this.room!.pilots.length>1 ? 160 : 900);
     const radio = this.radio;
     const sentAt = this.now;
+    // A reply that lands after leaving must not put the pilot back in the room.
+    const token = this.token;
     try {
-      const data = await api<Room>({action:'sync',room:this.room!.room,token:this.token,pose,radio});
+      const data = await api<Room>({action:'sync',room:this.room!.room,token,pose,radio});
+      if (this.token !== token) return;
       this.applyServerTime(data.serverNow, sentAt);
       if (this.radio===radio) this.radio = null;
       if (el('room-status').dataset.retry) {
@@ -361,6 +395,7 @@ export class Multiplayer {
       this.failureSince = undefined;
       this.receive(data);
     } catch (error) {
+      if (this.token !== token) return;
       this.expired = error instanceof Failure && error.status===410;
       this.next = this.now+1200;
       el('room-status').dataset.retry = '1';

@@ -732,8 +732,104 @@
     </section>
     <div id="traffic"></div>
     <div id="transmission" role="status" hidden></div>
+    <section id="home" class="screen inicio" aria-label="Inicio">
+      <div class="board">
+        <header>
+          <div class="brand">SIMULADOR RC <b>PLUS</b></div>
+          <div class="home-tools">
+            <button id="preview-field" class="ghost" type="button" title="Cambiar campo"><small>Escenario</small> <span id="preview-site">Club del Valle</span></button>
+            <button id="home-control" class="ghost" type="button">Control: <span id="home-device">Teclado</span></button>
+            <button id="online-mode" type="button" hidden>Multijugador</button>
+          </div>
+        </header>
+        <div class="fly-wrap">
+          <button class="tile fly" id="home-free-flight" type="button" data-focus>
+            <strong>Vuelo libre</strong>
+            <span><span id="preview-name">Ranger V2 · 1220 mm</span> en <span id="home-site">Club del Valle</span></span>
+            <span class="cta go">▶ Volar ahora</span>
+          </button>
+          <div id="solo-paint" class="paint"></div>
+        </div>
+        <button class="tile shopt" id="home-taller" type="button">
+          <strong>Taller</strong><span class="dim">Cambia de avión y personalízalo</span>
+        </button>
+        <div class="lower">
+          <button class="tile sec" type="button" data-home-activities="training">
+            <strong>Entrenamiento</strong><span class="dim">Aprende y practica sin puntuación</span>
+            <ul><li>Aprende los controles</li><li>Lecciones de pilotaje</li><li>Escuela de maniobras</li><li>Aterrizaje guiado</li><li>Aros de práctica</li><li>Emergencias</li></ul>
+          </button>
+          <button class="tile sec" type="button" data-home-activities="arcade">
+            <strong>Arcade</strong><span class="dim">Partidas cortas para divertirse</span>
+            <ul><li>Limbo</li><li>Revienta globos</li><li>Bombardeo de saquito</li></ul>
+          </button>
+          <button class="tile sec" type="button" data-home-activities="competition">
+            <strong>Competencia</strong><span class="dim">Puntos, récords y rivales</span>
+            <ul><li>Contrarreloj</li><li>Concurso de toma</li><li>Carrera multijugador</li></ul>
+          </button>
+        </div>
+      </div>
+      <button type="button" id="learn-controls" hidden>Aprende los controles</button>
+    </section>
+    <section id="activities" class="screen actividades" hidden aria-label="Actividades">
+      <div class="wrap">
+        <div class="top"><button id="activities-back" class="ghost" type="button">← Inicio</button><h1>Actividades</h1></div>
+        <div class="list">
+          <section data-activity-section="training" tabindex="-1">
+            <h2>Entrenamiento</h2>
+            <p class="dim">Aprende y practica sin puntuación</p>
+            <button class="act" type="button" data-activity="learn-controls"><strong>Aprende los controles</strong><span class="dim">4 ejercicios sin despegar</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="lessons"><strong>Lecciones de pilotaje</strong><span class="dim">5 lecciones guiadas</span><small>Solo Ranger</small></button>
+            <button class="act" type="button" data-activity="school"><strong>Escuela de maniobras</strong><span class="dim">Aterrizaje, rizo, tonel y eslalon</span><small>Solo Ranger</small></button>
+            <button class="act" type="button" data-activity="guided-landing"><strong>Aterrizaje guiado</strong><span class="dim">4 puertas y diana</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="rings"><strong>Aros de práctica</strong><span class="dim">Pasada de precisión y eslalon</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="emergencies"><strong>Emergencias</strong><span class="dim">Corte de motor y fallos</span><small>Todos los aviones</small></button>
+          </section>
+          <section data-activity-section="arcade" tabindex="-1">
+            <h2>Arcade</h2>
+            <p class="dim">Partidas cortas para divertirse</p>
+            <button class="act" type="button" data-activity="limbo"><strong>Limbo</strong><span class="dim">Pasa bajo una barra cada vez más baja</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="balloons"><strong>Revienta globos</strong><span class="dim">12 globos contra el reloj</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="bag"><strong>Bombardeo de saquito</strong><span class="dim">5 saquitos sobre la diana</span><small>Todos los aviones</small></button>
+          </section>
+          <section data-activity-section="competition" tabindex="-1">
+            <h2>Competencia</h2>
+            <p class="dim">Puntos, récords y rivales</p>
+            <button class="act" type="button" data-activity="sprint"><strong>Contrarreloj</strong><span class="dim">10 aros, +3 s por fallo</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="landing-contest"><strong>Concurso de toma</strong><span class="dim">5 aterrizajes puntuados</span><small>Todos los aviones</small></button>
+            <button class="act" type="button" data-activity="multiplayer-race"><strong>Carrera multijugador</strong><span class="dim">3 vueltas entre pilones</span><small>Ranger · en sala</small></button>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="rings-choice" class="choice-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="rings-choice-title">
+      <div>
+        <h2 id="rings-choice-title">Aros de práctica</h2>
+        <button id="rings-level" class="cta" type="button">Pasada de precisión</button>
+        <button id="rings-slalom" class="ghost" type="button">Eslalon</button>
+        <button id="rings-cancel" class="ghost" type="button">Cancelar</button>
+      </div>
+    </section>
     <main id="inflight" hidden>
-    <div id="stack">
+    <div id="hud-strip" class="strip">
+      <button id="menu-open" class="ghost" type="button" aria-haspopup="dialog" aria-controls="flight-menu">☰ Menú</button>
+      <div id="deck" role="group" aria-label="Lecturas de vuelo">
+        <div class="hud-main">Vel <strong id="speed"></strong> km/h</div>
+        <div class="hud-main">Alt <strong id="height"></strong> m</div>
+        <div class="hud-main">Motor <strong id="power"></strong> %<i id="power-bar"></i></div>
+        <aside id="emergency-alert" hidden>
+          <div><b id="fault-label" role="status"></b><span id="fault-detail"></span></div>
+          <button id="fault-clear" title="Desactivar el fallo simulado (Y)">Quitar fallo</button>
+        </aside>
+        <span id="key-status" hidden></span>
+      </div>
+      <button id="hud-more-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="hud-more-panel">Más</button>
+    </div>
+    <div id="hud-more-panel" hidden>
+      <div id="deck-extra">
+        <div data-hud-extra hidden id="attitude" aria-label="Horizonte artificial"><div id="sky"></div></div>
+        <div data-hud-extra hidden>Ascenso <strong id="climb"></strong> m/s</div>
+        <div data-hud-extra hidden>Rumbo <strong id="heading"></strong></div>
+      </div>
       <div id="toolbar" role="toolbar" aria-label="Menús">
         <button type="button" id="squad" hidden aria-expanded="false">Sala</button>
         <button type="button" data-menu="instruments" aria-pressed="false">Instrumentos</button>
@@ -742,6 +838,15 @@
         <button type="button" data-menu="input" aria-pressed="false">Dispositivos</button>
         <button type="button" data-menu="lesson" aria-controls="menu-lesson" aria-pressed="false">Lección</button>
       </div>
+      <div id="actions" aria-label="Vuelo" role="group">
+        <button id="map-toggle" aria-pressed="true">Mapa</button>
+        <button id="camera" title="Cambiar cámara (C)">Cámara</button>
+        <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
+        <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
+        <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
+      </div>
+    </div>
+    <div id="stack">
       <div id="hud" class="panel"></div>
       <div id="attempt" hidden><span id="attempt-title"></span> · <span id="attempt-time"></span><button id="quick-finish">Finalizar</button></div>
       <div id="menu-instruments" class="panel" hidden><div id="hud-instruments"></div></div>
@@ -848,13 +953,6 @@
         </div></details>
       </details>
     </div>
-    <div id="actions" aria-label="Vuelo" role="group">
-      <button id="map-toggle" aria-pressed="true">Mapa</button>
-      <button id="camera" title="Cambiar cámara (C)">Cámara</button>
-      <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
-      <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
-      <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
-    </div>
     <aside id="observer" hidden aria-label="Visor ampliado desde tierra">
       <span id="observer-label"></span>
     </aside>
@@ -876,19 +974,6 @@
       </svg>
       <div id="range"></div>
       <div id="wind-info" hidden><span id="wind-arrow">↑</span><span id="wind-speed"></span></div>
-    </div>
-    <div id="deck" role="group" aria-label="Lecturas de vuelo">
-      <div>Aire <strong id="speed"></strong>km/h</div>
-      <div>Altura <strong id="height"></strong>m</div>
-      <div id="attitude" aria-label="Horizonte artificial"><div id="sky"></div></div>
-      <div>Ascenso <strong id="climb"></strong>m/s</div>
-      <div>Rumbo <strong id="heading"></strong></div>
-      <div>Motor <strong id="power"></strong>%<i id="power-bar"></i></div>
-      <aside id="emergency-alert" hidden>
-        <div><b id="fault-label" role="status"></b><span id="fault-detail"></span></div>
-        <button id="fault-clear" title="Desactivar el fallo simulado (Y)">Quitar fallo</button>
-      </aside>
-      <span id="key-status" hidden></span>
     </div>
     <div id="practice">
       <button id="practice-toggle" aria-expanded="false" aria-controls="starts">Práctica ▴</button>
@@ -1094,6 +1179,16 @@
       <button id="respawn" hidden>Volver a pista · R</button>
       <button id="review" hidden>Revisar vuelo · L</button>
     </div>
+    <section id="flight-menu" class="menu-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="flight-menu-title">
+      <div>
+        <h2 id="flight-menu-title">En pausa</h2>
+        <button id="menu-continue" class="cta" type="button">Continuar</button>
+        <button id="menu-runway" class="ghost" type="button">Volver a la pista</button>
+        <button id="menu-change-aircraft" class="ghost" type="button">Cambiar avión</button>
+        <button id="menu-activities" class="ghost" type="button">Actividades</button>
+        <button id="menu-home" class="ghost" type="button">Volver al inicio</button>
+      </div>
+    </section>
     </main>
     <section id="replay" hidden tabindex="-1" aria-label="Repetición del vuelo">
       <header>
@@ -1243,7 +1338,11 @@
     </section>
     <section id="hangar" hidden aria-label="Inspección de la aeronave">
       <header><div><small>HANGAR &nbsp; / &nbsp; RC PLUS</small><h2 id="hangar-name"></h2></div>
-        <button id="leave-hangar">Volver al vuelo · Esc</button>
+        <div class="hangar-nav">
+          <button id="hangar-prev" type="button" aria-label="Avión anterior">‹</button>
+          <button id="hangar-next" type="button" aria-label="Avión siguiente">›</button>
+          <button id="leave-hangar">Volver al vuelo · Esc</button>
+        </div>
       </header>
       <div id="hangar-info"></div>
       <div id="measurements" aria-label="Cotas del modelo" hidden></div>
@@ -1379,13 +1478,11 @@
         Cancelar o Esc recuperan el control anterior y conservan los cambios en las copias locales.</p>
     </section>
     <!--
-      The device choice (M10, T2; S3/S4). The page opens on one question and three big
-      buttons, because a newcomer has to know which way in before anything else helps:
-      "Teclado" closes it and the pilot is flying the default configuration in free
-      flight with the key legend on screen, "Mando" and "Radio" open the calibration
-      panel with that device class already chosen. Nothing is stored — the question is
-      asked again on every page load — and leaving it without choosing (`Esc`) is the
-      same answer as "Teclado".
+      The device choice (M10, T2; S3/S4). The start board's "Control: Teclado" button
+      opens this dialog: "Teclado" closes it and lets the pilot fly the default
+      configuration in free flight with the key legend on screen, "Mando" and "Radio"
+      open the calibration panel with that device class already chosen. Leaving it
+      without choosing (`Esc`) is the same answer as "Teclado".
 
       Only the shell is here. `src/app/onboarding.ts` owns the choices, the focus and the
       keys: the page's single keyboard listener asks it before it asks the pilot, so a
@@ -1401,8 +1498,8 @@
       aria-describedby="onboarding-question"
     >
       <div class="identity"><span>✈</span> SIMULADOR RC <strong>PLUS</strong></div>
-      <h2 id="onboarding-title">¿Con qué vas a volar?</h2>
-      <p class="onboarding__question" id="onboarding-question">Vuelo libre y cinco lecciones de pilotaje RC.</p>
+      <h2 id="onboarding-title">Elige tu control</h2>
+      <p class="onboarding__question" id="onboarding-question">Teclado, mando o radio. Puedes cambiarlo cuando quieras desde el inicio.</p>
       <div class="onboarding__choices" role="group" aria-label="Dispositivo de vuelo">
         <button type="button" class="onboarding__choice" data-onboarding-choice="keyboard">
           <svg class="onboarding__icon" viewBox="0 0 48 32" aria-hidden="true" focusable="false">
@@ -1431,17 +1528,7 @@
           <span class="onboarding__hint">Emisora de radio</span>
         </button>
       </div>
-      <button type="button" id="learn-controls" aria-keyshortcuts="E">
-        <span></span><strong>Aprende los controles</strong>
-        <small>4 ejercicios sin despegar</small><kbd>E</kbd>
-      </button>
       <p class="onboarding__escape">Esc · Volar con el teclado</p>
-      <button type="button" hidden id="online-mode">Multijugador</button>
-      <div id="solo-paint" class="paint"></div>
-      <div class="preview-choices" role="group" aria-label="Elige tu avión y campo antes de volar">
-        <button id="preview-aircraft" type="button" title="Cambiar avión"><small>Avión</small><strong id="preview-name">Ranger V2 · 1220 mm</strong></button>
-        <button id="preview-field" type="button" title="Cambiar campo"><small>Campo</small><strong id="preview-site">Club del Valle</strong></button>
-      </div>
     </section>
     <!--
       The host page owns the three things src/ is forbidden to own: the clock, the

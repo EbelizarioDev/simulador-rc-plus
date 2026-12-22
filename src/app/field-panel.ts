@@ -47,6 +47,12 @@ export class FieldPanel {
     this.update();
   }
 
+  /** Leave a multiplayer room: the field control is the pilot's again. */
+  leave(): void {
+    this.site.disabled = false;
+    this.update();
+  }
+
   lesson(active: boolean): void {
     if (active === (this.saved !== undefined)) return;
     this.fields.spots.lesson = active;
@@ -65,6 +71,8 @@ export class FieldPanel {
     this.site.value = site;
     this.surface.value = this.fields.finish;
     element('preview-site').textContent = names[site];
+    const homeSite = document.getElementById('home-site');
+    if (homeSite !== null) homeSite.textContent = names[site];
     element('surface-picker').hidden = element('surface-note').hidden = site === 'guamuchil';
     element('school-note').hidden = site !== 'guamuchil';
     element('runway').textContent = site === 'guamuchil' ? 'Cancha · R' : 'Pista · R';

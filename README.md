@@ -18,10 +18,10 @@ Para probar salas locales con Node 22.18 o superior ejecuta `npm run multijugado
 
 ## Primer vuelo
 
-Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla inicial. Prueba potencia, elevador, alerones y timón con el modelo en el hangar. Al terminar eliges el dispositivo de vuelo. Puedes repetir el tutorial desde **Práctica → Escuela** con el avión que tengas seleccionado.
+Si es tu primera vez, pulsa **Actividades → Aprende los controles** o **E** en el tablero inicial. Prueba potencia, elevador, alerones y timón con el modelo en el hangar. Puedes repetir el tutorial desde **Práctica → Escuela** con el avión que tengas seleccionado. El control activo se muestra y se cambia con el botón **Control: Teclado** del encabezado.
 
 1. Abre **dist/Simulador-RC-Plus.html** en un navegador con WebGL 2. El archivo incluye los modelos y texturas. Puedes copiarlo solo y usarlo sin conexión.
-2. Elige **Teclado** y pulsa **T** una vez. Con el Ranger de serie, sin viento ni freno, espera a que despegue. Corrige con toques breves de las flechas. La flecha abajo levanta el morro. **V** limita las flechas y el timón al 40 % de recorrido.
+2. Pulsa **Vuelo libre** en el tablero y pulsa **T** una vez. Con el Ranger de serie, sin viento ni freno, espera a que despegue. Corrige con toques breves de las flechas. La flecha abajo levanta el morro. **V** limita las flechas y el timón al 40 % de recorrido.
 3. Con pantalla táctil, elige **Táctil**. Desliza la palanca izquierda hacia arriba para acelerar. El motor conserva su posición cuando sueltas el dedo. El eje horizontal mueve el timón. En la derecha, tira hacia ti para subir y mueve a los lados para inclinar las alas.
 4. Un mando de Xbox (o cualquiera que el navegador reconozca con el mapeo estándar) vuela al conectarlo, en Mode 2: stick izquierdo para motor y timón, derecho para alerones y profundidad. Para otra radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión salvo que decidas guardar el perfil local. Al volver, revísalo y aplícalo. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
 
@@ -29,8 +29,8 @@ Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla ini
 
 Para ver la **Super Cub** con matrícula **N3817Z**, pulsa **M**, después **H** y elige **Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se conserva en **Avión**. Pulsa **M** otra vez para volar el **Acrobático 2000**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela y las salas de multijugador siguen en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
-1. Elige **Teclado** y pulsa **H**. Prueba **Perfil**, **Tren**, **Morro** y **Cotas**. En **Mandos** mueve las superficies con el motor detenido. Sal con **Esc**, pulsa **M** y repite con la Super Cub. **M** vuelve al Ranger. Cambiar de avión reinicia el vuelo.
-2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión y el campo también se eligen en la pantalla inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes rompen el avión. Tras un impacto, pulsa **R** o **Volver a pista**.
+1. Pulsa **Vuelo libre**, pulsa **H**. Prueba **Perfil**, **Tren**, **Morro** y **Cotas**. En **Mandos** mueve las superficies con el motor detenido. Sal con **Esc**, pulsa **M** y repite con la Super Cub. **M** vuelve al Ranger. Cambiar de avión reinicia el vuelo.
+2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión se elige en **Taller** y el campo con el botón **Escenario** del tablero inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes rompen el avión. Tras un impacto, pulsa **R** o **Volver a pista**.
 3. En **Práctica → Escuela** elige **Eslalon**. Observa los mandos, cambia a cabina con **C** o el selector y pulsa **Tomar el mando**. **Espacio** continúa desde la muestra elegida. También hay aterrizaje, rizo y tonel. Los cuatro ejemplos se vuelan con el Ranger de serie, sin viento.
 4. En **Práctica → Volar** prueba **Pasada de precisión** y **Eslalon**. Cruza los ocho aros en orden. El ámbar es el siguiente. Se compara por aciertos, puntos y tiempo. El récord es por configuración y recorrido durante la sesión. Retroceder o tomar un ejemplo permite practicar sin sustituir el récord. En **Práctica → Misiones** prueba **Contrarreloj**: diez aros con cuenta atrás de 3 s, cronómetro, parciales en cada aro y +3 s por aro fallado; el récord es por menor total. También está **Concurso de toma**: cinco intentos desde el mismo inicio y con las mismas condiciones, puntuación por distancia de la primera toma a la diana, −25 por rebotar y −50 por irse al aire, con tabla de clasificación y mejor total de la sesión. Y **Limbo**: una barra cada vez más baja entre dos postes; si la tocas, el avión se rompe con el despiece, y la mejor marca de la sesión se ordena por niveles superados y menor margen en el último. Y **Revienta globos**: doce globos repartidos por el campo que estallan al tocarlos, con contador, cronómetro y pista hacia el globo más cercano; la mejor marca de la sesión es la de más globos y, con los doce, la de menor tiempo. Y **Bombardeo de saquito**: cinco saquitos para soltar con la tecla **N** (o el botón **Soltar** en pantalla táctil) sobre una diana en la hierba junto a la pista; puntúa 100, 50 o 20 puntos según la distancia al centro (anillos de 2, 5 y 10 m) y la mejor marca de la sesión es el mayor total.
 5. Pulsa **L** para ver hasta 30 s con seis vistas, trazado, palancas, altura, velocidad y saltos a eventos. Las flechas avanzan por muestras, **Espacio** reproduce y **CSV** descarga los datos. **Esc** conserva el vuelo pausado. **Volver a este punto** recupera una muestra física y descarta el futuro.
@@ -116,14 +116,21 @@ Two ways to fly the same aircraft, and the same 250 Hz core step behind both.
 
 ### The 3D viewer (M2, slice 1)
 
-The page opens on one question, **¿Con qué vas a volar?**, with three big buttons (M10): **Teclado**
-(or `Esc`) closes it and you are already flying the default configuration with the key legend on
-screen; **Mando** and **Radio** open the calibration panel with that device class chosen. Nothing is
-stored, so it asks again on every load; arrows or Tab move between the buttons, Enter or Space choose.
-Behind it the page is clean: airspeed and altitude, plus a toolbar. **Instruments** opens the rest of the
-readings, **Aircraft** the model and configuration selector, **Controls** the key legend, and **Input**
-the calibration panel (the same one `I` opens). Warnings (a stall, a lost device, a diagnosis) and the
-frame test stay on screen whatever is closed.
+The page opens on the start board: a large **Vuelo libre** tile with the live 3D preview of the
+selected aircraft, **Taller** (the existing hangar with previous/next arrows), the three activity
+sections (**Entrenamiento**, **Arcade** and **Competencia**) and the **Escenario** and **Control:
+Teclado** buttons. The field button cycles every field; the control button opens the device choice
+(**Teclado**, **Mando**, **Radio**), and choosing Mando or Radio opens the calibration panel with that
+class chosen. **Multijugador** stays on the board and the Ranger's colour picker is shown only for the
+Ranger. The twelve activities launch their existing features, and the entries limited to the Ranger
+say so and switch to the default Ranger when launched from another aircraft.
+
+In flight **☰ Menú** opens **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades**
+and **Volver al inicio**; returning home ends the lesson, mission, replay or room cleanly and resets
+the flight without reloading. The slim top strip shows speed, height and motor only; **Más** reveals
+the horizon, climb, heading and the existing map, practice, menu and legend controls. On phones the
+touch sticks and Freno, Flaps and Soltar buttons stay clear of the strip and of each other. Warnings
+(a stall, a lost device, a diagnosis), lesson/mission cards and the frame test stay reachable.
 
 ```
 npm run dev        # then open http://localhost:5193

@@ -1,6 +1,6 @@
 # Tus primeros mandos en Simulador RC Plus
 
-En la pantalla inicial, pulsa **Aprende los controles** o la tecla **E**. El avión queda suspendido en el hangar. Mira los círculos que señalan la pieza móvil mientras haces cada ejercicio. Para pasar al siguiente, completa los dos movimientos en el orden indicado y pulsa **Siguiente** o **Enter**.
+En el tablero inicial, abre **Actividades → Aprende los controles** o pulsa la tecla **E**. El avión queda suspendido en el hangar. Mira los círculos que señalan la pieza móvil mientras haces cada ejercicio. Para pasar al siguiente, completa los dos movimientos en el orden indicado y pulsa **Siguiente** o **Enter**.
 
 Puedes usar las teclas, mantener pulsados los botones o arrastrar la palanca iluminada. Las palancas siguen la distribución de una emisora en modo 2.
 
@@ -13,11 +13,13 @@ Puedes usar las teclas, mantener pulsados los botones o arrastrar la palanca ilu
 
 La demostración exagera la actitud de forma temporal para ver la respuesta de un solo mando. En vuelo, soltar una palanca centra su superficie. Para recuperar las alas niveladas después de un viraje, aplica un toque de alerón en sentido contrario y suelta al nivelar.
 
-Al salir con **Esc**, vuelves a elegir dispositivo. Si ya estabas volando, **Práctica → Escuela → Aprende los controles** deja tu vuelo en pausa y utiliza una copia independiente de los mandos. Si aplicaste una calibración en **Dispositivos**, puedes elegir **Usar radio o mando calibrado** en el tutorial. Antes de reanudar, comprueba la posición del acelerador de tu emisora.
+Al salir con **Esc**, vuelves al vuelo o al tablero desde donde abriste el tutorial. El control activo se indica en **Control: Teclado** del tablero y se cambia desde ahí. Si ya estabas volando, **Práctica → Escuela → Aprende los controles** deja tu vuelo en pausa y utiliza una copia independiente de los mandos. Si aplicaste una calibración en **Dispositivos**, puedes elegir **Usar radio o mando calibrado** en el tutorial. Antes de reanudar, comprueba la posición del acelerador de tu emisora.
+
+En vuelo, **☰ Menú** reúne **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades** y **Volver al inicio**; **Volver al inicio** termina la lección, misión, repetición o sala y reinicia el vuelo sin recargar la página. El botón **Más** de la franja superior muestra el horizonte, el ascenso, el rumbo y los accesos existentes de mapa, práctica y menús. En el celular las palancas y los botones **Freno**, **Flaps** y **Soltar** quedan libres de la franja y no se superponen entre sí.
 
 ## Una vuelta con la Super Cub
 
-Elige **Teclado**, pulsa **M** para pasar a la PA-18 y después **H** para entrar al hangar. Elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Al volver con **Esc** puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul** desde **Avión**. El cambio de pintura conserva la configuración de vuelo.
+Pulsa **M** para pasar a la PA-18 y después **H** para entrar al hangar, o elige el PA-18 con las flechas del **Taller** del tablero. Elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Al volver con **Esc** puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul** desde **Avión**. El cambio de pintura conserva la configuración de vuelo.
 
 ![Super Cub de perfil con ruedas de tundra, matrícula, montañas y el cuervo de la deriva](cub-n3817z.png)
 
@@ -25,7 +27,7 @@ El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/p
 
 ## Una vuelta con el Acrobático 2000
 
-Elige **Teclado**, pulsa **M** dos veces desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**, y después **H** para entrar al hangar. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps ni variantes, así que en **Avión** aparece como modelo fijo. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
+Pulsa **M** dos veces desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**, y después **H** para entrar al hangar, o recórrelos con las flechas del **Taller**. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps ni variantes, así que en **Avión** aparece como modelo fijo. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
 
 ## Contrarreloj de aros
 

@@ -401,6 +401,45 @@ export interface HudTargets {
   readonly instruments?: HTMLElement;
 }
 
+/**
+ * The slim top strip (T3, S4): speed, height and motor stay in the strip; the
+ * horizon, climb, heading and the existing tools sit behind "Más". The expanded
+ * state belongs to this page session only — no storage, no clock.
+ */
+export class HudStrip {
+  private expandedFlag = false;
+
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly toggle: HTMLButtonElement,
+    private readonly panel: HTMLElement,
+    private readonly extras: readonly HTMLElement[],
+  ) {
+    this.toggle.addEventListener('mousedown', (event) => event.preventDefault());
+    this.toggle.addEventListener('click', () => {
+      this.toggle.blur();
+      this.set(!this.expandedFlag);
+    });
+    this.render();
+  }
+
+  get expanded(): boolean {
+    return this.expandedFlag;
+  }
+
+  set(value: boolean): void {
+    this.expandedFlag = value;
+    this.render();
+  }
+
+  private render(): void {
+    this.toggle.setAttribute('aria-expanded', String(this.expandedFlag));
+    this.root.classList.toggle('hud-expanded', this.expandedFlag);
+    this.panel.hidden = !this.expandedFlag;
+    for (const extra of this.extras) extra.hidden = !this.expandedFlag;
+  }
+}
+
 /** The DOM half: one text line per row, rebuilt only when the frame updates. */
 export class HudOverlay {
   private readonly element: HTMLElement;

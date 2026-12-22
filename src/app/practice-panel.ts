@@ -59,6 +59,12 @@ export class PracticePanel {
     this.weather();
   }
 
+  /** Open a named tab through its own button, as the pilot would. */
+  openPane(pane: string): void {
+    const tab = Array.from(this.tabs).find(candidate => candidate.dataset.practice === pane);
+    tab?.click();
+  }
+
   private weather(): void {
     const profile = this.flight.weather;
     if (profile === this.shown) return;

@@ -382,7 +382,7 @@ describe('index.html carries the panel and its three buttons', () => {
   });
 
   it('speaks Spanish, briefly, and says how to leave without choosing', () => {
-    expect(PANEL).toMatch(/¿Con qué vas a volar\?/);
+    expect(PANEL).toMatch(/Elige tu control/);
     // Every button also says what it is for in one short line, so the choice can be
     // made without reading a paragraph.
     expect(PANEL.match(/class="onboarding__hint"/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
@@ -407,12 +407,13 @@ describe('index.html carries the panel and its three buttons', () => {
 
 describe('the page wires the question once, and answers it', () => {
   it('builds the screen and its panel, and gives each answer its own effect', () => {
-    expect(MAIN).toMatch(/const onboarding = new OnboardingScreen\(\)/);
+    expect(MAIN).toMatch(/const onboarding = new OnboardingScreen\(false\)/);
+    expect(MAIN).toMatch(/onboarding\.open\(\)/);
     expect(MAIN).toMatch(/new OnboardingOverlay\(\s*menuElement\('#onboarding'\)/);
     // The third layer is the page's: the key legend for the keyboard, the calibration
     // panel for a device, and nothing else for either.
     expect(MAIN).toMatch(/answered\(outcome,/);
-    expect(MAIN).toMatch(/revealKeys:\s*\(\)\s*=>\s*menus\.set\('controls', true\)/);
+    expect(MAIN).toMatch(/revealKeys:\s*\(\)\s*=>\s*\{\s*if \(screen === 'flight'\) menus\.set\('controls', true\); \}/);
     expect(MAIN).toMatch(
       /calibrate:\s*\(kind\)\s*=>\s*panel\.openWith\(kind, readGamepads\(host\.gamepads\)\)/,
     );
