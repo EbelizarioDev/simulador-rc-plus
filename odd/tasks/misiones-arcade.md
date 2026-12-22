@@ -23,7 +23,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 | T1 | S1, S5 | worker (context backstop) | hecho | 7fc8cba |
 | T2 | S1, S5 | worker (context backstop) | hecho | f948f38 |
 | T3 | S1, S5 | worker (context backstop) | hecho | 8127ce6 |
-| T4 | S2, S5 | inline | pendiente | |
+| T4 | S2, S5 | worker (context backstop) | hecho | eef7ba1 |
 | T5 | S2, S5 | inline | pendiente | |
 | T6 | S3, S5 | por decidir | pendiente | |
 | T7 | S3, S5 | por decidir | pendiente | |
@@ -33,7 +33,7 @@ Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo 
 - T1: menú Misiones y contrarreloj de aros. Diseño: recorrido `sprint` «Contrarreloj» de 10 aros en `src/sim/rings.ts`; lógica pura en `src/sim/time-trial.ts` (total = transcurrido + 3 s por aro fallado, parciales, récord por menor total, rótulos 3-2-1-¡Ya!); cuenta atrás de 3 s con el vuelo en pausa que lo reanuda sola; pestaña «Misiones» en Práctica. Prueba roja: `tests/unit/time-trial.test.ts`.
 - T2: concurso de toma de precisión. Rebote desde 5 cm (`CONTEST_BOUNCE_HEIGHT_M`), ajustable tras la prueba del piloto.
 - T3: limbo con barra física (índice de obstáculos y despiece) y paso puntuado.
-- T4: revienta globos.
+- T4: revienta globos. Mejoras posibles tras la prueba del piloto: pista al globo más cercano relativa al rumbo (hoy en puntos cardinales) y arranque sin pausa.
 - T5: bombardeo de saquito.
 - T6: avión deportivo, datos de vuelo, registro y pruebas de física.
 - T7: avión deportivo, modelo 3D, pintura, hangar y selector.
