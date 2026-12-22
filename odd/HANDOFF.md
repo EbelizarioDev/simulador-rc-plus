@@ -4,34 +4,20 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
-**22 de diciembre de 2026 · TRASPASO PREPARADO. La sesión de Claude sigue hasta que el piloto avise del 70 % de uso; después dirige GPT y Claude queda como subagente. Inicio, taller, versiones del Ranger, piezas y motores.** Lee primero [selector-y-piezas](tasks/selector-y-piezas.md): contiene las frases textuales del piloto (S1–S13), el estado por tarea y el registro.
+**22 de diciembre de 2026 · Versión para pruebas de usuarios.** Rama `plus`, perfil Premium-Full. [Selector, piezas y HUD](tasks/selector-y-piezas.md) contiene S1–S15 y los cambios por tarea.
 
-Terminado y guardado en `plus`: inicio Tablero, actividades, volver al inicio, HUD despejado, taller con flechas y estadísticas, vuelo de los Ranger de 850 y 1800 mm, piezas genéricas (`src/data/config/parts.ts`), motores nitro y eléctrico (`src/core/powerplant.ts`), voces, humo y flaps que levantan la nariz. Última suite completa en `plus`: 2045 aprobadas, 3 omitidas.
-
-Pendiente, en este orden:
-
-1. **Conexión a las pantallas (carpeta principal, SIN COMMIT).** Un subagente de la sesión anterior la estaba escribiendo a las 16:04. Comprueba si terminó: `git status`, `git log`, `npx tsc --noEmit`. Si hay cambios sin guardar, revísalos y complétalos; no los descartes. Alcance:
-   - Taller con `composeAircraft` y `partOptions` para todos los aviones: versión, tren, flaps, estructura, motor. Motor eléctrico o nitro en las dos Cub; Acrobático nitro de serie; T-28 radial fijo.
-   - Combustible y batería en el HUD con avisos; humo; motor visible y sonido con `engineLever`.
-   - Ajuste «El nitro se puede ahogar», apagado de serie y siempre apagado en escuela y salas.
-   - Flaps dibujados con la posición real en todas partes. Velocidades de misión: 850, 12,4 y 1800, 16,1 m/s. Récords sin mezclar aviones ni piezas.
-   - Color: sin repintar hasta que el piloto elija, muestra «De fábrica», elección por versión.
-2. **Unir `plus-ranger` (a0e5685), la réplica real del 850 y el 1800.** `git merge plus-ranger`. Después, usar `factoryAccent(model)` de `src/render/ranger-livery.ts` para el color de fábrica y mostrar el selector cuando devuelva un color. Referencia de una unión que funciona: `/tmp/rc-plus-prueba` (temporal).
-   También en `plus-ranger`: afinado del Ranger de 1220 mm (T9, S14), pedido por el piloto; solo aspecto.
-   Unir también `plus-hud` (2a9b09b), que ya incluye `plus-ranger` a0e5685 y corrige el HUD; después hacer T10 (S15): flecha que despliega casillas para elegir qué se ve.
-3. **Comprobar todo junto:** tipos; `npx vitest run --maxWorkers=4 --minWorkers=1`; `npm run test:multijugador` (11); `node --import ./tools/demo/hooks.mjs build/revision/aviones/base.ts` igual a `/tmp/base-merged.txt`, si aún existe; navegador a 1280x800, 844x390 y 390x844. Mirar las capturas.
-4. **Verificación independiente** de lo compartido (núcleo de vuelo, masa variable, flaps, récords, salida de salas), porque afecta a comportamientos existentes.
-5. **Entrega:** copiar el `dist` anterior a `build/revision/`, ejecutar `npm run build`, actualizar este archivo y **avisar al piloto SIN ABRIR nada**: "No la abras directamente, avísame cuando acabes y yo te diré que la abras".
+- Integrado en `db5906a`: tablero, actividades, vuelta al inicio, taller, motores, combustible, humo, flaps y tres Ranger. El 1220 se redibujó con el manual V2 y fotografías; la comparación de vuelo coincide byte por byte con la referencia. Las ruedas conservan los puntos de apoyo de la simulación y están algo más juntas que en el avión real. Detalles en `docs/adr/0008-ranger-family-of-three-airframes.md`.
+- La flecha superior derecha sustituye a «Más». Sin barra, diez opciones inicialmente desmarcadas, guardadas en el navegador si lo permite. Las alertas son independientes. No unir `plus-hud`: era una prueba provisional anterior a S15.
+- Copia anterior: `build/revision/dist-anterior-5lDc/`. Capturas de la interfaz en `build/revision/hud/` y comparaciones de los tres Ranger en `build/revision/aviones/real-*.png`.
+- TypeScript correcto, 2104 pruebas aprobadas y 3 omitidas por la variante de cabina, 11 de servidor aprobadas. La revisión independiente no encontró bloqueos. `npm run build` produjo `dist/Simulador-RC-Plus.html` (1 433 762 bytes), idéntico a la compilación de prueba. No abrir la entrega sin que el piloto lo pida. Probar después con el piloto: sonido, rendimiento en equipos reales, mando y sensaciones del entrenador. Las salas se comprobaron con servidor simulado.
 
 Reglas vigentes: no hacer push ni publicar en Sites; ninguna marca visible; Ranger de 1220 y Super Cub sin cambios salvo lo pedido; escuela y salas con el Ranger de 1220 de fábrica; anotar cada idea nueva en la sección 5 de `docs/plan-plus.md`; no probar ni describir los sonidos como comprobados, porque nadie los ha oído.
 
 Decisión abierta del piloto: aplicar o no al 850 los recorridos de mando de su manual, unas tres veces mayores. Se le recomendó volarlo antes como está.
 
-Prueba parcial para el piloto: `build/revision/Plus-prueba-rangers.html`, con los dos Ranger reales. No incluye piezas del 850 y 1800, combustible, humo ni voces conectadas. El color marca «Rojo» aunque el avión lleve sus colores de fábrica.
-
 En paralelo, el piloto puede tener a Codex en `~/repos/simulador-rc-plus-presa`, rama `plus-presa`: escenario de la presa Eustaquio Buelna, solo visual. Se revisa antes de unir.
 
-Al cerrar: retirar las copias `/tmp/rc-plus-ranger`, `/tmp/rc-plus-motores` y `/tmp/rc-plus-prueba` con `git worktree remove`, solo después de unir y comprobar.
+Se retiraron las tres copias de trabajo temporales tras la integración.
 
 **22 de diciembre de 2026 · Acrobático 2000, Cub clásico y T-28.** Los tres aviones nuevos están en el selector. Detalle, cifras y respaldo en [aviones-nuevos](tasks/aviones-nuevos.md). Siguiente, tras la revisión del piloto: menú de inicio (Vuelo libre, Actividades, volver al inicio), HUD en móvil, taller con flechas, Ranger de 850 y 1800 mm con piezas.
 

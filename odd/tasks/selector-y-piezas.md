@@ -34,7 +34,7 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 | T7 Diferencias reales de nitro y balsa, sonidos por avión, Acrobático nitro | S10–S13 | hecho | ea6b30e, 10b9808 |
 | T8 Efecto de los flaps | S8 | hecho | 6b09c33 |
 | T9 Afinar el aspecto del Ranger de 1220 mm | S14 | hecho | cf1c09c |
-| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | hecho | 599228e, 4415916 |
+| T10 HUD sin barra, solo flecha y casillas para elegir qué se ve | S15 | hecho | 599228e, 4415916, 4c2575e |
 
 ## Log
 
@@ -55,3 +55,4 @@ Pedido del 22 de diciembre de 2026, rama `plus`. Lee hasta `## Log`. Propuestas 
 - Tabla aprobada: velocidad, altura, motor, mapa, rumbo, ascenso, horizonte, combustible o batería, instrumentos y guía; pausa, cámara, cámara lenta, retroceso, práctica, taller, lección e inicio. Ninguna casilla activa por defecto.
 - Revisión: separar los cambios de conexión, HUD y réplica 1220; no publicar la rama completa sin elegir el alcance de la revisión.
 - **L15** T10 reemplaza la disposición provisional de `plus-hud` sin incorporar su repintado experimental. Chromium: diez casillas, persistencia, Práctica y cierre en 1280×800, 390×844 y 844×390. Respaldo anterior en `build/revision/dist-anterior-5lDc/`.
+- **L16** `db5906a`: integración del 1220. Referencia de vuelo idéntica, TypeScript y compilación correctos, 2104 aprobadas y 3 omitidas de cabina, 11 de servidor. Revisión independiente sin bloqueos. En Chromium con servidor simulado, la entrada pendiente permanece en el vestíbulo y tres respuestas tardías tras salir no reabren la sala. Sonido sin escuchar.
