@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700 y el Acrobático 2000 con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm y el Warbird T-28 de 1400 mm con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 

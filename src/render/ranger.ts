@@ -6,6 +6,7 @@ import type { AirframeDimensions } from './geometry';
 import { paintRanger } from './ranger-skin';
 import { finishCub } from './cub';
 import { finishJ3 } from './j3';
+import { finishT28 } from './trojan';
 import { finishExtra } from './extra';
 import { loft, mount, rod, rotor, standard, turn, TAU, type Point } from './model-parts';
 
@@ -174,6 +175,7 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   const { parts:p, dimensions:d } = model;
   if (d.profile.textureStem === 'cub') return finishCub(model);
   if (d.profile.textureStem === 'j3') return finishJ3(model);
+  if (d.profile.textureStem === 'trojan') return finishT28(model);
   if (d.profile.textureStem === 'extra') return finishExtra(model);
   // These details are now integrated in the shell and its paint.
   for (const piece of [p.cabin,p.canopy,p.canopyFrame,p.wingTipCheckers,p.panelLines,p.fuselageStripe,p.externalHardware]) {

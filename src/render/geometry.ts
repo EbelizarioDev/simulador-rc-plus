@@ -701,7 +701,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 /* -------------------------------------------------------------------------- */
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
-export type AirframeTextureStem = 'j3' | 'ranger' | 'cub' | 'extra';
+export type AirframeTextureStem = 'trojan' | 'j3' | 'ranger' | 'cub' | 'extra';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -816,6 +816,16 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
     accentBandAxial: 0.82,
     checkers: false,
   },
+  trojan: {
+    textureStem: 'trojan',
+    registration: 'RC1400',
+    registrationAxialFrom: 0.63,
+    registrationCircumferential: 0.32,
+    letterWidthPx: 4,
+    letterHeightPx: 20,
+    accentBandAxial: 0.82,
+    checkers: false,
+  },
   extra: {
     textureStem: 'extra',
     // Fictional registration for the simulator's own aerobatic paint (rule R8).
@@ -912,6 +922,7 @@ const CANOPY_FRAME_PROUD_FACTOR = SECTION_PROUD_FACTOR + 0.008;
  * profile value because the two aircraft round their tips differently.
  */
 export interface PanelDimensions {
+  readonly dihedralRad?: number;
   readonly span: number;
   readonly rootChord: number;
   readonly tipChord: number;
@@ -1792,6 +1803,7 @@ export interface ShapeProfile {
     readonly stations: readonly FuselageStation[];
   };
   readonly wing: {
+    readonly dihedralRad?: number;
     /** The visible panel's chord as a share of the published wingspan. */
     readonly chordToSpan: number;
     /**
@@ -2384,7 +2396,32 @@ export const J3_PROFILE: ShapeProfile = {
   textureStem: 'j3',
 };
 
-export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE];
+export const T28_PROFILE: ShapeProfile = {
+  ...EXTRA_PROFILE,
+  fuselage: { ...EXTRA_PROFILE.fuselage, widthToWingspan: .143, heightToWingspan: .15 },
+  wing: {
+    mount: 'lowWing', dihedralRad: 5 * Math.PI / 180,
+    chordToSpan: .334 / (1.4 ** 2), thicknessToChord: .115,
+    taperRatio: .63, tipCornerToTipChord: .28,
+  },
+  tailplane: { taperRatio: .61, tipCornerToTipChord: .3 },
+  fin: { heightToTailplaneSpan: .48, taperRatio: .5 },
+  cabin: {
+    ...EXTRA_PROFILE.cabin,
+    layout: { frontRamp: .265, roofFront: .35, roofRear: .54,
+      rearRamp: .65, wingLeadingEdge: .285, roofIsChord: false },
+  },
+  nose: { spinnerLengthToPropRadius: .36, cowling: 'round' },
+  navLightRadiusToWheelRadius: .081,
+  wheelWidthToRadius: .52,
+  livery: { ...EXTRA_LIVERY, accent: 0xfa5411, spinner: 0xe4e9ed },
+
+  aircraftNamePrefix: 'T-28 1400 mm',
+  label: 'Warbird T-28 · 1400 mm',
+  textureStem: 'trojan',
+};
+
+export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
 
 /**
  * The shape profile of an aircraft, by the `name` its data file carries.
@@ -3091,7 +3128,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   // mid-plane sits below it by the tip's rise plus half the section's thickness. The root is
   // then inside the cabin's volume, which is what "the wing fairings out of the roof" means.
   const wingTopAboveMidPlane =
-    Math.tan(WING_DIHEDRAL_RAD) * (geometry.wingspan / 2) +
+    Math.tan(profile.wing.dihedralRad ?? WING_DIHEDRAL_RAD) * (geometry.wingspan / 2) +
     airfoilLowestHalfThickness(wingRootThickness);
   // `onRoof` is a Super Cub's mount: the wing stands on the crown, so its lowest skin is the
   // cabin's roof and the whole section is above it — you sit under the wing, not in it. The
@@ -3113,6 +3150,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
     thickness: wingThickness,
     leadingEdgeX: wingLeadingEdgeX,
     midPlaneY: wingMidPlaneY,
+    ...(profile.wing.dihedralRad === undefined ? {} : { dihedralRad: profile.wing.dihedralRad }),
   };
 
   const tailplaneMeanChord = geometry.horizontalTailArea / geometry.horizontalTailSpan;
@@ -3343,7 +3381,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
 
   const lightRadius = gear.wheelRadius * profile.navLightRadiusToWheelRadius;
   const tipZ = geometry.wingspan / 2 - lightRadius;
-  const tipY = wing.midPlaneY + Math.tan(WING_DIHEDRAL_RAD) * tipZ;
+  const tipY = wing.midPlaneY + Math.tan(wing.dihedralRad ?? WING_DIHEDRAL_RAD) * tipZ;
   const tipX = wing.leadingEdgeX - panelChordAt(wing, tipZ) * 0.4;
   const finTopY = fin.baseY + fin.height;
   // The tail lens sits on the rudder's trailing edge near its top. On a traced outline that edge is
@@ -4343,13 +4381,13 @@ function sectionOutline(spec: {
 }
 
 /** Where the wing's mid-plane is at an absolute spanwise station. */
-function wingMidPlaneY(absZ: number, midPlaneY: number): number {
-  return midPlaneY + Math.tan(WING_DIHEDRAL_RAD) * absZ;
+function wingMidPlaneY(absZ: number, panel: PanelDimensions): number {
+  return panel.midPlaneY + Math.tan(panel.dihedralRad ?? WING_DIHEDRAL_RAD) * absZ;
 }
 
 /** A lifting surface's lower side at an absolute spanwise station. */
 function panelUndersideY(panel: PanelDimensions, absZ: number, dihedral: boolean): number {
-  const midPlane = dihedral ? wingMidPlaneY(absZ, panel.midPlaneY) : panel.midPlaneY;
+  const midPlane = dihedral ? wingMidPlaneY(absZ, panel) : panel.midPlaneY;
   return midPlane - airfoilLowestHalfThickness(panelThicknessAt(panel, absZ));
 }
 
@@ -4375,7 +4413,7 @@ function panelLoops(
       thickness: panelThicknessAt(panel, absZ),
       u0: station.u0,
       u1: station.u1,
-      y: dihedral ? wingMidPlaneY(absZ, panel.midPlaneY) : panel.midPlaneY,
+      y: dihedral ? wingMidPlaneY(absZ, panel) : panel.midPlaneY,
       z: station.z,
     });
   });
@@ -4507,7 +4545,7 @@ export function wingGeometry(dimensions: AirframeDimensions): BufferGeometry {
   // upper surface over a pale one on the Ranger, and one colour on the Cub.
   return tintLiftingSurface(
     mergePositions(halves),
-    (x, z) => wingMidPlaneY(Math.abs(z), dimensions.wing.midPlaneY),
+    (x, z) => wingMidPlaneY(Math.abs(z), dimensions.wing),
     liveryTints(dimensions.profile.livery),
   );
 }
@@ -4619,7 +4657,7 @@ export function aileronGeometry(
   const loops = panelLoops(wing, stations, true).map((loop) =>
     loop.map((point) => {
       // Thicken the surface by 0.6 mm so it cannot z-fight with the wing under it.
-      const mid = wingMidPlaneY(Math.abs(point.z), wing.midPlaneY);
+      const mid = wingMidPlaneY(Math.abs(point.z), wing);
       return new Vector3(point.x, mid + (point.y - mid) * 1.06, point.z);
     }),
   );
@@ -4627,7 +4665,7 @@ export function aileronGeometry(
   const hingeAt = (absZ: number): Vector3 =>
     new Vector3(
       dimensions.aileron.hingeX,
-      wingMidPlaneY(absZ, wing.midPlaneY),
+      wingMidPlaneY(absZ, wing),
       side * absZ,
     );
   const origin = hingeAt(innerZ);
@@ -4680,13 +4718,13 @@ export function flapGeometry(dimensions: AirframeDimensions, side: 1 | -1): Hing
   const loops = panelLoops(wing, stations, true).map((loop) =>
     loop.map((point) => {
       // Thicken the surface by 0.6 mm so it cannot z-fight with the wing under it.
-      const mid = wingMidPlaneY(Math.abs(point.z), wing.midPlaneY);
+      const mid = wingMidPlaneY(Math.abs(point.z), wing);
       return new Vector3(point.x, mid + (point.y - mid) * 1.06, point.z);
     }),
   );
 
   const hingeAt = (absZ: number): Vector3 =>
-    new Vector3(flaps.hingeX, wingMidPlaneY(absZ, wing.midPlaneY), side * absZ);
+    new Vector3(flaps.hingeX, wingMidPlaneY(absZ, wing), side * absZ);
   const origin = hingeAt(innerZ);
   const axis = hingeAt(outerZ).sub(origin);
   const framed = hingeFrame(loops, origin, axis, 'z');
@@ -6334,7 +6372,7 @@ function panelSurfacePoint(
   const station = Math.abs(z);
   const planform = panelPlanformAt(panel, station);
   const thickness = panelThicknessAt(panel, station);
-  const midPlane = dihedral ? wingMidPlaneY(station, panel.midPlaneY) : panel.midPlaneY;
+  const midPlane = dihedral ? wingMidPlaneY(station, panel) : panel.midPlaneY;
   return new Vector3(
     planform.leadingX - u * planform.chord,
     midPlane + surface * (airfoilHalfThicknessOnSkin(u, thickness) + proud),

@@ -56,3 +56,9 @@ En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa *
 Las proporciones se basan en el [manual del Accord Coupé 1999, página 295](https://themanual.nyc3.cdn.digitaloceanspaces.com/m/car/honda/honda-accord-coupe-1999/honda-accord-coupe-1999-owners-manual-unlinked.pdf#page=295) y en la [ficha del Vento](https://www.informador.mx/amp/Suplementos/Renovado-y-mejorado-20150912-0134.html). La vista delantera sigue el [rediseño mexicano de 2016](https://noticias.autocosmos.com.mx/2015/08/14/volkswagen-nuevo-vento-2016-llega-a-mexico-desde-169900-pesos). Las placas del club son ficticias.
 
 [Volver al recorrido completo](../README.md#recorrido-de-la-demo)
+
+## Dos vuelos a distinta velocidad
+
+Después del Acrobático, pulsa **M** para elegir **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
+
+Otra pulsación de **M** selecciona **Warbird T-28 · 1400 mm**. Comprueba los flaps en el hangar con **H** y **Mandos**. El tren triciclo permanece extendido. En crucero vuela a unos 70 km/h. Ambos se pueden usar en vuelo libre y en Misiones.

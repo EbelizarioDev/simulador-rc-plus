@@ -90,6 +90,7 @@ const PA18 = aircraftById('pa18-super-cub-1700').aircraft;
 
 /** The third airframe: the aerobatic monoplane of T7. */
 const J3 = aircraftById('j3-1300').aircraft;
+const T28 = aircraftById('t28-1400').aircraft;
 const EXTRA = aircraftById('extra-300-2000').aircraft;
 
 /**
@@ -360,24 +361,19 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
     expect(meshes).toBeGreaterThan(20);
   });
 
-  // Yield between profiles so the worker can acknowledge Vitest messages during PNG compression.
-  async function generateFleet() {
-    const files = [];
-    for (const profile of SHAPE_PROFILES) {
-      await new Promise<void>(resolve => setImmediate(resolve));
-      const maps = artFiles([profile]);
-      expect(maps).toHaveLength(3);
-      files.push(...maps);
-    }
+  // Keep each independent encoder run local to one airframe, even on a slow CI worker.
+  const generated = new Map<string, ReturnType<typeof artFiles>>();
+  function firstRun(profile: (typeof SHAPE_PROFILES)[number]) {
+    const files = generated.get(profile.textureStem) ?? artFiles([profile]);
+    generated.set(profile.textureStem, files);
     return files;
   }
-  let generatedOnce: ReturnType<typeof generateFleet> | undefined;
-  const firstRun = () => generatedOnce ??= generateFleet();
 
-  it('generates the same bytes every time, and the committed assets are those bytes', async () => {
-    const first = await firstRun();
-    const second = await generateFleet();
-    expect(first.length).toBe(12);
+  it.each(SHAPE_PROFILES)('reproduces every committed PNG for $textureStem', async profile => {
+    const first = firstRun(profile);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    const second = artFiles([profile]);
+    expect(first.length).toBe(3);
     expect(second.map((file) => file.file)).toEqual(first.map((file) => file.file));
     for (let index = 0; index < first.length; index += 1) {
       const one = first[index] as (typeof first)[number];
@@ -393,7 +389,7 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
   }, 60_000);
 
   it('paints a livery, a roughness map and a bump map for each airframe', () => {
-    for (const aircraft of [AIRCRAFT, PA18, J3, EXTRA]) {
+    for (const aircraft of [AIRCRAFT, PA18, J3, T28, EXTRA]) {
       const profile = airframeDimensions(aircraft).profile;
       const rasters = airframeTextureRasters(profile);
       expect(rasters.map((raster) => raster.kind)).toEqual(['livery', 'roughness', 'bump']);
@@ -414,7 +410,12 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
 
   it('gives every asset a provenance sidecar and keeps the directory to images only', async () => {
     const directory = new URL('../../src/assets/airframe/', import.meta.url);
-    const files = await firstRun();
+    const files = [];
+    for (const profile of SHAPE_PROFILES) {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      files.push(...firstRun(profile));
+    }
+    expect(files.length).toBe(15);
     const expected = files.flatMap((file) => [file.file, `${file.file}.provenance.md`]).sort();
     expect(readdirSync(directory).sort()).toEqual(expected);
     // Every image named in the table is one of the generated files and nothing else is in the
@@ -717,7 +718,7 @@ describe('the controls and the propeller follow the pilot', () => {
     // function instead of keeping a second copy of "design rpm x throttle". This is
     // the regression that pins the picture: the mesh still turns at exactly that
     // rate, on the airframe's own data, for both models.
-    for (const aircraft of [AIRCRAFT, PA18, J3, EXTRA]) {
+    for (const aircraft of [AIRCRAFT, PA18, J3, T28, EXTRA]) {
       const airframe = buildAirframe(aircraft);
       const seconds = 0.05;
       const throttle = 0.8;
@@ -935,7 +936,7 @@ describe('the taildragger is drawn on its own three wheels', () => {
   it('is built from the dimensions `airframeDimensions` reports, for all registered aircraft', () => {
     // What the viewer hangs in the scene is `buildAirframe(aircraft).dimensions`, so those have to
     // be the dimensions a test measures rather than a second, independently derived set.
-    for (const aircraft of [AIRCRAFT, PA18, J3, EXTRA]) {
+    for (const aircraft of [AIRCRAFT, PA18, J3, T28, EXTRA]) {
       expect(buildAirframe(aircraft).dimensions).toEqual(airframeDimensions(aircraft));
     }
   });
@@ -2832,8 +2833,8 @@ describe('all registered airframes are assembled from their own shapes', () => {
     return meshes;
   }
 
-  it('emits no non-finite vertex anywhere on any aircraft', () => {
-    for (const model of [ranger, cub, buildAirframe(J3), extra]) {
+  for (const model of [ranger, cub, buildAirframe(J3), buildAirframe(T28), extra]) {
+    it('emits finite vertices on every part of ' + model.dimensions.profile.label, () => {
       const meshes = meshesOf(model);
       expect(meshes.length).toBeGreaterThan(20);
       for (const part of meshes) {
@@ -2845,8 +2846,8 @@ describe('all registered airframes are assembled from their own shapes', () => {
           expect(Number.isFinite(attribute.getZ(index)), part.name).toBe(true);
         }
       }
-    }
-  });
+    });
+  }
 
   it('draws every part of both models, except the Cub\'s checker block', () => {
     const count = (model: ReturnType<typeof buildAirframe>, part: AirframePartName): number =>
