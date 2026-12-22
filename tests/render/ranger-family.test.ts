@@ -81,7 +81,7 @@ describe.each(sizes)('$label', ({ aircraft, label }) => {
     expect(body.min.x).toBeCloseTo(tailHardPoint(aircraft)!.offset.x, 4);
     const stern = parts.fuselage.geometry.getAttribute('position');
     let low = 0;
-    for (let i = 0; i < stern.count; i += 1) if (stern.getX(i) < d.tailX + 1e-4) low = Math.min(low, stern.getY(i));
+    for (let i = 0; i < stern.count; i += 1) if (stern.getX(i) < body.min.x + 1e-4) low = Math.min(low, stern.getY(i));
     expect(low).toBeCloseTo(-tailHardPoint(aircraft)!.offset.z, 3);
     expect(wing.max.x).toBeCloseTo(aircraft.mass.cgFromLeadingEdge.nominal, 3);
     disposeAirframe(model);
@@ -112,11 +112,17 @@ describe('what sets the sizes apart', () => {
     const [small, middle, large] = [RANGER_850_ID, RANGER_ID, RANGER_1800_ID].map(build);
     const relative = (m: AirframeModel) => m.dimensions.gear.wheelRadius / m.dimensions.wing.span;
     expect(relative(large!)).toBeGreaterThan(1.25 * relative(middle!));
-    expect(relative(small!)).toBeCloseTo(relative(middle!), 3);
+    expect(relative(small!)).toBeLessThan(relative(large!));
     const { gear } = large!.dimensions;
     expect(gear.thirdWheelRadius).toBeLessThan(0.8 * gear.wheelRadius);
-    expect(small!.dimensions.gear.thirdWheelRadius).toBe(small!.dimensions.gear.wheelRadius);
-    for (const name of ['nose-spring', 'landing-light', 'strobes']) {
+    // The 850's nose tyre is only a little smaller than its mains.
+    const share = small!.dimensions.gear.thirdWheelRadius / small!.dimensions.gear.wheelRadius;
+    expect(share).toBeGreaterThan(0.8);
+    expect(share).toBeLessThan(1);
+    // Both of the drawn sizes carry a lamp in the cowl.
+    for (const model of [small, large]) expect(model!.group.getObjectByName('landing-light')).toBeDefined();
+    expect(middle!.group.getObjectByName('landing-light')).toBeUndefined();
+    for (const name of ['nose-spring', 'antenna', 'strobes']) {
       expect(large!.group.getObjectByName(name), name).toBeDefined();
       expect(small!.group.getObjectByName(name), name).toBeUndefined();
       expect(middle!.group.getObjectByName(name), name).toBeUndefined();

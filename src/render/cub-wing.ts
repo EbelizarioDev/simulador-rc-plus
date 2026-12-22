@@ -16,9 +16,25 @@ export interface PanelStyle {
   readonly camber: number;
   /** Shallow bays between the ribs of a covered wing. */
   readonly scallop: boolean;
+  /** Height of the panel's plane over its root's, and its thickness over the usual, along the span. */
+  readonly rise?: (absZ: number) => number;
+  readonly swell?: (absZ: number) => number;
 }
 const CUB_WING: PanelStyle = { edge: .00058, half: .0154, camber: .0042, scallop: true };
 const CUB_TAIL: PanelStyle = { edge: .00058, half: .007, camber: 0, scallop: false };
+
+/** The panel's middle line and half thickness at a point of its plan. */
+export function skinAt(panel: PanelDimensions, style: PanelStyle, x: number, absZ: number): { middle: number; half: number } {
+  const { leadingX, chord } = panelPlanformAt(panel,absZ);
+  const u = Math.max(0,Math.min(1,(leadingX-x)/Math.max(.00001,chord)));
+  const taper = Math.min(1,Math.sqrt(chord/panel.rootChord)*1.3)*(style.swell?.(absZ) ?? 1);
+  const arc = Math.sqrt(4*u*(1-u));
+  // A fuller leading edge and a slightly cambered upper surface.
+  return {
+    middle: panel.midPlaneY + (style.rise?.(absZ) ?? 0) + style.camber*taper*arc*(1-u*u),
+    half: taper*(style.edge+arc*style.half*(1-.69*u)),
+  };
+}
 
 /** Make both skins and cap the foam on the four exposed edges. The edge vertices
  * are separate so the bevel never pulls the surface normals towards the end caps. */
@@ -40,18 +56,13 @@ export function section(panel: PanelDimensions, span: number[], style: PanelStyl
     const b = cut && !cut.moving ? hinge+gap : rear;
     for (const [j,t] of stations.entries()) {
       const x = a+(b-a)*t;
-      const u = Math.max(0,Math.min(1,(leadingX-x)/Math.max(.00001,chord)));
-      const taper = Math.min(1,Math.sqrt(chord/panel.rootChord)*1.3);
-      const arc = Math.sqrt(4*u*(1-u));
-      // A fuller leading edge and a slightly cambered upper surface, inset at
-      // each hinge so the lower edge clears the wing when deploying flaps.
-      const h = taper*(style.edge+arc*style.half*(1-.69*u));
+      // Inset at each hinge so the lower edge clears the wing when deploying flaps.
+      const { middle: y, half: h } = skinAt(panel,style,x,Math.abs(z));
       // Shallow moulded bays between the ribs. Keep hinge edges, mounting
       // section and underside fair for the moving trailing edge.
       const scallop = style.scallop && cut && !cut.moving
         ? .0013 * Math.pow(Math.sin(Math.PI*(Math.abs(z)-cubBays.root)/.066),2)
           * Math.pow(Math.sin(Math.PI*t),2) : 0;
-      const y = panel.midPlaneY + style.camber*taper*arc*(1-u*u);
       const bevel = Math.max(0, 1-Math.abs(x-hinge)/.004);
       const relief = cut ? 1-.58*bevel : 1;
       const id = vertices.length/3;

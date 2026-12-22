@@ -13,13 +13,25 @@ registry, not configurations of the 1220 and not a scale factor applied to it.
   the list for a menu, versions by wingspan, and an entry without a family is a family of one. The
   1220 stays first, is still the default, and is the only size with generated configurations. The parts any of them can take came later, in
   [0009](0010-parts-and-the-flap-position.md).
-- **Drawing.** One set of shapes and one paint serve the three. They stay declared in the 1220's
-  coordinates, and `src/render/ranger-fit.ts` carries each part by its own dimension. On the 1220
-  every ratio is one and its meshes are unchanged. The 1800 replaces what differs: outer wing panels
-  that taper, flaps and ailerons cut out of the wing, metal mains with larger tyres, a sprung nose
-  leg with a smaller one, and lights.
+- **Drawing.** The 850 and the 1800 are copies of the real models, which the owner asked for after
+  seeing the first version reuse the 1220's shapes and paint: "es diferente su dseño, replicalo", and
+  the same for the 1800 (L7 and L8). `src/render/ranger-drawings.ts` holds the side views in the units
+  of the kit drawings in each instruction manual, `ranger-shapes.ts` builds them, and
+  `ranger-livery.ts` paints them with shader masks declared in those same units. No photograph is
+  shipped and the maker's logo is left out. The 1220 keeps its own code, meshes and paint.
+- **Colour.** Each size has one accent, orange on the 850, red on the 1220 and green on the 1800, and
+  the colour picker replaces that accent alone. `factoryAccent(model)` says which it is.
 
 ## Consequences
+
+- The published length runs from the spinner to the tip of the swept fin. On the drawn sizes the
+  fuselage ends before it, so the tail hard point and the tail-wheel conversions moved forward with
+  the real stern.
+- The gear stations of both come from the drawings and photographs. The 1800's would leave a third of
+  its weight on the nose wheel, so the pair is set about 25 mm forward of where it is seen.
+- The 850 takes its published area and loading, which fix its weight at 290 g. Its real tailplane is
+  larger than the one flown, and its manual suggests about three times the throws. Both are recorded
+  in the data file and left alone, because they would change how it handles.
 
 - The core has one wheel radius for a tricycle. The 1800's smaller nose tyre is drawn with its axle
   lowered so that it meets the strip at the point the core solves.

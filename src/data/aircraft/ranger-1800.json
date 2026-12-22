@@ -116,25 +116,25 @@
   },
   "gear": {
     "provenance": "estimated",
-    "assumption": "Tricycle, metal mains, oversized wheels and a sprung nose leg are published; every dimension is provisional and read off the manual's drawings against the published span and length. The front view (page 10) gives a 0.454 m track. The cover view puts the nose wheel about 0.22 m behind the spinner's tip and the mains 0.55 m behind it, 0.25 m ahead of the CG and 0.06 m behind it, which leaves 19 percent of the weight on the nose. The same views give main wheels of about 110 mm. The nose wheel is drawn smaller there, but the core has one radius for all three, so its contact point is right and only the drawing uses the smaller tyre. The CG stands 0.196 m above the strip, the 1220's height scaled by the span ratio. Springs are not modelled. Friction, rolling resistance and steering are the 1220's; the brake torque is scaled by weight and wheel radius. Settled with a tape.",
+    "assumption": "Tricycle, metal mains, oversized wheels and a sprung nose leg are published; every dimension is provisional and read off the manual's drawings against the published span and length. The front view (page 10) gives a 0.454 m track. The cover view gives a wheelbase of about 0.30 m with the nose wheel 0.205 m behind the spinner's tip, and the kit's side view (page 3) puts that tip 0.40 m ahead of the CG. That would leave a third of the weight on the nose, so the pair is moved forward: 0.225 m ahead of the CG and 0.073 m behind it, 24 percent. The kit drawing gives main wheels of 100 mm and the cover view 104 mm, the size used. The nose wheel is drawn smaller there, but the core has one radius for all three, so its contact point is right and only the drawing uses the smaller tyre. The CG stands 0.225 m above the strip, from the main legs' drop in the kit drawing and the maker's photographs. Springs are not modelled. Friction, rolling resistance and steering are the 1220's; the brake torque is scaled by weight and wheel radius. Settled with a tape.",
     "layout": "tricycle",
-    "mainWheelArmBehindCg": 0.06,
-    "noseWheelArmAheadOfCg": 0.25,
+    "mainWheelArmBehindCg": 0.073,
+    "noseWheelArmAheadOfCg": 0.225,
     "halfTrack": 0.227,
-    "wheelRadius": 0.055,
-    "axleHeightBelowCg": 0.141,
+    "wheelRadius": 0.052,
+    "axleHeightBelowCg": 0.173,
     "tyreFrictionCoefficient": 0.6,
     "rollingResistanceCoefficient": 0.03,
-    "brakeTorquePerWheelNm": 0.157,
+    "brakeTorquePerWheelNm": 0.149,
     "steeringLimitRad": 0.35
   },
   "tailHardPoint": {
     "provenance": "estimated",
-    "assumption": "Provisional, as on the 1220: the lowest point of the drawn tail cap, one published length behind the spinner. See docs/adr/0007-tail-hard-point-and-fifth-damage-zone.md.",
+    "assumption": "Provisional, the lowest point of the drawn stern. The kit's side view ends the fuselage ahead of the rudder, 1.15 m behind the spinner: the published length runs on to the swept fin's tip. See docs/adr/0007-tail-hard-point-and-fifth-damage-zone.md.",
     "offset": {
-      "x": -0.8545,
+      "x": -0.7485,
       "y": 0.0,
-      "z": 0.0218
+      "z": 0.016
     }
   },
   "derivatives": {

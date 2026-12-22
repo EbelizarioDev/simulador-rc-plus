@@ -86,17 +86,15 @@ paint=mix(paint,vec3(.005,.008,.014),band(glaze,.0013));
 paint*=1.-.35*band(y-.093,.004);
 `;
 
-const CHEQUERS = `float checkX=bottom>.5 ? .0095 : .0014;
-float chess=rangeMask(z,.477,.585)*rangeMask(x,checkX,checkX+.054);
-float cells=sin((z-.477)*116.355)*sin((x-checkX)*116.355);
-paint=mix(paint,navy,chess*edge(cells));
-`;
-
 const WING = `
 float bottom=1.-edge(y-.096);
 float white=max(edge(x-.001),max(edge(.069-z),edge(z-.585)));
 paint=mix(rangerPaint,ivory,max(white,bottom));
-${CHEQUERS}// The real foam wing has moulded, shallow ribs near the trailing edge.
+float checkX=bottom>.5 ? .0095 : .0014;
+float chess=rangeMask(z,.477,.585)*rangeMask(x,checkX,checkX+.054);
+float cells=sin((z-.477)*116.355)*sin((x-checkX)*116.355);
+paint=mix(paint,navy,chess*edge(cells));
+// The real foam wing has moulded, shallow ribs near the trailing edge.
 float ribs=sin((z-.08)*445.);
 float relief=rangeMask(z,.081,.584)*rangeMask(x,-.130,-.086);
 paint*=1.-.065*relief*max(ribs,0.)*(1.-smoothstep(.002,.008,fwidth(z)));
@@ -121,46 +119,50 @@ paint=mix(paint,ivory,band(cap+.011,.002)*edge(-x-.542)*edge(-.559-x+.44*y));
 paint*=1.-.25*band(x+.477+.43*y,.0006);
 `;
 
-// On the largest size flaps and ailerons are separate parts with real gaps, so the
-// painted hinge goes and the moulded ribs cover both of them. Its rounded leading edge
-// also shows where the two chequer patterns meet: blend them, as one shifted pattern
-// has no usable pixel derivative across the join.
-const CUT_WING = WING.replace(CHEQUERS,`
-float across=sin((z-.477)*116.355)*rangeMask(z,.477,.585);
-float over=edge(across*sin((x-.0014)*116.355))*rangeMask(x,.0014,.0554);
-float under=edge(across*sin((x-.0095)*116.355))*rangeMask(x,.0095,.0635);
-paint=mix(paint,navy,mix(over,under,bottom)*rangeMask(z,.477,.585));
-`).replace('rangeMask(z,.081,.584)*rangeMask(x,-.130,-.086)','rangeMask(z,.063,.562)*rangeMask(x,-.127,-.092)')
-  .replace('paint*=1.-.24*band(x+.07666,.00055)*rangeMask(z,.3965,.5932);','');
+const DYES = { body: BODY, wing: WING, tail: TAIL, fin: FIN };
 
-const DYES = { body: BODY, wing: WING, cutWing: CUT_WING, tail: TAIL, fin: FIN };
+/** The 1220's own red, in the renderer's linear light. */
+const RED = new Color(.79,.009,.014);
+
+export interface Skin {
+  readonly name: string;
+  /** Names the compiled shader, so meshes with the same paint share it. */
+  readonly program: string;
+  /** The one colour the picker changes. */
+  readonly accent: Color;
+  /** Declarations before the shader's main, after the common ones. */
+  readonly declare: string;
+  /** Sets `paint` and `glass` from `x`, `y`, `z` and `vPaint`. */
+  readonly dye: string;
+  /** Set when the paint's coordinates are not metres: the foam's grain then follows the mesh. */
+  readonly drawn?: boolean;
+}
 
 /** Standard Three lighting and shadows, with local paint masks instead of projecting one
  * generic texture over the entire aircraft. No external assets or canvas required. */
-export function paintRanger(
-  family: keyof typeof DYES,
-  toDrawing: ((point: Vector3) => void) | undefined,
-  ...meshes: Mesh[]
-): void {
+export function dress(skin: Skin, project: ((point: Vector3) => void) | undefined, meshes: readonly Mesh[]): void {
   const material = new MeshStandardMaterial({ roughness: .62 });
-  material.name = 'Ranger · ' + family;
-  material.customProgramCacheKey = () => 'ranger-skin-' + family;
-  const color = new Color(.79,.009,.014);
+  material.name = skin.name;
+  material.customProgramCacheKey = () => skin.program;
+  const color = skin.accent.clone();
   material.userData.rangerPaint = color;
+  const foam = skin.drawn ? 'vFoam' : 'vPaint';
+  const varying = skin.drawn ? 'varying vec3 vFoam;\n' : '';
   material.onBeforeCompile = shader => {
     shader.uniforms.rangerPaint = { value: color };
-    shader.vertexShader = 'attribute vec3 paintPoint; varying vec3 vPaint;\n' + shader.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vPaint = paintPoint;');
-    shader.fragmentShader = COMMON + (family === 'body' ? LETTERS : '') + shader.fragmentShader
+    shader.vertexShader = 'attribute vec3 paintPoint; varying vec3 vPaint;\n' + varying + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vPaint = paintPoint;'
+        + (skin.drawn ? '\n vFoam = position;' : ''));
+    shader.fragmentShader = COMMON + varying + skin.declare + shader.fragmentShader
       .replace('#include <color_fragment>', `
         float x=vPaint.x, y=vPaint.y, z=abs(vPaint.z);
         vec3 paint=ivory;
         float glass=0.;
-        ${DYES[family]}
+        ${skin.dye}
         // Stable, sub-millimetre variation. Fade it out as soon as it is unresolved.
-        float footprint=length(fwidth(vPaint));
+        float footprint=length(fwidth(${foam}));
         float detail=1.-smoothstep(.0004,.0017,footprint);
-        vec3 cell=fract(floor(vPaint*1300.)*vec3(.1031,.1030,.0973));
+        vec3 cell=fract(floor(${foam}*1300.)*vec3(.1031,.1030,.0973));
         cell+=dot(cell,cell.yxz+33.33);
         float grain=(fract((cell.x+cell.y)*cell.z)-.5)*detail*(1.-glass);
         diffuseColor.rgb=paint*(1.+.055*grain);
@@ -181,10 +183,16 @@ export function paintRanger(
     const paint = new BufferAttribute(new Float32Array(p.count * 3), 3);
     for (let i = 0; i < p.count; i++) {
       point.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);
-      toDrawing?.(point);
+      project?.(point);
       paint.setXYZ(i,point.x,point.y,point.z);
     }
     mesh.geometry.setAttribute('paintPoint',paint);
     mesh.material = material;
   }
+}
+
+/** The 1220's red over white. */
+export function paintRanger(family: keyof typeof DYES, ...meshes: Mesh[]): void {
+  dress({ name: 'Ranger · ' + family, program: 'ranger-skin-' + family, accent: RED,
+    declare: family === 'body' ? LETTERS : '', dye: DYES[family] },undefined,meshes);
 }

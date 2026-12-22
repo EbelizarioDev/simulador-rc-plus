@@ -9,6 +9,13 @@ import { mount, rod, standard } from './model-parts';
 /** The wing the small parts were sized on. */
 const REFERENCE_CHORD_M = .187;
 
+/** A wing whose panels are already cut and hinged: the kit then only adds its fittings. */
+export interface FlapSeat {
+  /** The hinge line at a station: the middle of the section there and half its thickness. */
+  readonly hinge: (absZ: number) => { x: number; y: number; half: number; leadingX: number; chord: number };
+  readonly halfAt: (x: number, absZ: number) => number;
+}
+
 /**
  * Fit the flap kit to a wing that left the factory without flaps.
  *
@@ -18,20 +25,24 @@ const REFERENCE_CHORD_M = .187;
  * round nose on the hinge line. The panels are the model's own flap meshes, so whatever paints the
  * wing paints them with the colour that was there.
  */
-export function fitFlapKit(model: AirframeModel, rootZ: number): AirframeModel {
+export function fitFlapKit(model: AirframeModel, rootZ: number, seat?: FlapSeat): AirframeModel {
   const { group, parts, flaps, dimensions: d } = model;
   if (!flaps || !d.flaps) throw new Error('fitFlapKit: this aircraft declares no flaps');
   const { wing } = d;
   const { outerZ } = d.flaps;
-  const hinge = (z: number) => {
+  const hinge = seat?.hinge ?? ((z: number) => {
     const { leadingX, chord } = panelPlanformAt(wing,z);
     const x = d.flaps!.hingeX;
     const { middle, half } = wingSkinAt(wing,(leadingX-x)/chord,z);
     return { x, y: middle, half, leadingX, chord };
-  };
+  });
+  const halfAt = seat?.halfAt ?? ((x: number, z: number) => {
+    const { leadingX, chord } = panelPlanformAt(wing,z);
+    return wingSkinAt(wing,(leadingX-x)/chord,z).half;
+  });
   const k = wing.rootChord/REFERENCE_CHORD_M;
   const gap = .0007*k, slit = .0009*k;
-  parts.wing.geometry = wingGeometry(d,{ innerZ: rootZ, outerZ, keep: (z) => {
+  if (!seat) parts.wing.geometry = wingGeometry(d,{ innerZ: rootZ, outerZ, keep: (z) => {
     const { x, half, leadingX, chord } = hinge(z);
     return (leadingX-x-half-gap)/chord;
   } });
@@ -55,15 +66,15 @@ export function fitFlapKit(model: AirframeModel, rootZ: number): AirframeModel {
   const updates: (() => void)[] = [];
   for (const side of [1,-1] as const) {
     const flap = side > 0 ? flaps.right : flaps.left;
-    local(flap,panel(side));
+    if (!seat) local(flap,panel(side));
     for (const t of [.1,.5,.9]) {
       const z = rootZ+(outerZ-rootZ)*t;
-      const { x, y, half, leadingX, chord } = hinge(z);
+      const { x, y, half } = hinge(z);
       const wide = .0028*k;
       knuckles.push(rod([x,y,side*z-wide],[x,y,side*z+wide],half+.0006*k,half+.0006*k,20));
       // The fixed leaf lies on both skins of the wing.
       const leaf = .012*k, middle = x+half+leaf*.42;
-      const skin = wingSkinAt(wing,(leadingX-middle)/chord,z).half;
+      const skin = halfAt(middle,z);
       for (const up of [1,-1]) {
         knuckles.push(new BoxGeometry(leaf,.0008*k,2*wide).translate(middle,y+up*(skin+.0002*k),side*z));
       }
@@ -71,7 +82,7 @@ export function fitFlapKit(model: AirframeModel, rootZ: number): AirframeModel {
     const z = rootZ+(outerZ-rootZ)*.3;
     const at = hinge(z);
     const servoX = at.x+.05*k;
-    const under = wingSkinAt(wing,(at.leadingX-servoX)/at.chord,z).half;
+    const under = halfAt(servoX,z);
     plates.push(new BoxGeometry(.026*k,.0012*k,.014*k).translate(servoX+.004*k,at.y-under-.0002*k,side*z));
     updates.push(linkFlap(group,{
       flap, scale: k, arm: under+.0095*k,
