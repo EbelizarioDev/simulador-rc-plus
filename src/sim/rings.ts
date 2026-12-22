@@ -1,6 +1,6 @@
 import type { FlightState } from '../core/simulation';
 
-export type Circuit = 'level' | 'slalom';
+export type Circuit = 'level' | 'slalom' | 'sprint';
 export interface Ring {
   readonly x: number;
   readonly east: number;
@@ -22,6 +22,11 @@ export const courses: Record<Circuit, { name: string; rings: readonly Ring[] }> 
   slalom: {
     name: 'Eslalon',
     rings: line(3.1, [[0,18], [3,18.8], [5.3,19.5], [1,18.1], [-4.5,16.4], [-3.4,16.6], [2.3,19.4], [0,19]]),
+  },
+  sprint: {
+    name: 'Contrarreloj',
+    rings: line(3.2, [[0,18], [2.5,19], [4.2,20], [-1,19.4], [-3.5,17.8],
+      [0,17], [3,18.2], [2,20], [-2,19], [0,18]]),
   },
 };
 

@@ -1,6 +1,7 @@
 import type { FlightState } from '../core/simulation';
 import type { Vec3 } from '../core/frames';
 import { beats, RingRun, type Circuit, type RingReview } from '../sim/rings';
+import { beatsTrial } from '../sim/time-trial';
 import type { AppFlight } from './flight';
 import type { FlightHistory } from './history';
 import cruise from '../lessons/definitions/straight-and-level.json' with { type: 'json' };
@@ -11,6 +12,7 @@ export const ringStart = (cub: boolean) => ({
 
 export interface BestPass extends RingReview {
   readonly trace: readonly Vec3[];
+  readonly start: number;
 }
 
 /** Session records belong to one configuration and course. A rewind or a handover
@@ -21,6 +23,7 @@ export class RingPractice {
   private wind: AppFlight['weather'] | undefined;
   private effect: number | undefined;
   run: RingRun | undefined;
+  startTime = 0;
   previous: BestPass | undefined;
   improved = false;
   assisted = false;
@@ -31,6 +34,7 @@ export class RingPractice {
 
   start(course: Circuit, instructor?: RingReview): void {
     const { flight } = this;
+    this.startTime = flight.state.time;
     this.run = new RingRun(course, flight.state);
     if (instructor) this.run.passes.push(...instructor.passes.filter(p => p.time <= flight.state.time));
     this.assisted = !!instructor;
@@ -66,12 +70,16 @@ export class RingPractice {
     }
     if (!run.observe(flight.state)) return false;
     if (run.done && !this.assisted && run.passes.some(p => p.points > 0)
-      && (!this.previous || beats(run.passes, this.previous.passes))) {
+      && (!this.previous || (run.course === 'sprint'
+        ? beatsTrial(run.passes, this.startTime, this.previous.passes, this.previous.start)
+        : beats(run.passes, this.previous.passes)))) {
       const trace = this.history.track.map(frame => frame.state.position);
       trace.push(flight.state.position);
       this.improved = true;
       const records = this.best.get(flight.aircraft) ?? {};
-      records[run.course] = { course: run.course, passes: run.passes.slice(), trace };
+      records[run.course] = {
+        course: run.course, passes: run.passes.slice(), trace, start: this.startTime,
+      };
       this.best.set(flight.aircraft, records);
     }
     return true;

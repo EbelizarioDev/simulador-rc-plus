@@ -7,10 +7,71 @@ import { FlightHistory } from '../../src/app/history';
 import { flyExample } from '../../src/app/instructor';
 import { RingPractice, ringStart } from '../../src/app/ring-practice';
 import { RingGuide } from '../../src/render/ring-guide';
-import { beats, courses, rankPasses, RingRun } from '../../src/sim/rings';
+import { beats, courses, rankPasses, RingRun, type Circuit } from '../../src/sim/rings';
 
 const point = (x: number, east: number, height: number, time: number) =>
   initialState({ position: vec3(x, east, -height), time });
+
+/** Fly a full course through the public practice surface, missing chosen rings. */
+function flyRound(
+  flight: AppFlight, history: FlightHistory, practice: RingPractice,
+  course: Circuit, times: readonly number[], missed: readonly number[] = [],
+): void {
+  flight.startAt(ringStart(false));
+  history.observe(flight, false);
+  practice.start(course);
+  const rings = courses[course].rings;
+  times.forEach((time, index) => {
+    const ring = rings[index]!;
+    const lift = missed.includes(index) ? ring.radius + 2 : 0;
+    flight.state = point(ring.x, ring.east, ring.height + lift, time);
+    practice.observe();
+    history.observe(flight, false);
+  });
+  expect(practice.run?.done).toBe(true);
+}
+
+describe('ring practice records', () => {
+  it('ranks Contrarreloj by lowest total, counting the miss penalty from each start', () => {
+    const f = new AppFlight();
+    const history = new FlightHistory();
+    const practice = new RingPractice(f, history);
+    const rings = courses.sprint.rings;
+    flyRound(f, history, practice, 'sprint', rings.map((_, i) => (i + 1) * 2));
+    expect(practice.improved).toBe(true);
+    // Faster, but two misses add 6 s: 15 + 6 = 21 s loses to the clean 20 s.
+    flyRound(f, history, practice, 'sprint', rings.map((_, i) => (i + 1) * 1.5), [0, 4]);
+    expect(practice.improved).toBe(false);
+    expect(practice.previous?.passes.at(-1)?.time).toBe(20);
+    // 10 s with one miss is 13 s total, which beats the clean 20 s.
+    flyRound(f, history, practice, 'sprint', rings.map((_, i) => (i + 1) * 1), [0]);
+    expect(practice.improved).toBe(true);
+    f.startAt(ringStart(false));
+    history.observe(f, false);
+    practice.start('sprint');
+    expect(practice.previous?.passes.at(-1)?.time).toBe(10);
+    expect(practice.previous?.start).toBe(0);
+  });
+
+  it.each(['level', 'slalom'] as const)(
+    'keeps %s records ranked by hits, points and time',
+    course => {
+      const f = new AppFlight();
+      const history = new FlightHistory();
+      const practice = new RingPractice(f, history);
+      const rings = courses[course].rings;
+      flyRound(f, history, practice, course, rings.map((_, i) => (i + 1) * 2));
+      expect(practice.improved).toBe(true);
+      // A faster run with fewer hits cannot replace the clean record.
+      flyRound(f, history, practice, course, rings.map((_, i) => (i + 1) * 1), [0]);
+      expect(practice.improved).toBe(false);
+      expect(practice.previous?.passes.at(-1)?.time).toBe(16);
+      // Same hits and points, shorter elapsed time: the record improves.
+      flyRound(f, history, practice, course, rings.map((_, i) => (i + 1) * 1.5));
+      expect(practice.improved).toBe(true);
+    },
+  );
+});
 
 describe('ring courses', () => {
   it('measures in the plane of the ring and scores each only once, forward', () => {
@@ -111,14 +172,14 @@ describe('ring courses', () => {
   it('moves the amber ring into NED position without allocating more objects or showing stale gates', () => {
     const guide = new RingGuide();
     const target = guide.group.getObjectByName('targetRing')!;
-    for (const kind of ['level', 'slalom', 'level'] as const) {
+    for (const kind of ['level', 'slalom', 'sprint', 'level'] as const) {
       for (const [index, ring] of courses[kind].rings.entries()) {
         guide.show(kind, index);
         expect(target.position.toArray()).toEqual([ring.x, ring.height, ring.east]);
         expect(target.scale.x).toBe(ring.radius);
         expect(guide.group.children).toHaveLength(5);
       }
-      guide.show(kind, 8);
+      guide.show(kind, courses[kind].rings.length);
       expect(guide.group.visible).toBe(false);
     }
   });

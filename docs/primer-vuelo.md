@@ -23,6 +23,10 @@ Elige **Teclado**, pulsa **M** para pasar a la PA-18 y después **H** para entra
 
 El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
 
+## Contrarreloj de aros
+
+En **Práctica → Misiones** elige **Contrarreloj**. Tras la cuenta atrás de 3, 2, 1, ¡Ya! el vuelo se reanuda solo para cruzar diez aros. El cronómetro corre desde la salida, cada aro muestra su parcial y cada aro fallado suma 3 s al total. El récord de la sesión se guarda por el menor total.
+
 ## Una visita al estacionamiento
 
 En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.

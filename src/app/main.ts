@@ -160,6 +160,7 @@ import { LandingPanel } from './landing-panel';
 import { RingPanel } from './ring-panel';
 import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
+import { countdownLabel } from '../sim/time-trial';
 import { PA18_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
@@ -682,8 +683,16 @@ export function startViewer(host: FrameHost): void {
   const landing = new LandingPanel(flight, history);
   const rings = new RingPanel(flight, history);
   viewer.scene.add(landing.guide.group, rings.guide.group);
-  const startRings = (course: Circuit): void => {
-    if (lesson.active) return;
+  let countdownEnd: number | undefined;
+  let yaUntil: number | undefined;
+  const clearCountdown = (): void => {
+    countdownEnd = undefined;
+    yaUntil = undefined;
+    rings.countdown = undefined;
+  };
+  const startRings = (course: Circuit): boolean => {
+    if (lesson.active) return false;
+    clearCountdown();
     landing.close();
     pilot.centre();
     flight.startAt(ringStart(selected.id === PA18_ID));
@@ -692,14 +701,30 @@ export function startViewer(host: FrameHost): void {
     reposition();
     rings.start(course);
     lastDraw = -Infinity;
+    return true;
   };
-  for (const kind of ['level', 'slalom'] as const) deck.bind('fly-' + kind, () => startRings(kind));
+  const beginSprint = (): void => {
+    if (!startRings('sprint')) return;
+    countdownEnd = host.now() + 3000;
+    yaUntil = undefined;
+    rings.countdown = countdownLabel(3000);
+    rings.update();
+  };
+  for (const kind of ['level', 'slalom'] as const) deck.bind('fly-' + kind, () => { startRings(kind); });
+  deck.bind('mission-sprint', beginSprint);
   deck.bind('ring-again', () => {
-    if (rings.practice.run) startRings(rings.practice.run.course);
+    const run = rings.practice.run;
+    if (!run) return;
+    if (run.course === 'sprint') beginSprint();
+    else startRings(run.course);
   });
-  deck.bind('ring-close', () => rings.close());
+  deck.bind('ring-close', () => {
+    clearCountdown();
+    rings.close();
+  });
   const startTraining = (): void => {
     if (lesson.active) return;
+    clearCountdown();
     rings.close();
     pilot.centre();
     flight.startPractice('final', approach.start);
@@ -726,6 +751,7 @@ export function startViewer(host: FrameHost): void {
   deck.bind('fault-clear', () => changeFault('normal'));
   deck.bind('glide', () => {
     if (lesson.active || calibration.isOpen) return;
+    clearCountdown();
     landing.close();
     rings.close();
     pilot.centre();
@@ -1114,6 +1140,36 @@ export function startViewer(host: FrameHost): void {
 
   const frame = (): void => {
     const now = host.now();
+    const ringsActive = rings.practice.run !== undefined && rings.practice.active;
+    if (countdownEnd !== undefined) {
+      if (!ringsActive) clearCountdown();
+      else if (!paused) {
+        clearCountdown();
+        rings.update();
+      } else if (now >= countdownEnd) {
+        countdownEnd = undefined;
+        yaUntil = now + 1000;
+        rings.countdown = '¡Ya!';
+        pause(false);
+        rings.update();
+      } else {
+        const label = countdownLabel(countdownEnd - now);
+        if (rings.countdown !== label) {
+          rings.countdown = label;
+          rings.update();
+        }
+      }
+    }
+    if (yaUntil !== undefined) {
+      if (now >= yaUntil || !ringsActive) {
+        yaUntil = undefined;
+        rings.countdown = undefined;
+        if (rings.practice.run) rings.update();
+      } else if (rings.countdown !== '¡Ya!') {
+        rings.countdown = '¡Ya!';
+        rings.update();
+      }
+    }
     multiplayer.tick(now, !onboarding.isOpen && !viewer.inspecting && !replay.active &&
       !intro.active && !station.active && !parking.active);
     const running = !paused && !onboarding.isOpen && !document.hidden && !replay.active;

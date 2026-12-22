@@ -1,0 +1,48 @@
+# Misiones arcade, avión deportivo y carrera multijugador
+
+Bloque pedido el 22 de diciembre de 2026: funciones visibles para la gente. Rama `plus`. Lee hasta `## Log`.
+Orden: misiones de aros, toma y limbo → globos y saquito → avión deportivo → carrera multijugador → entrega.
+
+## Specs
+
+- **S1** — "Menú Misiones: contrarreloj, precisión, limbo". Propuesta aceptada (L3):
+  - Contrarreloj de aros: "Cuenta atrás, cronómetro, tiempos parciales en cada aro, penalización por aro fallado y récord".
+  - Concurso de toma de precisión: "Varios intentos seguidos con las mismas condiciones, distancia a la diana y tabla de clasificación. Un rebote o una ida al aire penalizan."
+  - Limbo: "Pasar bajo una barra cada vez más baja; si la tocas, el avión se rompe con el despiece que ya existe".
+- **S2** — "Globos y bombardeo de saquito". Propuesta aceptada (L3):
+  - Revienta globos: "Globos repartidos por el campo que estallan al tocarlos, con contador y tiempo".
+  - Bombardeo de saquito: "Soltar un saquito con una tecla sobre una diana y puntuar por cercanía".
+- **S3** — "Avión deportivo de ala baja". Propuesta aceptada (L3): "Deportivo de ala baja con hélice (estilo acrobático tipo Extra o Edge)", con el mismo modelo de hélice y tren. Al principio funciona en vuelo libre y en las misiones. La escuela y el multijugador siguen pensados para el Ranger. Modelo elegido por el piloto (L4): "Acrobático tipo Extra 300 (~1,2 m)".
+- **S4** — "Carrera multijugador". Propuesta aceptada (L3): "salida sincronizada, vueltas y resultados, aprovechando las salas que ya existen".
+- **S5** — Reglas del proyecto: textos en español sin nombres de marca (R8); el HTML portátil funciona sin conexión; pruebas por la interfaz pública; compilaciones de prueba fuera de `dist`; al terminar `npm run abrir`.
+
+## Tasks
+
+| ID | Specs | Ruta | Estado | Commit |
+|---|---|---|---|---|
+| T1 | S1, S5 | worker (context backstop) | en curso | |
+| T2 | S1, S5 | inline | pendiente | |
+| T3 | S1, S5 | inline | pendiente | |
+| T4 | S2, S5 | inline | pendiente | |
+| T5 | S2, S5 | inline | pendiente | |
+| T6 | S3, S5 | por decidir | pendiente | |
+| T7 | S3, S5 | por decidir | pendiente | |
+| T8 | S4, S5 | por decidir | pendiente | |
+| T9 | S1–S5 | inline | pendiente | |
+
+- T1: menú Misiones y contrarreloj de aros. Diseño: recorrido `sprint` «Contrarreloj» de 10 aros en `src/sim/rings.ts`; lógica pura en `src/sim/time-trial.ts` (total = transcurrido + 3 s por aro fallado, parciales, récord por menor total, rótulos 3-2-1-¡Ya!); cuenta atrás de 3 s con el vuelo en pausa que lo reanuda sola; pestaña «Misiones» en Práctica. Prueba roja: `tests/unit/time-trial.test.ts`.
+- T2: concurso de toma de precisión.
+- T3: limbo con barra física (índice de obstáculos y despiece) y paso puntuado.
+- T4: revienta globos.
+- T5: bombardeo de saquito.
+- T6: avión deportivo, datos de vuelo, registro y pruebas de física.
+- T7: avión deportivo, modelo 3D, pintura, hangar y selector.
+- T8: carrera multijugador sobre las salas existentes.
+- T9: build, `dist/Simulador-RC-Plus.html`, README, `docs/plan-plus.md` y `odd/HANDOFF.md`.
+
+## Log
+
+- **L1** (piloto): "Revisa si no hay alguna otra feature pendiente. Quiero hacer cosas que la gente pueda ver, nuevos modelos tal vez, misiones más arcade sandbox, cosas así, propón que hacer"
+- **L2** (piloto): "dale"
+- **L4** (piloto): "Acrobático tipo Extra 300 (~1,2 m)".
+- **L3** (piloto, selección múltiple): "Menú Misiones: contrarreloj, precisión, limbo", "Globos y bombardeo de saquito", "Avión deportivo de ala baja", "Carrera multijugador". Mapa de reutilización: aros en `src/sim/rings.ts` y `src/app/ring-practice.ts`; toma en `src/sim/landing-run.ts` y `src/app/landing-practice.ts`; obstáculos en `src/render/obstacles.ts`; despiece en `src/render/breakup.ts`; salas en `src/app/multiplayer.ts`; avión nuevo en `src/data/aircraft/registry.ts` y `ShapeProfile` en `src/render/geometry.ts`.
