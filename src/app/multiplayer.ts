@@ -3,12 +3,17 @@ import type { Field } from '../render/fields';
 import type { AppFlight } from './flight';
 import { names } from './field-panel';
 import { paints, repaint, Traffic, type PilotInfo } from './traffic';
+import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './race-client';
 
 const el = (id:string) => document.getElementById(id)!;
 const input = (id:string) => el(id) as HTMLInputElement;
 const messages = ['¡Despego!', 'Voy a aterrizar', 'Pista libre', '¡Buen vuelo!'];
-interface Room { room:string; title:string; field:Field; listed:boolean; seat:number; pilots:PilotInfo[] }
+interface Room {
+  room:string; title:string; field:Field; listed:boolean; seat:number; pilots:PilotInfo[];
+  race?:RaceState; serverNow?:number;
+}
 interface Listing extends Room { total:number }
+interface RaceHost { place(east:number):void; hold():void; release():void }
 
 class Failure extends Error {
   constructor(message:string, readonly status:number) { super(message); }
@@ -51,10 +56,22 @@ export class Multiplayer {
   private roster = '';
   private expired = false;
   private failureSince: number | undefined;
+  private readonly raceClient: RaceClient;
+  private serverOffset = 0;
+  private raceBusy = false;
 
   constructor(private viewer: Viewer, private flight: AppFlight,
       private setup: (field:Field,east:number)=>void,
-      private readonly resetAircraft?: () => void) {
+      private readonly resetAircraft?: () => void,
+      raceHost?: RaceHost) {
+    const hooks: RaceHooks = {
+      place: raceHost?.place ?? (() => {}),
+      hold: raceHost?.hold ?? (() => {}),
+      release: raceHost?.release ?? (() => {}),
+      report: (report) => this.reportRace(report),
+    };
+    this.raceClient = new RaceClient(viewer.scene, flight, hooks,
+      () => viewer.fields.invalidateObstacles());
     for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
       const caption = document.createElement('div');
       caption.textContent = 'Color del Ranger';
@@ -71,6 +88,8 @@ export class Multiplayer {
       });
     }
     this.choose(0);
+    const raceButton = el('race-start') as HTMLButtonElement;
+    raceButton.onclick = () => { raceButton.blur(); void this.startRace(); };
     if (!this.enabled) {
       el('online-mode').hidden = false;
       el('online-mode').onclick = () => { location.href = 'https://ranger-rc-plus.jokeybutterfly4.chatgpt.site/'; };
@@ -150,6 +169,12 @@ export class Multiplayer {
   }
 
   get connected(): boolean { return !!this.room; }
+  get raceActive(): boolean { return this.raceClient.active; }
+  get rewindBlocked(): boolean { return this.raceClient.blocksRewind; }
+  get raceCountdown(): boolean { return this.raceClient.countdown; }
+
+  /** Called after each fixed physics step so the race sees every sample. */
+  observeRace(): void { this.raceClient.observe(); }
 
   private browse(on:boolean): void {
     if (this.busy || this.connected) return;
@@ -227,11 +252,13 @@ export class Multiplayer {
     el('directory').inert = true;
     el('network-error').textContent = 'Conectando…';
     try {
+      const sentAt = this.now;
       const room = await api<Room & {token:string}>({
         action: code === undefined ? 'create' : 'join', room:code,
         color:this.color, name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
         field:input('room-field').value, listed:input('listed').checked,
       });
+      this.applyServerTime(room.serverNow, sentAt);
       this.room = room;
       this.token = room.token;
       history.replaceState(null,'','#'+room.room);
@@ -262,6 +289,34 @@ export class Multiplayer {
     this.token = '';
   }
 
+  private applyServerTime(serverNow: number | undefined, sentAt: number): void {
+    if (typeof serverNow !== 'number') return;
+    this.serverOffset = serverNow - (sentAt + this.now) / 2;
+  }
+
+  private async startRace(): Promise<void> {
+    if (!this.room || !this.token || this.raceBusy) return;
+    this.raceBusy = true;
+    const sentAt = this.now;
+    try {
+      const data = await api<Room>({action:'race-start',room:this.room.room,token:this.token});
+      this.applyServerTime(data.serverNow, sentAt);
+      this.receive(data);
+    } catch (error) {
+      el('room-status').textContent = (error as Error).message;
+    } finally { this.raceBusy = false; }
+  }
+
+  private async reportRace(report: RaceReport): Promise<void> {
+    if (!this.room || !this.token) throw new Error('Sin sala');
+    const sentAt = this.now;
+    const data = await api<Room>({
+      action:'race-report', room:this.room.room, token:this.token, ...report,
+    });
+    this.applyServerTime(data.serverNow, sentAt);
+    this.receive(data);
+  }
+
   handleKey(event:KeyboardEvent): boolean {
     if (!this.lobby.hidden) {
       if (event.key==='Escape' && !this.connected) {
@@ -280,6 +335,7 @@ export class Multiplayer {
     if (!this.enabled || this.expired) return;
     this.flying = flying;
     for (const peer of this.peers.values()) peer.show(flying);
+    this.raceClient.tick(now, now + this.serverOffset);
     if (now < this.next || this.busy) return;
     if (this.room) void this.sync();
     else if (!this.lobby.hidden && !el('directory-list').hidden) void this.refresh();
@@ -290,10 +346,13 @@ export class Multiplayer {
     const {position:p,attitude:q,velocity:v} = this.flight.state;
     const pose = this.flying ? [p.x,p.y,p.z,q.x,q.y,q.z,q.w,this.flight.controls.throttle,
       v.x,v.y,v.z,Number(this.flight.crashed),this.flight.generation] : null;
-    this.next = this.now + (this.flying && this.room!.pilots.length>1 ? 160 : 900);
+    const raceActive = this.room!.race?.status==='countdown' || this.room!.race?.status==='racing';
+    this.next = this.now + (raceActive ? 250 : this.flying && this.room!.pilots.length>1 ? 160 : 900);
     const radio = this.radio;
+    const sentAt = this.now;
     try {
       const data = await api<Room>({action:'sync',room:this.room!.room,token:this.token,pose,radio});
+      this.applyServerTime(data.serverNow, sentAt);
       if (this.radio===radio) this.radio = null;
       if (el('room-status').dataset.retry) {
         el('room-status').textContent = '';
@@ -314,13 +373,19 @@ export class Multiplayer {
         this.peers.clear();
         el('roster').replaceChildren();
         el('transmission').hidden = true;
-        if (this.expired) el('devices').hidden = el('invite').hidden = true;
+        if (this.expired) el('devices').hidden = el('invite').hidden = el('race-start').hidden = true;
       }
     } finally { this.busy = false; }
   }
 
   private receive(room: Room): void {
     this.room = room;
+    const raceButton = el('race-start') as HTMLButtonElement;
+    raceButton.hidden = false;
+    raceButton.disabled = room.race?.status==='countdown' || room.race?.status==='racing';
+    this.raceClient.receive(room.race, {
+      seat: room.seat, east: runwayPosition(room.seat), pilots: room.pilots,
+    }, this.now + this.serverOffset);
     const roster = room.pilots.map(p=>[p.name,p.seat,p.color,!!p.pose,p.pose?.[11],p.radio].join('/')).join('|');
     if (roster!==this.roster) {
       this.roster = roster;

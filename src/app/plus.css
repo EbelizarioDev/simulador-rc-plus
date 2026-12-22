@@ -354,8 +354,8 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   font-variant-numeric:tabular-nums; pointer-events:none;
 }
 .exercise strong { color:var(--mint) }
-#landing-live,#contest-live,#limbo-live,#balloon-live { float:right; color:#ffdf92 }
-#landing-last,#contest-last,#contest-extra,#limbo-last,#limbo-extra,#balloon-detail,#balloon-extra,#balloon-target { color:var(--ice); font-size:12px }
+#landing-live,#contest-live,#limbo-live,#balloon-live,#race-live { float:right; color:#ffdf92 }
+#landing-last,#contest-last,#contest-extra,#limbo-last,#limbo-extra,#balloon-detail,#balloon-extra,#balloon-target,#race-detail,#race-extra { color:var(--ice); font-size:12px }
 .exercise button { pointer-events:auto; cursor:pointer; border:0; border-radius:7px; font:600 13px var(--ui) }
 #landing-close,#ring-close,#contest-close,#limbo-close,#balloon-close { position:absolute; right:5px; top:5px; background:transparent; color:white; font-size:20px!important }
 #landing-again,#ring-again,#contest-again,#limbo-again,#balloon-again { margin-top:6px; padding:7px 16px; color:#10242c; background:var(--mint) }
@@ -527,15 +527,16 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {font-size:13px;padding:8px}
 }
 
-#contest-card,#limbo-card,#balloon-card,#bag-card { width:min(420px,94vw) }
+#contest-card,#limbo-card,#balloon-card,#bag-card,#race-card { width:min(420px,94vw) }
 #contest-detail,#limbo-detail,#balloon-detail,#bag-detail { color:white }
 #balloon-live,#bag-live { color:#ffdf92; float:right; font-weight:650 }
-#contest-table { border-collapse:collapse; width:100%; margin:8px 0 2px; font-size:12px }
-#contest-table th, #contest-table td { padding:3px 4px; text-align:right; border-top:var(--line) }
+#contest-table, #race-results { border-collapse:collapse; width:100%; margin:8px 0 2px; font-size:12px }
+#contest-table th, #contest-table td, #race-results th, #race-results td { padding:3px 4px; text-align:right; border-top:var(--line) }
 #contest-table th:first-child, #contest-table td:first-child,
-#contest-table th:nth-child(2), #contest-table td:nth-child(2) { text-align:left }
-#contest-table th { color:var(--ice); font-weight:600 }
-#contest-table td:nth-child(3) { color:var(--mint) }
+#contest-table th:nth-child(2), #contest-table td:nth-child(2),
+#race-results th:first-child, #race-results td:first-child { text-align:left }
+#contest-table th, #race-results th { color:var(--ice); font-weight:600 }
+#contest-table td:nth-child(3), #race-results td:last-child { color:var(--mint) }
 @media (max-width:919px) {
-  #contest-table { font-size:11px }
+  #contest-table, #race-results { font-size:11px }
 }

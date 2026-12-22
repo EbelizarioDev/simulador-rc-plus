@@ -8,6 +8,28 @@ const code = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), n => al
 const validName = (s, max) => typeof s === 'string' && s.trim() && s.length <= max && /^[\p{L}\p{N} ._\-]+$/u.test(s);
 const validPose = p => Array.isArray(p) && p.length === 13 && [0,1].includes(p[11]) && Number.isInteger(p[12]) && p.every(v => Number.isFinite(v) && Math.abs(v) < 100000)
   && Math.abs(Math.hypot(...p.slice(3,7))-1) < .01 && p[7] >= 0 && p[7] <= 1;
+const validReason = reason => typeof reason === 'string' && /^[\p{L} ]{1,24}$/u.test(reason);
+
+export const RACE_LAPS = 3;
+export const RACE_COUNTDOWN_MS = 5000;
+export const RACE_TIMEOUT_MS = 5 * 60 * 1000;
+export const RACE_MIN_LAP_MS = 3000;
+
+const idleRace = () => ({ status: 'idle', startAt: 0, laps: RACE_LAPS, results: [] });
+const terminal = result => result && (result.status === 'finished' || result.status === 'dnf');
+const statusRank = { finished: 0, racing: 1, dnf: 2 };
+function rankResults(results) {
+  return [...results].sort((a, b) => {
+    if (statusRank[a.status] !== statusRank[b.status]) return statusRank[a.status] - statusRank[b.status];
+    if (a.status === 'finished') {
+      return (a.timeMs - b.timeMs) || (b.laps - a.laps) || (a.seat - b.seat);
+    }
+    return (b.laps - a.laps) || (a.seat - b.seat);
+  });
+}
+const parseRace = row => row
+  ? { status: row.status, startAt: row.start_at, laps: row.laps, results: JSON.parse(row.results) }
+  : idleRace();
 
 export async function exchange(req, db, now = Date.now()) {
   const cutoff = now - 30000;
@@ -29,10 +51,154 @@ export async function exchange(req, db, now = Date.now()) {
   if (typeof room !== 'string' || !codePattern.test(room)) return fail('El código debe tener 8 caracteres.');
   const key = joining ? crypto.randomUUID() : token;
   if (typeof key !== 'string' || key.length !== 36) return fail('Sesión no válida', 403);
+
+  const loadRace = async () => {
+    const row = (await sql('SELECT status,start_at,laps,results FROM races WHERE room=?', room).all()).results[0];
+    return parseRace(row);
+  };
+  const saveRace = async race => {
+    race.results = rankResults(race.results);
+    await sql(`INSERT INTO races(room,status,start_at,laps,results,updated) VALUES(?,?,?,?,?,?)
+      ON CONFLICT(room) DO UPDATE SET status=excluded.status,start_at=excluded.start_at,
+      laps=excluded.laps,results=excluded.results,updated=excluded.updated`,
+      room, race.status, race.startAt, race.laps, JSON.stringify(race.results), now).run();
+  };
+  const activePilots = async () => (await sql(
+    'SELECT name,seat,color FROM pilots WHERE room=? AND seen>? ORDER BY seat', room, cutoff).all()).results;
+  const progressLaps = (race, seat) => race.results.find(result => result.seat === seat)?.laps ?? 0;
+  const putResult = (race, entry) => {
+    const index = race.results.findIndex(result => result.seat === entry.seat);
+    if (index >= 0) race.results[index] = entry;
+    else race.results.push(entry);
+  };
+  const settleRace = async (race, forceSave = false) => {
+    let changed = forceSave;
+    if (race.status === 'countdown' && now >= race.startAt) {
+      race.status = 'racing';
+      changed = true;
+    }
+    if (race.status === 'racing') {
+      const pilots = await activePilots();
+      if (now - race.startAt >= RACE_TIMEOUT_MS) {
+        for (const pilot of pilots) {
+          if (race.results.some(result => result.seat === pilot.seat && terminal(result))) continue;
+          putResult(race, {
+            seat: pilot.seat, name: pilot.name, color: pilot.color,
+            laps: progressLaps(race, pilot.seat), timeMs: null, status: 'dnf', reason: 'tiempo',
+          });
+          changed = true;
+        }
+        race.status = 'finished';
+        changed = true;
+      } else if (!pilots.length || pilots.every(pilot =>
+        race.results.some(result => result.seat === pilot.seat && terminal(result)))) {
+        race.status = 'finished';
+        changed = true;
+      }
+    }
+    if (changed) await saveRace(race);
+    return race;
+  };
+  const currentRace = async () => {
+    const race = await loadRace();
+    if (race.status === 'idle') return race;
+    return settleRace(race);
+  };
+  const roomQuery = () => sql(`SELECT name,seat,color,pose,previous,before,hit,seen,radio,sent,token=? AS me,title,field,listed
+    FROM pilots WHERE room=? AND seen>? ORDER BY seat`, key, room, cutoff);
+  const parseRows = rows => {
+    for (const row of rows) {
+      row.pose = JSON.parse(row.pose);
+      row.previous = JSON.parse(row.previous);
+      row.hit = JSON.parse(row.hit);
+    }
+    return rows;
+  };
+  const pilotsOf = rows => rows.map(({name,seat,color,pose,hit,seen,radio,sent}) =>
+    ({name,seat,color,pose:hit || pose, seen, radio:sent && now-sent < 5000 ? radio : null}));
+
   if (action === 'leave') {
+    const leaving = (await sql('SELECT name,seat,color FROM pilots WHERE room=? AND token=?', room, key).all()).results[0];
+    const race = await loadRace();
+    if (leaving && (race.status === 'countdown' || race.status === 'racing')) {
+      const existing = race.results.find(result => result.seat === leaving.seat);
+      if (!terminal(existing)) {
+        putResult(race, {
+          seat: leaving.seat, name: existing?.name ?? leaving.name, color: existing?.color ?? leaving.color,
+          laps: existing?.laps ?? 0, timeMs: null, status: 'dnf', reason: 'abandono',
+        });
+        await saveRace(race);
+      }
+    }
     await sql('DELETE FROM pilots WHERE room=? AND token=?',room,key).run();
+    if (race.status === 'racing') await settleRace(race);
     return reply({ok:true});
   }
+
+  if (action === 'race-start' || action === 'race-report') {
+    const member = (await sql('SELECT name,seat,color FROM pilots WHERE room=? AND token=? AND seen>?',
+      room, key, cutoff).all()).results[0];
+    if (!member) return fail('La sesión terminó o la sala ya no existe.', 410);
+    const race = await loadRace();
+    if (action === 'race-start') {
+      if (race.status !== 'idle') await settleRace(race);
+      if (race.status === 'countdown' || race.status === 'racing') {
+        return fail('La carrera ya está en marcha.', 409);
+      }
+      const next = { status: 'countdown', startAt: now + RACE_COUNTDOWN_MS, laps: RACE_LAPS, results: [] };
+      await saveRace(next);
+      const rows = parseRows((await roomQuery().all()).results);
+      const me = rows.find(row => row.me);
+      return reply({room, title:me.title, field:me.field, listed:!!me.listed, seat:me.seat,
+        pilots:pilotsOf(rows), serverNow:now, race:next});
+    }
+    if (race.status === 'idle') return fail('No hay carrera en marcha.', 409);
+    if (race.status === 'finished') return fail('La carrera terminó.', 409);
+    if (race.status === 'countdown' && now < race.startAt) return fail('La carrera aún no empieza.', 409);
+    if (now - race.startAt >= RACE_TIMEOUT_MS) return fail('La carrera terminó.', 409);
+    const { kind, laps, timeMs, reason } = body;
+    if (!['lap','finish','dnf'].includes(kind) || !Number.isInteger(laps) || laps < 0 || laps > race.laps) {
+      return fail('Reporte no válido.');
+    }
+    if (kind !== 'dnf' && (typeof timeMs !== 'number' || !Number.isFinite(timeMs))) {
+      return fail('Tiempo no válido.');
+    }
+    if (kind === 'dnf' && reason !== undefined && !validReason(reason)) {
+      return fail('Reporte no válido.');
+    }
+    const existing = race.results.find(result => result.seat === member.seat);
+    if (terminal(existing)) return fail('Reporte fuera de orden.', 409);
+    const previousLaps = existing?.laps ?? 0;
+    const previousTime = existing?.timeMs;
+    const entry = {
+      seat: member.seat, name: existing?.name ?? member.name, color: existing?.color ?? member.color,
+    };
+    if (kind === 'lap') {
+      if (laps < 1 || laps >= race.laps) return fail('Reporte no válido.');
+      if (laps <= previousLaps) return fail('Las vueltas deben avanzar.');
+      if (timeMs < laps * RACE_MIN_LAP_MS || (previousTime != null && timeMs <= previousTime)) {
+        return fail('Tiempo no válido.');
+      }
+      putResult(race, { ...entry, laps, timeMs, status: 'racing' });
+    } else if (kind === 'finish') {
+      if (laps !== race.laps) return fail('Reporte no válido.');
+      if (laps <= previousLaps) return fail('Las vueltas deben avanzar.');
+      if (timeMs < race.laps * RACE_MIN_LAP_MS || (previousTime != null && timeMs <= previousTime)) {
+        return fail('Tiempo no válido.');
+      }
+      putResult(race, { ...entry, laps, timeMs, status: 'finished' });
+    } else {
+      if (laps < previousLaps) return fail('Las vueltas deben avanzar.');
+      putResult(race, { ...entry, laps, timeMs: null, status: 'dnf', reason: reason ?? 'impacto' });
+    }
+    if (race.status === 'countdown') race.status = 'racing';
+    await settleRace(race, true);
+    const rows = parseRows((await roomQuery().all()).results);
+    const me = rows.find(row => row.me);
+    return reply({room, title:me.title, field:me.field, listed:!!me.listed, seat:me.seat,
+      pilots:pilotsOf(rows), serverNow:now, race});
+  }
+
   const statements = [];
   if (joining) {
     if (!validName(name,16)) return fail('Usa letras, números, espacios, puntos o guiones en tu nombre.');
@@ -61,19 +227,13 @@ export async function exchange(req, db, now = Date.now()) {
         sent=CASE WHEN ? IS NULL THEN sent ELSE ? END
         WHERE token=? AND room=? AND seen>?`,now,pose?.[12] ?? null,pose && JSON.stringify(pose),message,message,now,key,room,cutoff));
   } else return fail('Acción no válida.');
-  statements.push(sql(`SELECT name,seat,color,pose,previous,before,hit,seen,radio,sent,token=? AS me,title,field,listed
-    FROM pilots WHERE room=? AND seen>? ORDER BY seat`,key,room,cutoff));
-  const rows = (await db.batch(statements)).at(-1).results;
+  statements.push(roomQuery());
+  const rows = parseRows((await db.batch(statements)).at(-1).results);
   const me = rows.find(row => row.me);
   if (!me) {
     if (creating) return fail('Vuelve a crear la sala.',409);
     if (joining && rows.length) return fail('La sala está llena.',409);
     return fail('La sesión terminó o la sala ya no existe.',410);
-  }
-  for (const row of rows) {
-    row.pose = JSON.parse(row.pose);
-    row.previous = JSON.parse(row.previous);
-    row.hit = JSON.parse(row.hit);
   }
   if (action === 'sync') {
     for (const other of rows) {
@@ -93,10 +253,10 @@ export async function exchange(req, db, now = Date.now()) {
       }
     }
   }
+  const race = await currentRace();
   return reply({room, title:me.title, field:me.field, listed:!!me.listed, seat:me.seat,
     ...(joining ? {token:key} : {}),
-    pilots:rows.map(({name,seat,color,pose,hit,seen,radio,sent}) =>
-      ({name,seat,color,pose:hit || pose, seen, radio:sent && now-sent < 5000 ? radio : null}))});
+    pilots:pilotsOf(rows), serverNow:now, race});
 }
 
 export function handle(request, db, page) {

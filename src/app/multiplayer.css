@@ -61,7 +61,9 @@
 #lobbies #room-name {font-size:clamp(32px,3.6vw,50px);margin:0}
 #squad-panel {font:15px/1.4 var(--ui);color:white}
 #ready-panel {margin:23px 0;padding:18px 0;border-block:var(--line)}
-#squad-panel #invite,#squad-panel #leave,#squad-panel #radio button {min-height:38px;padding:8px 12px;font-size:14px}
+#squad-panel #invite,#squad-panel #leave,#squad-panel #race-start,#squad-panel #radio button {min-height:38px;padding:8px 12px;font-size:14px}
+#squad-panel #race-start {color:#072930;background:var(--mint);border-color:var(--mint);margin-top:10px}
+#squad-panel #race-start:disabled {opacity:.55;cursor:default}
 #squad-panel #leave {background:none;color:#ffc5b9;border:0;padding-inline:0}
 #squad-panel #invite {color:var(--mint);border-color:#659b9a}
 #roster {margin:14px 0;max-height:26vh;overflow:auto}

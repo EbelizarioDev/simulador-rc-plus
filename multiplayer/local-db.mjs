@@ -1,9 +1,16 @@
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+
+const migrations = new URL('../drizzle/', import.meta.url);
+const schema = readdirSync(migrations)
+  .filter(name => name.endsWith('.sql'))
+  .sort()
+  .map(name => readFileSync(new URL(name, migrations), 'utf8'))
+  .join('\n');
 
 export function localDB() {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../drizzle/0000_rangers.sql',import.meta.url),'utf8'));
+  db.exec(schema);
   return {
     prepare(query) {
       const statement = db.prepare(query);

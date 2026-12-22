@@ -167,6 +167,8 @@ import { RingPanel } from './ring-panel';
 import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
+import { RACE_START_NORTH_M } from '../sim/race';
+import { restHeight } from '../core/ground';
 import { EXTRA_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
@@ -493,6 +495,40 @@ export function startViewer(host: FrameHost): void {
     lastDraw = -Infinity;
   }, () => {
     if (selected.id !== RANGER_ID) selector.chooseAircraft(RANGER_ID);
+  }, {
+    place: (east: number) => {
+      clearCountdown();
+      clearContestPause();
+      clearLimboPause();
+      landing.close();
+      rings.close();
+      limbo.close();
+      balloons.close();
+      bag.close();
+      pilot.centre();
+      pilot.setThrottle(0);
+      slow = false;
+      flight.runwayEast = east;
+      flight.startAt({
+        ...cruise.start,
+        northM: RACE_START_NORTH_M,
+        eastM: east,
+        heightM: restHeight(flight.aircraft),
+        headingDeg: 0,
+        airspeedMs: 0,
+        throttle: 0,
+      });
+      pilot.setThrottle(flight.controls.throttle);
+      viewer.cameras.setMode('chase');
+      reposition();
+      lastDraw = -Infinity;
+    },
+    hold: () => { if (!paused) pause(true); },
+    release: () => {
+      pilot.centre();
+      pilot.setThrottle(0);
+      pause(false);
+    },
   });
   const lessonTitle = menuElement('#lesson-title');
   const lessonSummary = menuElement('#lesson-summary');
@@ -937,7 +973,7 @@ export function startViewer(host: FrameHost): void {
   });
 
   const rewind = (point?: Checkpoint): void => {
-    if (lesson.active) return;
+    if (lesson.active || multiplayer.rewindBlocked) return;
     const guided = landing.practice.active;
     const contesting = landing.contest.active && landing.contest.run !== undefined;
     const racing = rings.practice.active;
@@ -1108,6 +1144,7 @@ export function startViewer(host: FrameHost): void {
     // idempotent: the graph is built once and only a suspended context resumes.
     audio.unlock();
     if (multiplayer.handleKey(event)) return;
+    if (multiplayer.raceCountdown) return;
     if (intro.active) {
       intro.key(event);
       return;
@@ -1490,6 +1527,7 @@ export function startViewer(host: FrameHost): void {
         flight.stepOnce();
         if (flight.crashed) audio.reset();
         if (!lesson.active) {
+          multiplayer.observeRace();
           const contact = landing.practice.observe();
           const crossing = rings.practice.observe();
           const limboCrossing = limbo.practice.observe();
@@ -1598,6 +1636,7 @@ export function startViewer(host: FrameHost): void {
         menuElement('#inspect').toggleAttribute('disabled', lesson.active);
         menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
+        if (multiplayer.rewindBlocked) (menuElement('#rewind') as HTMLButtonElement).disabled = true;
         keyboard.update(keyboardLocked(), pilot.precision);
         practice.update(viewer.cameras.mode);
         menuElement('#inflight').classList.toggle('in-cockpit', viewer.cameras.mode === 'cockpit');
