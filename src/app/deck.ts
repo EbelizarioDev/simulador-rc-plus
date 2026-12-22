@@ -7,6 +7,7 @@ import type { Readings } from './readings';
 import type { Pilot } from './input';
 import type { Checkpoint, FlightHistory } from './history';
 import { appliedThrottle, faultLabel } from './emergencies';
+import { EngineAlert, engineGauge, engineStatus } from './engine-status';
 import { TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
@@ -36,6 +37,7 @@ export class FlightDeck {
   touch = matchMedia('(pointer: coarse)').matches;
   private lastPoint: Checkpoint | undefined;
   private school: boolean | undefined;
+  private readonly engineAlert = new EngineAlert();
 
   constructor(pilot: () => Pilot, private fields: Fields) {
     this.sticks = new TouchSticks(element('sticks'), pilot);
@@ -111,6 +113,20 @@ export class FlightDeck {
     write('range', Math.round(Math.hypot(x - north, y - east)) + ' m · piloto');
   }
 
+  /** The tank in the strip, and either reading with its minutes behind «Más». */
+  private engine(flight: AppFlight, r: Readings): string {
+    const status = engineStatus(flight);
+    const gauge = engineGauge(status);
+    element('tank').hidden = !gauge?.strip;
+    write('energy', gauge?.detail ?? '');
+    if (gauge) {
+      write('tank-label', gauge.label);
+      write('tank-value', gauge.percent);
+      element('tank').classList.toggle('low', gauge.low);
+    }
+    return this.engineAlert.text(status, r.time, r.airborne);
+  }
+
   update(flight: AppFlight, r: Readings, pilot: Pilot, history: FlightHistory,
     paused: boolean, slow: boolean, lesson: boolean): void {
     if (lesson) write('attempt-time', Math.floor(r.time) + ' s');
@@ -137,13 +153,15 @@ export class FlightDeck {
     element('sky').style.transform = 'rotate(' + -r.bank + 'rad) translateY(' + r.pitch * 24 + '%)';
     element('radar').style.display = lesson ? 'none' : '';
     if (!lesson) this.map(flight, r, history);
+    const warning = this.engine(flight, r);
     const banner = flight.obstacle ? 'Impacto · '+flight.obstacle
       : flight.collision ? 'Colisión entre aviones' : flight.crashed ? 'Impacto · Z para retroceder'
-      : paused ? 'En pausa' : '';
+      : paused ? 'En pausa' : warning;
     element('banner').hidden = !banner;
     write('state-text', banner);
     button('respawn').hidden = lesson || !flight.crashed;
-    button('review').hidden = lesson || !history.available(flight);
+    // The engine's warnings are only words: the pilot is still flying.
+    button('review').hidden = lesson || !history.available(flight) || (!paused && !flight.crashed);
     button('pause').disabled = flight.crashed;
     write('coach', showFault && fault === 'cut' && !r.airborne
       ? 'Motor apagado. Quita el fallo para volver a acelerar.'

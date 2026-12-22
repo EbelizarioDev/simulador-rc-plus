@@ -39,13 +39,14 @@ import {
 } from 'three';
 
 import { STILL_AIR, constantWind, type Atmosphere } from '../core/atmosphere';
+import { exhaustDensity, propellerLever } from '../app/engine-status';
 import { readingsFrom } from '../app/readings';
 import { Cockpit } from './cockpit';
 import { ContactShade } from './contact-shade';
 import type { Aircraft } from '../core/aircraft';
-import { hasCriticalDamage, type DamageState } from '../core/damage';
+import { hasCriticalDamage, hasLostPropeller, type DamageState } from '../core/damage';
 import { NEUTRAL_CONTROLS, type ControlInputs } from '../core/forces';
-import type { Vec3 } from '../core/frames';
+import { magnitude, sub, type Vec3 } from '../core/frames';
 import type { FlightState } from '../core/simulation';
 import { buildFlightModel } from './ranger';
 import { disposeAirframe, type AirframeModel } from './airframe';
@@ -58,6 +59,7 @@ import type { Spot } from './pilot-position';
 import { frameObserver } from './observer-framing';
 export { observerZoom } from './observer-framing';
 import { Breakup } from './breakup';
+import { Smoke } from './exhaust';
 import { nedToThree } from './frame';
 import { CameraRig, type CameraMode } from './cameras';
 import {
@@ -205,6 +207,8 @@ export class Viewer {
   readonly fields: Fields;
   private readonly cockpit = new Cockpit();
   private readonly shade = new ContactShade();
+  /** The nitro's trail. It follows simulated time, so a pause holds it, and clears itself when the flight jumps. */
+  readonly smoke: Smoke;
   private aircraft: Aircraft;
   readonly surface: FieldSurface;
 
@@ -289,6 +293,8 @@ export class Viewer {
 
     this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
+    this.smoke = new Smoke(this.scene);
+    this.smoke.fit(aircraft);
 
     this.cameras = new CameraRig(1, this.airframe.dimensions, this.airframe.cockpitSeat);
     this.resize(canvas.clientWidth || 1280, canvas.clientHeight || 720);
@@ -320,6 +326,7 @@ export class Viewer {
     this.airframe = buildFlightModel(aircraft);
     this.airframe.setClassicPaint?.(this.classicCub);
     this.scene.add(this.airframe.group);
+    this.smoke.fit(aircraft);
 
     const cameras = new CameraRig(aspect, this.airframe.dimensions, this.airframe.cockpitSeat);
     cameras.setMode(mode);
@@ -333,6 +340,7 @@ export class Viewer {
 
   setEconomy(enabled: boolean): void {
     this.sky.setEconomy(enabled);
+    this.smoke.enabled = !enabled;
     this.renderer.setPixelRatio(enabled ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 2));
   }
 
@@ -377,8 +385,16 @@ export class Viewer {
       controls = throttleOrControls;
     }
     this.airframe.setDamage(damage);
-    this.airframe.update(state, damage !== undefined && hasCriticalDamage(damage) ? 0 : dt, controls);
-    const broken = !!damage && hasCriticalDamage(damage) && !this.preview && !overview && !recordedWind;
+    const crashed = damage !== undefined && hasCriticalDamage(damage);
+    const lost = damage !== undefined && hasLostPropeller(damage);
+    const flown = state;
+    // The propeller turns at the engine's own speed, which on a combustion one is not the lever's:
+    // it idles, lags and stops. Read from the state, so a replay shows what the engine did.
+    const engine = { aircraft: this.aircraft, state, controls };
+    const airspeed = magnitude(sub(state.velocity, recordedWind ?? this.air().windAt(state.time)));
+    const throttle = this.preview ? controls.throttle : propellerLever(engine, airspeed, lost);
+    this.airframe.update(state, crashed ? 0 : dt, throttle === controls.throttle ? controls : { ...controls, throttle });
+    const broken = crashed && !this.preview && !overview && !recordedWind;
     if (this.wreck && (!broken || state !== this.wreckState)) {
       this.wreck.dispose();
       this.wreck = undefined;
@@ -461,6 +477,8 @@ export class Viewer {
         this.classicCub);
     }
     this.cockpit.group.visible = inside;
+    if (this.preview) this.smoke.reset();
+    else this.smoke.update(flown, crashed || lost ? 0 : exhaustDensity(engine, airspeed), { dt, hidden: inside });
     this.airframe.group.visible = !inside && !broken;
     const spot = placement?.spot ?? this.fields.pilotSpot;
     const eye = (overview ?? camera).position;

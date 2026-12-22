@@ -12,7 +12,8 @@ Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-1
 - Cada piloto elige sus controles. Hay ocho plazas y un color por plaza. Si el color ya está en uso, la sala asigna otro y lo indica antes de volar.
 - Busca el número, el nombre y la distancia sobre cada compañero, o su color en el mapa. En **Sala** puedes enviar avisos de pista, copiar la invitación y salir.
 - El contacto entre aviones puede romper ambos Ranger en vuelo o durante el rodaje. Un golpe fuerte contra el suelo también puede separar las piezas. **R** devuelve el avión a su posición de salida. El servidor compara trayectorias en intervalos de tiempo compartidos. La calidad de la conexión y la frecuencia de cuadros afectan la precisión. Las piezas sueltas son visuales y no causan daños posteriores.
-- **Volar solo** conserva las lecciones y la Super Cub. En el HTML portátil puedes cambiar la pintura del Ranger sin conexión. El botón **Multijugador** abre Sites y requiere internet.
+- Las salas se vuelan con el Ranger 1220 de serie. Al salir recuperas tu avión con sus piezas y su color.
+- **Volar solo** conserva las lecciones y todos los aviones. En el HTML portátil puedes cambiar la pintura del Ranger sin conexión. El botón **Multijugador** abre Sites y requiere internet.
 
 Para probar salas locales con Node 22.18 o superior ejecuta `npm run multijugador` y abre dos sesiones en el puerto 5194. El servidor usa SQLite en memoria. `npm run test:multijugador` verifica el protocolo y las colisiones. `npm run build:sites` genera el Worker con el mismo protocolo para el enlace D1 `DB` y la migración de `drizzle/`.
 
@@ -29,7 +30,7 @@ Si es tu primera vez, pulsa **Actividades → Aprende los controles** o **E** en
 
 Para ver la **Super Cub** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se elige en el mismo **Taller**. Con otra flecha llegas al **Acrobático 2000**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela y las salas de multijugador siguen en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
-1. Pulsa **Taller**. Con las flechas de la pantalla o del teclado recorres los aviones y ves su crucero, pérdida, empuje, alabeo y peso. En el Ranger cambia **Tren**, **Estructura**, **Motor** y color: las cifras se actualizan y muestran la diferencia con el de serie. **Inspeccionar** abre las vistas **Perfil**, **Tren**, **Morro**, **Cotas** y **Mandos**, que mueve las superficies con el motor detenido, y la **Ficha de vuelo**. **Volar** empieza el vuelo libre con ese avión. En vuelo, **M**, **H** o **☰ Menú → Cambiar avión** vuelven al taller; un cambio de avión o de piezas reinicia el vuelo.
+1. Pulsa **Taller**. Con las flechas de la pantalla o del teclado recorres los aviones y ves su crucero, pérdida, empuje, alabeo y peso. En el Ranger eliges **Versión** (850, 1220 o 1800 mm), **Tren**, **Flaps**, **Estructura**, **Motor** y color; en la Super Cub, el Cub clásico y el Acrobático, el **Motor**. Las cifras se actualizan y muestran la diferencia con la versión de serie. **Inspeccionar** abre las vistas **Perfil**, **Tren**, **Morro**, **Cotas** y **Mandos**, que mueve las superficies con el motor detenido, y la **Ficha de vuelo**. **Volar** empieza el vuelo libre con ese avión. En vuelo, **M**, **H** o **☰ Menú → Cambiar avión** vuelven al taller; un cambio de avión o de piezas reinicia el vuelo.
 2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión se elige en **Taller** y el campo con el botón **Escenario** del tablero inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes rompen el avión. Tras un impacto, pulsa **R** o **Volver a pista**.
 3. En **Práctica → Escuela** elige **Eslalon**. Observa los mandos, cambia a cabina con **C** o el selector y pulsa **Tomar el mando**. **Espacio** continúa desde la muestra elegida. También hay aterrizaje, rizo y tonel. Los cuatro ejemplos se vuelan con el Ranger de serie, sin viento.
 4. En **Práctica → Volar** prueba **Pasada de precisión** y **Eslalon**. Cruza los ocho aros en orden. El ámbar es el siguiente. Se compara por aciertos, puntos y tiempo. El récord es por configuración y recorrido durante la sesión. Retroceder o tomar un ejemplo permite practicar sin sustituir el récord. En **Práctica → Misiones** prueba **Contrarreloj**: diez aros con cuenta atrás de 3 s, cronómetro, parciales en cada aro y +3 s por aro fallado; el récord es por menor total. También está **Concurso de toma**: cinco intentos desde el mismo inicio y con las mismas condiciones, puntuación por distancia de la primera toma a la diana, −25 por rebotar y −50 por irse al aire, con tabla de clasificación y mejor total de la sesión. Y **Limbo**: una barra cada vez más baja entre dos postes; si la tocas, el avión se rompe con el despiece, y la mejor marca de la sesión se ordena por niveles superados y menor margen en el último. Y **Revienta globos**: doce globos repartidos por el campo que estallan al tocarlos, con contador, cronómetro y pista hacia el globo más cercano; la mejor marca de la sesión es la de más globos y, con los doce, la de menor tiempo. Y **Bombardeo de saquito**: cinco saquitos para soltar con la tecla **N** (o el botón **Soltar** en pantalla táctil) sobre una diana en la hierba junto a la pista; puntúa 100, 50 o 20 puntos según la distancia al centro (anillos de 2, 5 y 10 m) y la mejor marca de la sesión es el mayor total.
@@ -58,7 +59,9 @@ Para revisar el Ranger abre el taller con **H**, pulsa **Inspeccionar** y elige 
 | Pausar | **Espacio** o **Pausa**. Al ocultar la pestaña se pausa el vuelo. Para continuar vuelve a pulsar el botón. |
 | Repetir los últimos segundos | **Z** vuelve hasta 5 s y deja el vuelo en pausa. **X** alterna velocidad normal y media. |
 | Elegir un instante | En pausa o tras un impacto, abre **Revisar vuelo**. Explora hasta 30 s con muestras cada 0,1 s y muestras adicionales al cruzar puertas, aros y al cambiar el contacto con el suelo. Cada curva tiene su propia escala. **Volver a este punto** recupera el estado y descarta el tramo posterior. |
-| Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna. **U** silencia el sonido. |
+| Volar con menos carga gráfica | En **Práctica**, activa **Gráficos ligeros** para reducir la resolución interna y quitar el humo. **U** silencia el sonido. |
+| Volar con motor nitro | La franja superior muestra el **Combustible**, unos 8 minutos a fondo. **R** llena el tanque. El motor empuja en ralentí y tarda en acelerar. En **Práctica → Ajustes**, **El nitro se puede ahogar** hace que se apague si abres el gas de golpe desde ralentí; arranca otra vez en el suelo, parado y con el gas cerrado. Viene desactivado y no actúa en lecciones, escuela ni salas. |
+| Usar los flaps | **F** o el botón **Flaps** en la Super Cub, el T-28, el Ranger de 1800 mm y los Ranger con kit. Tardan unos 2 segundos en extenderse, levantan el morro y frenan el avión. |
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Practicar emergencias | **Y** corta el motor en vuelo libre y lo devuelve a la posición actual de las palancas. En **Práctica → Fallos** hay además motor limitado al 35 %, alerones bloqueados y planeo desde 21 m con corte a los 3 s. La repetición y el CSV marcan cada cambio. |
 | Reiniciar | **R** regresa al suelo, **M** abre el taller para cambiar de avión y **C** cambia de vista. |
@@ -91,14 +94,14 @@ tyres): two data files read by the same typed accessors, and the garage (`M`) ch
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
 
-The Ranger's other two sizes are separate airframes with the same look: the **850 mm** is light,
+The Ranger's other two sizes are separate airframes: the **850 mm** is light,
 quick to roll and easily moved by the wind, and the **1800 mm** is the steady one and the only one
-with flaps. Many of their numbers are provisional, each with its basis in
+with flaps from the factory. Many of their numbers are provisional, each with its basis in
 `src/data/aircraft/ranger-850.json` and `ranger-1800.json`
 ([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
 
 The three sizes take parts: a tail wheel conversion, a balsa structure and, on the 850 and the 1220, a
-flap kit. `composeAircraft` in `src/data/config/parts.ts` builds the airframe and `partOptions` says what
+flap kit. The 1220, the 1800, both Cubs and the Acrobático can be flown with an electric or a nitro engine. `composeAircraft` in `src/data/config/parts.ts` builds the airframe and `partOptions` says what
 each one takes ([decision](docs/adr/0010-parts-and-the-flap-position.md)).
 
 ## Run it
@@ -132,15 +135,16 @@ parts), the three activity
 sections (**Entrenamiento**, **Arcade** and **Competencia**) and the **Escenario** and **Control:
 Teclado** buttons. The field button cycles every field; the control button opens the device choice
 (**Teclado**, **Mando**, **Radio**), and choosing Mando or Radio opens the calibration panel with that
-class chosen. **Multijugador** stays on the board and the Ranger's colour picker is shown only for the
-Ranger. The twelve activities launch their existing features, and the entries limited to the Ranger
-say so and switch to the default Ranger when launched from another aircraft.
+class chosen. **Multijugador** stays on the board and the colour picker is shown for every size of the
+Ranger, each keeping its own colour; **De fábrica** is the model's own scheme. The twelve activities launch their existing features, and the entries limited to the Ranger
+say so, are flown with the default Ranger and give the pilot's own aircraft and parts back on the way out.
 
 In flight **☰ Menú** opens **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades**
 and **Volver al inicio**; returning home ends the lesson, mission, replay or room cleanly and resets
-the flight without reloading. The slim top strip shows speed, height and motor only; **Más** reveals
-the horizon, climb, heading and the existing map, practice, menu and legend controls. On phones the
-touch sticks and Freno, Flaps and Soltar buttons stay clear of the strip and of each other. Warnings
+the flight without reloading. The slim top strip shows speed, height and motor, and the fuel of a nitro
+engine or a battery that is running low; **Más** reveals the horizon, climb, heading, the minutes of
+fuel or battery left and the existing map, practice, menu and legend controls. On phones the touch
+sticks and Freno, Flaps and Soltar buttons stay clear of the strip and of each other. Warnings
 (a stall, a lost device, a diagnosis), lesson/mission cards and the frame test stay reachable.
 
 ```
@@ -182,7 +186,9 @@ exists to say that the numbers do not.
 **A combustion engine replaces the motor's tone.** The data names the voice: a raspy two-stroke on the
 Rangers, a slower four-stroke on the Cubs, a large twin on the Acrobático and a radial on the T-28.
 Each is two seeded loops of exhaust pulses from `src/core/engine-voice.ts`, one for idle and one for
-full rpm. Their timbre was checked as spectra, not against a recording.
+full rpm. Their timbre was checked as spectra, not against a recording. Its lever is the engine's own
+speed (`propellerLever` in `src/app/engine-status.ts`), which idles, lags and stops, and the drawn propeller
+turns at the same one. A nitro engine also leaves a smoke trail (`src/render/exhaust.ts`).
 
 **The wind is heard from where you are watching it.** Its level follows the indicated airspeed and
 then the listener's *actual distance* from the model: full from `chase` (2.56 m behind and above, and
@@ -227,7 +233,8 @@ constants so they can be changed in one place.
 
 The garage picks which aircraft you fly: one stop per family (`aircraftFamilies`), with a version row when
 a family has several sizes, bars computed from the flight model (`src/app/garage-stats.ts`) and the parts
-listed in `src/app/selector.ts`. The list lives in `src/data/aircraft/registry.ts`, keyed by a stable
+`partOptions` offers for that airframe, with their texts in `src/app/selector.ts`. Each version remembers the parts
+picked on it while the page is open. The list lives in `src/data/aircraft/registry.ts`, keyed by a stable
 id and loaded through the same validation the flight model uses, so adding another model is a row
 there plus its data file — nothing in the app names an airframe. Switching is not a reskin: the new
 aircraft's own data, gear, HUD and physics, back on the strip at rest with the sticks centred and the

@@ -119,14 +119,14 @@ interface ActiveAttempt {
 }
 
 /** Five precision landing attempts from the same guided final with frozen conditions.
- * Session-only: the best total lasts for the lifetime of this page. */
+ * Session-only: the best total of each aircraft configuration lasts for the lifetime of this page. */
 export class LandingContestPractice {
   private frozen: FrozenConditions | undefined;
   private recording: AppFlight['telemetry'] | undefined;
   private resolved: ContestAttempt[] = [];
   private activeAttempt: ActiveAttempt | undefined;
   private completedTotal: number | undefined;
-  private sessionBest: number | undefined;
+  private readonly bests = new WeakMap<AppFlight['aircraft'], number>();
   run: LandingRun | undefined;
   last: ContestAttempt | undefined;
   assisted = false;
@@ -188,7 +188,7 @@ export class LandingContestPractice {
     return this.completed ? this.completedTotal ?? contestTotal(this.resolved) : undefined;
   }
 
-  get best(): number | undefined { return this.sessionBest; }
+  get best(): number | undefined { return this.bests.get(this.flight.aircraft); }
 
   get bounced(): boolean { return this.activeAttempt?.bounced ?? false; }
 
@@ -268,9 +268,7 @@ export class LandingContestPractice {
     this.run = undefined;
     if (this.completed) {
       this.completedTotal = contestTotal(this.resolved);
-      if (this.sessionBest === undefined || this.completedTotal > this.sessionBest) {
-        this.sessionBest = this.completedTotal;
-      }
+      this.bests.set(this.flight.aircraft, Math.max(this.completedTotal, this.best ?? 0));
     }
   }
 }

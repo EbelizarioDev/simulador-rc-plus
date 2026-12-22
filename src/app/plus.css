@@ -948,6 +948,16 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #deck #power {
   color: var(--mint);
 }
+#deck #tank[hidden] {
+  display: none;
+}
+#deck #tank.low,
+#deck #tank.low strong {
+  color: #ffb48a;
+}
+#deck-extra #energy:empty {
+  display: none;
+}
 #deck #power-bar {
   position: absolute;
   left: 0;
@@ -999,8 +1009,9 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 }
 #deck-extra {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 4px 16px;
   padding: 0 8px;
   font-variant-numeric: tabular-nums;
 }
@@ -1105,6 +1116,8 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   position: fixed;
   z-index: 5;
   top: 106px;
+  /* The touch sticks' own rule would stretch it down to them. */
+  bottom: auto !important;
   right: 16px;
   padding: 4px;
   border-radius: 13px;
@@ -1241,6 +1254,10 @@ body:has(#flight-menu:not([hidden])) #banner {
   #deck strong {
     font-size: 18px;
   }
+  /* The fuel or the battery goes under the other two, so the menus keep their row. */
+  #deck-extra {
+    max-width: 300px;
+  }
   #hud-more-panel {
     top: 48px;
     left: 8px;
@@ -1336,6 +1353,31 @@ body:has(#flight-menu:not([hidden])) #banner {
   #inFlight,
   #inflight {
     --edge: 10px;
+  }
+}
+
+/* Upright, «Práctica» waits above the sticks instead of over the open panel. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #inflight:has(#sticks:not([hidden])) #hud-strip.hud-expanded ~ #practice {
+    top: auto;
+    right: 8px;
+    bottom: calc(90px + var(--size)) !important;
+  }
+}
+
+/* A narrow strip has no room for a fourth reading beside the others: the tank goes under them. */
+@media (max-width: 600px) {
+  #hud-strip #deck {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 5px;
+  }
+  #deck #tank:not([hidden]) {
+    flex: 0 0 100%;
+    justify-content: center;
+  }
+  #deck #tank strong {
+    font-size: 13px;
   }
 }
 
@@ -1489,7 +1531,7 @@ body:has(#flight-menu:not([hidden])) #banner {
   grid-template-rows: 1fr auto;
   gap: 12px 24px;
   max-height: 46dvh;
-  padding: 16px 28px 20px;
+  padding: 12px 28px;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--glass);
@@ -1561,7 +1603,7 @@ body:has(#flight-menu:not([hidden])) #banner {
   gap: 6px;
 }
 .garage-options button,
-.garage-notes button {
+.garage-standard button {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid #57707f;
@@ -1572,11 +1614,11 @@ body:has(#flight-menu:not([hidden])) #banner {
   cursor: pointer;
 }
 [data-part=version] button {
-  padding: 0 7px;
+  padding: 0 5px;
   font-size: 13px;
 }
 .garage-options button:hover:not(:disabled),
-.garage-notes button:hover:not(:disabled) {
+.garage-standard button:hover:not(:disabled) {
   border-color: var(--mint);
 }
 .garage-options button[aria-pressed=true] {
@@ -1598,20 +1640,24 @@ body:has(#flight-menu:not([hidden])) #banner {
 .garage-facts {
   font-size: 13px;
 }
-.garage-notes button {
-  margin-top: 8px;
+/* Beside the last part, in line with its buttons, so it never pushes the colour out of the panel. */
+.garage-standard {
+  padding-top: 23px;
 }
 #garage-colour {
   grid-column: 2;
 }
 #garage-colour .paint:not([hidden]) {
-  grid-template-columns: repeat(8, 44px);
+  grid-template-columns: auto repeat(9, 44px);
+  justify-content: start;
   gap: 0;
   width: auto;
   padding: 0;
 }
 #garage-colour .paint div {
-  width: 100%;
+  grid-column: auto;
+  width: auto;
+  min-width: 172px;
   margin: 0;
   justify-content: flex-start;
   gap: 8px;
@@ -1623,6 +1669,9 @@ body:has(#flight-menu:not([hidden])) #banner {
   width: 44px;
   border: 5px solid transparent;
   background: var(--paint) padding-box;
+}
+#garage-colour .paint .factory {
+  background: linear-gradient(135deg, var(--paint) 50%, #f4f1e8 50%) padding-box;
 }
 #garage-colour .paint button[aria-pressed=true] {
   box-shadow: inset 0 0 0 2px white;
@@ -1834,6 +1883,21 @@ body:has(#flight-menu:not([hidden])) #banner {
   #garage-colour .paint:not([hidden]) {
     grid-template-columns: repeat(auto-fill, 44px);
   }
+  #garage-colour .paint div {
+    grid-column: 1 / -1;
+  }
+  .garage-standard {
+    padding-top: 0;
+  }
+}
+
+.garage-fixed {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed #57707f;
+  border-radius: 9px;
+  font: 600 14px/42px var(--ui);
 }
 
 /* The Taller tile: a photograph of the aircraft as it is now, under its caption. */

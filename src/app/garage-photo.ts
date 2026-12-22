@@ -23,7 +23,7 @@ export class GaragePhoto {
   ) {}
 
   /** Take the photograph again only if the aircraft, its look or the tile changed. */
-  refresh(aircraft: Aircraft, paint: number): void {
+  refresh(aircraft: Aircraft, paint: number | undefined): void {
     const { clientWidth, clientHeight } = this.target;
     if (!clientWidth || !clientHeight) return;
     const { airframe, classicPaint, texturesReady } = this.viewer;

@@ -8,15 +8,16 @@
 
 import {
   BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, LinearFilter, Points, PointsMaterial, Quaternion, Vector3,
+  type Scene,
 } from 'three';
 
 import { thrustAxisOffset, type Aircraft } from '../core/aircraft';
 import type { FlightState } from '../core/simulation';
 
 /** The most puffs the trail ever holds. */
-export const EXHAUST_PUFFS = 96;
+export const EXHAUST_PUFFS = 160;
 /** How long a puff lasts, seconds. With the rate below, the ring cannot overrun a live one. Exact in 32 bits. */
-const LIFE = 1.5;
+const LIFE = 2.5;
 const PUFFS_PER_SECOND = 60;
 /** A gap in the flight's own clock longer than this is another place in the flight. */
 const JUMP_SECONDS = 0.5;
@@ -61,14 +62,16 @@ export function createExhaust(aircraft: Aircraft): Exhaust {
   geometry.setAttribute('position', position).setAttribute('color', colour).setAttribute('puff', puff);
 
   const map = dot();
-  // The width a puff leaves with, metres; the attribute grows it up to six times.
+  // The width a puff leaves with, metres; the attribute grows it up to seven times.
   const material = new PointsMaterial({
-    size: 0.12 * Math.sqrt(aircraft.geometry.wingspan), map, vertexColors: true, transparent: true, depthWrite: false,
+    size: 0.1 * Math.sqrt(aircraft.geometry.wingspan), map, vertexColors: true, transparent: true, depthWrite: false,
   });
+  // Three sizes a point for a 90° lens. The projection's own scale keeps it in metres through any lens
+  // and the zoom of the views from the ground.
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('uniform float size;', 'uniform float size;\nattribute float puff;')
-      .replace('gl_PointSize = size;', 'gl_PointSize = size * puff;');
+      .replace('gl_PointSize = size;', 'gl_PointSize = size * puff * projectionMatrix[1][1];');
   };
   const object = new Points(geometry, material);
   object.name = 'exhaust';
@@ -91,8 +94,9 @@ export function createExhaust(aircraft: Aircraft): Exhaust {
     for (let i = 0; i < EXHAUST_PUFFS; i++) {
       const age = ages[i]! / LIFE;
       const left = Math.max(0, 1 - age);
-      colours[i * 4 + 3] = age < 1 ? 0.42 * strengths[i]! * left * left : 0;
-      sizes[i] = 1 + 5 * Math.min(1, age);
+      colours[i * 4 + 3] = age < 1 ? 0.5 * strengths[i]! * left * left : 0;
+      // It opens quickly, so that puffs left a hand apart by a fast pass still join into a line.
+      sizes[i] = 1 + 6 * Math.sqrt(Math.min(1, age));
       if (age < 1) live = true;
     }
     object.visible = live;
@@ -134,7 +138,7 @@ export function createExhaust(aircraft: Aircraft): Exhaust {
           positions[next * 3 + 1] = -p.z + from.y + v.z * back;
           positions[next * 3 + 2] = p.y + from.z - v.y * back;
           ages[next] = back;
-          strengths[next] = 0.4 + 0.6 * thick;
+          strengths[next] = 0.25 + 0.75 * thick;
           next = (next + 1) % EXHAUST_PUFFS;
         }
       }
@@ -147,4 +151,44 @@ export function createExhaust(aircraft: Aircraft): Exhaust {
       map.dispose();
     },
   };
+}
+
+/** The smoke of whatever aircraft is in the scene: a trail on a nitro one, nothing on the rest. */
+export class Smoke {
+  private trail: Exhaust | undefined;
+  private live = false;
+  private on = true;
+
+  constructor(private readonly scene: Scene) {}
+
+  /** Give the scene's new aircraft its trail, and free the last one's. */
+  fit(aircraft: Aircraft): void {
+    this.trail?.dispose();
+    this.trail = undefined;
+    this.live = false;
+    if (aircraft.powerplant?.kind !== 'nitro') return;
+    this.trail = createExhaust(aircraft);
+    this.scene.add(this.trail.object);
+  }
+
+  set enabled(on: boolean) {
+    this.on = on;
+    this.reset();
+  }
+
+  reset(): void {
+    this.live = false;
+    this.trail?.reset();
+  }
+
+  /** One frame of simulated time. `hidden` keeps the trail but not in front of a camera inside the cabin. */
+  update(state: FlightState, density: number, { dt, hidden = false }: { readonly dt: number; readonly hidden?: boolean }): void {
+    if (!this.on || this.trail === undefined) return;
+    const { object } = this.trail;
+    // The trail switches itself off when no puff is left, so give it back its own answer first.
+    object.visible = this.live;
+    this.trail.update(state, density, dt);
+    this.live = object.visible;
+    if (hidden) object.visible = false;
+  }
 }

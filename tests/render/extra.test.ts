@@ -208,12 +208,14 @@ describe('the school and the rooms stay on the Ranger', () => {
 
   it('forces the Ranger when a room is entered, whatever model was selected', () => {
     const roomSetup = MAIN.slice(MAIN.indexOf('new Multiplayer('), MAIN.indexOf('const lessonTitle'));
-    expect(roomSetup).toMatch(/selector\.choose\(DEFAULT_SELECTOR_STATE\)/);
-    expect(roomSetup).toMatch(/selector\.setLocked\(true\)/);
-    // The lobby preview returns any non-Ranger model to the Ranger instead of cycling once,
-    // which with three aircraft would leave the Cub on the Extra.
-    expect(MULTIPLAYER).toMatch(/if \(on\) this\.resetAircraft\(\)/);
-    expect(roomSetup).toMatch(/selected\.id !== RANGER_ID\) selector\.chooseAircraft\(RANGER_ID\)/);
+    // `StandardLoan` puts the factory Ranger on and gives the pilot's own back (tests/app/standard-loan.test.ts).
+    expect(roomSetup).toMatch(/loan\.take\(\);\s*selector\.setLocked\(true\)/);
+    expect(roomSetup).toMatch(/lend: \(\) => loan\.take\(\),\s*giveBack: \(\) => loan\.giveBack\(\)/);
+    // The lobby shows the aircraft it will fly, and closing it without joining undoes that.
+    expect(MULTIPLAYER).toMatch(/if \(on\) this\.host\.lend\(\);\s*else this\.host\.giveBack\(\)/);
+    // Leaving a room goes home the same way from its own button: no reload, which would lose the choice.
+    expect(MULTIPLAYER).not.toMatch(/location\.reload/);
+    expect(MAIN).toMatch(/leaveRoom\(\);\s*loan\.giveBack\(\)/);
   });
 });
 

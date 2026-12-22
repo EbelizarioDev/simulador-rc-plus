@@ -106,7 +106,8 @@ describe('the activities screen launches the existing features', () => {
       expect(launches, `no activity launches ${handler}`).toContain(handler);
     }
     expect(launches).toMatch(/case 'lessons':[\s\S]*?menus\.set\('lesson', true\)/);
-    expect(MAIN).toMatch(/selector\.choose\(DEFAULT_SELECTOR_STATE\)/);
+    // Lent and given back on leaving: tests/app/standard-loan.test.ts.
+    expect(MAIN).toMatch(/if \(requiresRanger\(activityById\(id\)\)\) loan\.take\(\)/);
   });
 
   it('offers both ring practices from Aros de práctica', () => {

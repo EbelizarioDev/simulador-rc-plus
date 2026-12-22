@@ -144,6 +144,10 @@ import type { Fault } from './emergencies';
 import { PracticePanel } from './practice-panel';
 import { flyExample, type Example } from './instructor';
 import { DEFAULT_CONFIGURATION_ID } from '../data/config';
+import { propellerLever } from './engine-status';
+import { FloodingOption } from './flooding-option';
+import { missionPlacement } from './mission-start';
+import { StandardLoan } from './standard-loan';
 import { Hangar } from './hangar';
 import { GaragePhoto } from './garage-photo';
 import { PilotPanel } from './pilot-panel';
@@ -169,7 +173,7 @@ import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
 import { restHeight } from '../core/ground';
-import { EXTRA_ID, T28_ID, J3_ID, PA18_ID, RANGER_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, T28_ID, J3_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -475,7 +479,8 @@ export function startViewer(host: FrameHost): void {
   const selector: SelectorPanel = new SelectorPanel(
     selectorElement,
     DEFAULT_SELECTOR_STATE,
-    (state, aircraft) => {
+    (state, aircraft, own) => {
+      if (own) loan.end();
       // The garage keeps the flight in pause and puts the new airframe on its stage.
       const onStage = viewer.inspecting;
       if (onStage) viewer.leaveStudio();
@@ -503,6 +508,8 @@ export function startViewer(host: FrameHost): void {
     },
   );
 
+  // The school, the rooms and the activities marked «Solo Ranger» are flown with the factory one.
+  const loan: StandardLoan = new StandardLoan(selector);
   const setWind = (on: boolean): void => {
     pilot.windOn = on;
     flight.setWind(on);
@@ -520,12 +527,14 @@ export function startViewer(host: FrameHost): void {
   const multiplayer = new Multiplayer(viewer, flight, (field, east) => {
     flight.inRoom = true;
     flight.runwayEast = east;
-    selector.choose(DEFAULT_SELECTOR_STATE);
+    loan.take();
     selector.setLocked(true);
     fields.join(field);
     lastDraw = -Infinity;
-  }, () => {
-    if (selected.id !== RANGER_ID) selector.chooseAircraft(RANGER_ID);
+  }, {
+    lend: () => loan.take(),
+    giveBack: () => loan.giveBack(),
+    leave: () => leaveTo('home'),
   }, {
     place: (east: number) => {
       clearCountdown();
@@ -861,13 +870,15 @@ export function startViewer(host: FrameHost): void {
   };
   const missionSpeeds: Record<string, number> = {
     [RANGER_ID]: 13.5,
+    [RANGER_850_ID]: 12.4,
+    [RANGER_1800_ID]: 16.1,
     [PA18_ID]: 16.1,
     [J3_ID]: 10.9,
     [T28_ID]: 19.4,
     [EXTRA_ID]: 23.3,
   };
   const missionStart = <T extends { airspeedMs: number }>(start: T): T =>
-    ({ ...start, airspeedMs: missionSpeeds[selected.id] ?? start.airspeedMs });
+    missionPlacement(start, flight.aircraft, missionSpeeds[selected.id]);
   const startRings = (course: Circuit): boolean => {
     if (lesson.active) return false;
     clearCountdown();
@@ -1116,6 +1127,19 @@ export function startViewer(host: FrameHost): void {
     viewer.setEconomy(economy);
     resize();
   });
+  const flooding = new FloodingOption();
+  /** Only the pilot's own free flight: the school, the lessons and the rooms never stop an engine. */
+  const syncFlooding = (): void => {
+    const forced = lesson.active || multiplayer.connected || loan.active;
+    const button = menuElement('#nitro-flooding') as HTMLButtonElement;
+    button.disabled = forced;
+    button.setAttribute('aria-pressed', String(flooding.on && !forced));
+    flight.setFlooding(flooding.on && !forced);
+  };
+  deck.bind('nitro-flooding', () => {
+    flooding.toggle();
+    syncFlooding();
+  });
   deck.bind('quick-finish', () => { if (lesson.active) lesson.finish(); });
   deck.bind('pause', () => pause(!paused));
   deck.bind('slow', changeRate);
@@ -1124,7 +1148,7 @@ export function startViewer(host: FrameHost): void {
   const replay = new ReplayPanel(viewer, () => host.dateStamp(), (point, demo) => {
     if (demo) {
       if (point) {
-        if (!stock()) selector.choose(DEFAULT_SELECTOR_STATE);
+        loan.take();
         clearLimboPause();
         landing.close();
         rings.close();
@@ -1257,7 +1281,10 @@ export function startViewer(host: FrameHost): void {
         contestDone = false;
         limboDone = false;
       },
-      leaveRoom,
+      leaveRoom: () => {
+        leaveRoom();
+        loan.giveBack();
+      },
       resetFlight: () => {
         releaseKeys();
         keyboard.feel.release();
@@ -1266,6 +1293,7 @@ export function startViewer(host: FrameHost): void {
         flight.reset();
         history.observe(flight, pilot.brakesOn);
         audio.reset();
+        viewer.smoke.reset();
         perf.cancel('reset');
         viewer.cameras.setMode('chase');
       },
@@ -1311,9 +1339,7 @@ export function startViewer(host: FrameHost): void {
   };
 
   const launchActivity = (id: ActivityId): void => {
-    if (requiresRanger(activityById(id)) && selected.id !== RANGER_ID) {
-      selector.choose(DEFAULT_SELECTOR_STATE);
-    }
+    if (requiresRanger(activityById(id))) loan.take();
     if (id === 'rings') {
       ringsChoice?.open();
       return;
@@ -1917,7 +1943,7 @@ export function startViewer(host: FrameHost): void {
         lastDraw = now;
         viewer.autoFrame = autoFrame && !lesson.active;
         multiplayer.draw(now);
-        if (viewer.inspecting) hangar.frame();
+        if (viewer.inspecting) hangar.frame(wallSeconds);
         else if (screen === 'home') {
           tallerPhoto.refresh(flight.aircraft, multiplayer.paint);
           viewer.previewArea = homeStage();
@@ -1932,22 +1958,25 @@ export function startViewer(host: FrameHost): void {
         observer.draw(flight.state, !lesson.active && !economy && !deck.touch && !calibration.isOpen);
       }
 
-      // With the propeller gone only the wind remains. Otherwise use the pilot's
-      // lever and the air-relative speed above. The adapter clamps a stalled frame itself.
+      // With the propeller gone only the wind remains. Otherwise use the engine's own lever,
+      // the one the drawn propeller turns at, and the air-relative speed above. The adapter
+      // clamps a stalled frame itself.
       //
       // Its loudness follows the listener too, and the listener is the point the
       // render above has just attributed to this view — so the distance is read
       // *after* it, and read once into a named number. It changes no input of the
       // flight: it is a measurement of where the picture is seen from.
       const listenerDistance = viewer.cameras.listenerDistanceTo(flight.state);
+      const lever = propellerLever(flight, readings.airspeed, flight.propellerLost);
       if (!flight.crashed && running && !muted) {
-        audio.update(flight.propellerLost ? 0 : flight.controls.throttle, readings.airspeed, listenerDistance, elapsed);
+        audio.update(lever, readings.airspeed, listenerDistance, elapsed);
       }
 
       if (now - lastHud >= HUD_PERIOD_MS) {
         lastHud = now;
         menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
         menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
+        syncFlooding();
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
         if (multiplayer.rewindBlocked) (menuElement('#rewind') as HTMLButtonElement).disabled = true;
         keyboard.update(keyboardLocked(), pilot.precision);

@@ -48,6 +48,9 @@
 .model-caption span {padding-left:16px;border-left:2px solid var(--mint);font-size:14px}
 .paint:not([hidden]) {display:grid;grid-template-columns:repeat(8,1fr);gap:6px;justify-items:center;align-items:center;width:100%}
 .paint div {grid-column:1/-1;width:100%;margin-bottom:5px}
+.paint:has(.factory):not([hidden]) {grid-template-columns:repeat(9,1fr)}
+/* The scheme the model comes in, and not one flat colour. */
+.paint .factory {background:linear-gradient(135deg,var(--paint) 50%,#f4f1e8 50%)}
 .paint strong {color:var(--ice);font-weight:500}
 .paint button,#inflight .paint button:hover:not(:disabled) {
   width:min(38px,100%);aspect-ratio:1;border-radius:50%;padding:0;background:var(--paint);

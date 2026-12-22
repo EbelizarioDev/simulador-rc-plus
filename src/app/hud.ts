@@ -10,7 +10,7 @@
  *
  * The flap row has a second rule of its own: it shows the **setting** a pilot
  * would name — `clean`, or the name the data file gave the stop — and the
- * deflection in degrees the airframe's own chord and throw give. It shows the
+ * deflection in degrees the panels are at, which runs after the lever. It shows the
  * lever only where the lever is between two stops nobody declared, because a
  * number the flying pilot cannot see on his transmitter is not a setting. And an
  * airframe that declares no flaps gets no row at all: a row reading `clean`
@@ -324,10 +324,11 @@ export function hudRows(
     const lever = flapPosition(aircraft, readings.controls.flap ?? 0);
     rows.push({
       label: 'Flaps',
+      // The setting asked for, and the angle the panels are at on their way to it.
       value: `${flapSettingName(aircraft, lever)}   ${fixed(
-        degrees(flapDeflectionRad(aircraft, lever)),
+        degrees(flapDeflectionRad(aircraft, readings.flap)),
         1,
-      )}\u00b0`,
+      )}\u00b0${readings.flap === lever ? '' : '   moving'}`,
     });
   }
   rows.push({ label: 'Gear', value: gearState(readings, aircraft) });
@@ -518,13 +519,13 @@ function displayValue(row: HudRow): string {
   }
   if (row.label === 'Altitude') return row.value.replace(/^-0\.00 /, '0.00 ').replace('(lowest wheel)', '(rueda más baja)');
   if (row.label === 'Flaps') return row.value.replace('clean', 'retraídos').replace('takeoff', 'despegue')
-    .replace('landing', 'aterrizaje').replace('lever', 'palanca');
+    .replace('landing', 'aterrizaje').replace('lever', 'palanca').replace('moving', 'en movimiento');
   if (row.label === 'Sticks') return row.value.replace('ail', 'aler').replace('rud', 'tim');
   if (row.label === 'Wind' && row.value === 'off') return 'En calma';
   if (row.label === 'Brakes' && row.value === 'off') return 'Libres';
   if (row.label === 'Config') return row.value.split('   [')[0]!
     .replace('Foam', 'Espuma EPO').replace('Electric', 'Eléctrico')
-    .replace('Tricycle', 'Triciclo').replace('Conventional', 'Rueda de cola');
+    .replace('Tricycle', 'Triciclo').replace('Conventional', 'Rueda de cola').replace('Flap kit', 'Kit de flaps');
   if (row.flag || row.label.startsWith('Frame ')) return row.value;
   return row.value.replace('pitch', 'cabeceo')
     .replace('bank', 'alabeo').replace('thrust', 'empuje').replace('next aircraft', 'taller')

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { engineLever, engineStatus, exhaustDensity, FLOODING_SETTING } from '../../src/app/engine-status';
+import {
+  EngineAlert, engineGauge, engineLever, engineStatus, exhaustDensity, FLOODING_SETTING, propellerLever,
+} from '../../src/app/engine-status';
 import { AppFlight, stripState } from '../../src/app/flight';
 import { FlightHistory, snapshot } from '../../src/app/history';
 import { EXTRA_ID, RANGER_ID, T28_ID, aircraftById } from '../../src/data/aircraft/registry';
@@ -81,6 +84,13 @@ describe('the flooding option', () => {
     flight.controls = { ...flight.controls, throttle: 1 };
     return run(flight, 1);
   };
+
+  it('is offered in Ajustes with its one line of help', () => {
+    expect(FLOODING_SETTING.label).toBe('El nitro se puede ahogar');
+    const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    expect(page).toContain(`id="nitro-flooding" aria-pressed="false">${FLOODING_SETTING.label}<`);
+    expect(page).toContain(FLOODING_SETTING.help);
+  });
 
   it('is off by default and flies a slam from idle', () => {
     expect(FLOODING_SETTING.initial).toBe(false);
@@ -167,5 +177,74 @@ describe('what the propeller, the sound and the smoke follow', () => {
     expect(exhaustDensity(flight, 14)).toBe(0);
     flight.setEmergency('cut');
     expect(engineLever(flight, 14)).toBe(0);
+  });
+});
+
+describe('the propeller’s own lever', () => {
+  it('is the engine’s, and nothing with the propeller gone', () => {
+    const flight = flying(nitro, 0);
+    expect(propellerLever(flight, 14, false)).toBe(engineLever(flight, 14));
+    expect(propellerLever(flight, 14, false)).toBeGreaterThan(0.15);
+    expect(propellerLever(flight, 14, true)).toBe(0);
+    expect(propellerLever(flying(ranger, 0.37), 14, false)).toBe(0.37);
+  });
+});
+
+describe('the gauge', () => {
+  const gauge = (flight: AppFlight) => engineGauge(engineStatus(flight));
+
+  it('puts the tank in the strip and leaves a healthy battery behind «Más»', () => {
+    expect(gauge(used(flying(), 0.28))).toEqual({
+      label: 'Combustible', percent: '72', low: false, strip: true, detail: expect.stringMatching(/^Combustible 72 % · \d+ min$/),
+    });
+    expect(gauge(used(flying(ranger), 0.1))).toEqual({
+      label: 'Batería', percent: '90', low: false, strip: false, detail: expect.stringMatching(/^Batería 90 % · \d+ min$/),
+    });
+  });
+
+  it('brings a low battery to the strip, and marks both when they run low', () => {
+    expect(gauge(used(flying(ranger), 0.85))).toMatchObject({ percent: '15', low: true, strip: true });
+    expect(gauge(used(flying(), 0.85))).toMatchObject({ percent: '15', low: true, strip: true });
+    expect(gauge(used(flying(), 1))).toMatchObject({ percent: '0', low: true, strip: true, detail: 'Sin combustible' });
+  });
+
+  it('shows nothing for an airframe with neither', () => {
+    expect(engineGauge(undefined)).toBeUndefined();
+  });
+});
+
+describe('the engine warnings', () => {
+  const say = (alert: EngineAlert, flight: AppFlight, time: number, airborne = true) =>
+    alert.text(engineStatus({ ...flight, aircraft: flight.aircraft, controls: flight.controls, state: { ...flight.state, time } }), time, airborne);
+
+  it('announces low fuel once and leaves the strip to keep it', () => {
+    const alert = new EngineAlert();
+    expect(say(alert, used(flying(), 0.5), 10)).toBe('');
+    expect(say(alert, used(flying(), 0.81), 20)).toMatch(/Combustible bajo.*pista/);
+    expect(say(alert, used(flying(), 0.815), 24)).toMatch(/Combustible bajo/);
+    expect(say(alert, used(flying(), 0.83), 40)).toBe('');
+    // A rewind to before it announces it again when it comes.
+    expect(say(alert, used(flying(), 0.5), 12)).toBe('');
+    expect(say(alert, used(flying(), 0.81), 20)).toMatch(/Combustible bajo/);
+  });
+
+  it('says what to do with an empty tank, in the air and on the ground', () => {
+    const alert = new EngineAlert();
+    expect(say(alert, used(flying(), 1), 5)).toMatch(/Sin combustible.*[Pp]lanea/);
+    expect(say(alert, used(flying(), 1), 30)).toBe('');
+    expect(say(alert, used(flying(), 1), 31, false)).toMatch(/Sin combustible.*R.*llenar/);
+  });
+
+  it('says how to restart a flooded engine when it can be done', () => {
+    const alert = new EngineAlert();
+    expect(say(alert, used(flying(), 0.2, true), 5)).toMatch(/Motor ahogado.*[Pp]lanea/);
+    expect(say(alert, used(flying(), 0.2, true), 40, false)).toMatch(/Motor ahogado.*gas/);
+    expect(say(alert, flying(), 41, false)).toBe('');
+  });
+
+  it('warns about a low battery the same way', () => {
+    const alert = new EngineAlert();
+    expect(say(alert, used(flying(ranger), 0.85), 5)).toMatch(/Batería baja/);
+    expect(say(alert, used(flying(ranger), 0.86), 60)).toBe('');
   });
 });

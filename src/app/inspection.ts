@@ -1,4 +1,5 @@
 import { flapDeflectionRad, flownDeflectionRad, type Aircraft } from '../core/aircraft';
+import { advanceFlaps } from '../core/flaps';
 import type { Viewer } from '../render/viewer';
 import { planView } from '../render/plan-view';
 import type { Viewpoint } from '../render/studio';
@@ -17,6 +18,8 @@ export class Inspection {
   private readonly test = byId('test-controls');
   private view: Viewpoint = 'three';
   private plan = false;
+  /** Where the panels are. They run to the slider's setting at the pace they have in flight. */
+  private flap = 0;
 
   constructor(private viewer: Viewer, private choose: (view: Viewpoint) => void, private redraw: () => void) {
     for (const channel of channels) axis(channel).addEventListener('input', () => this.adjust());
@@ -51,6 +54,7 @@ export class Inspection {
     this.plan = false;
     this.view = 'three';
     byId('flap-test-row').hidden = !aircraft.control.flaps;
+    this.flap = 0;
     this.reset();
   }
 
@@ -98,13 +102,24 @@ export class Inspection {
     this.adjust();
   }
 
+  private get lever(): number {
+    return this.aircraft ? flapStops(this.aircraft)[Number(axis('flap').value)] ?? 0 : 0;
+  }
+
+  /** Let the flaps travel for a frame's time. Nothing is drawn once they have arrived. */
+  advance(seconds: number): void {
+    if (!this.aircraft || this.flap === this.lever) return;
+    this.flap = advanceFlaps(this.aircraft, this.flap, this.lever, seconds);
+    this.adjust();
+  }
+
   private adjust(): void {
     const aircraft = this.aircraft;
     if (!aircraft || !this.viewer.inspecting) return;
     const controls = {
       aileron: Number(axis('aileron').value) / 100, elevator: Number(axis('elevator').value) / 100,
       rudder: Number(axis('rudder').value) / 100, throttle: 0,
-      flap: flapStops(aircraft)[Number(axis('flap').value)] ?? 0,
+      flap: this.flap,
     };
     for (const channel of channels) {
       const angle = channel === 'flap' ? flapDeflectionRad(aircraft, controls.flap)

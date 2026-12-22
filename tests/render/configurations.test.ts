@@ -30,20 +30,22 @@ import {
   stripState,
 } from '../../src/app/flight';
 import { hudRows } from '../../src/app/hud';
+import { configurationEntryOf } from '../../src/app/configuration';
 import {
   DEFAULT_SELECTOR_STATE,
   aircraftFor,
-  hasVariants,
   stateFor,
-  unmodelledNotes,
   withAircraft,
-  withAxisItem,
+  withPart,
+  withVersion,
 } from '../../src/app/selector';
-import { PA18_ID, RANGER_ID, aircraftById } from '../../src/data/aircraft/registry';
+import {
+  AIRCRAFT_REGISTRY, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, aircraftById,
+} from '../../src/data/aircraft/registry';
+import { composeAircraft, factoryParts } from '../../src/data/config/parts';
 import type { HudRow } from '../../src/app/hud';
 import { readingsFrom } from '../../src/app/readings';
 import {
-  CONFIGURATIONS,
   CONFIGURATION_ENTRIES,
   DEFAULT_CONFIGURATION_ID,
   derivedValuesForConfiguration,
@@ -85,32 +87,28 @@ function configRows(configurationId: string): readonly HudRow[] {
 }
 
 /**
- * The selector: the owner picks the model, and for the Ranger each axis on its
- * own. Every one of the eight combinations is reachable, each resolves to the
- * airframe the data side generated for it (never one built here), and the Cub
- * has no variants.
+ * The selector: the owner picks the model and each of its parts on its own. Every
+ * choice resolves to the airframe `composeAircraft` builds, never one built here.
  */
 describe('the selector state', () => {
-  it('opens on the Ranger in the default configuration', () => {
-    expect(DEFAULT_SELECTOR_STATE.aircraftId).toBe(RANGER_ID);
-    expect(hasVariants(DEFAULT_SELECTOR_STATE)).toBe(true);
-    const entry = CONFIGURATION_ENTRIES.find(
-      (candidate) => candidate.configuration.id === DEFAULT_CONFIGURATION_ID,
+  it('opens on the factory Ranger 1220, which is the default configuration', () => {
+    expect(DEFAULT_SELECTOR_STATE).toEqual({ aircraftId: RANGER_ID, parts: factoryParts(RANGER_ID) });
+    // The registry's own object, so the records of the page's first flight stay its records.
+    expect(aircraftFor(DEFAULT_SELECTOR_STATE)).toBe(defaultAircraft().aircraft);
+    expect(aircraftFor(DEFAULT_SELECTOR_STATE)).toStrictEqual(
+      CONFIGURATION_ENTRIES.find(({ configuration }) => configuration.id === DEFAULT_CONFIGURATION_ID)?.aircraft,
     );
-    expect(aircraftFor(DEFAULT_SELECTOR_STATE)).toBe(entry?.aircraft);
   });
 
-  it('reaches every one of the eight configurations by choosing axis items, one axis at a time', () => {
+  it('reaches every one of the eight configurations by choosing one part at a time', () => {
     const reached = new Set<string>();
     for (const structure of ['foam', 'balsa']) {
       for (const power of ['electric', 'nitro']) {
         for (const gear of ['tricycle', 'conventional']) {
-          let state = withAxisItem(DEFAULT_SELECTOR_STATE, 'structure', structure);
-          state = withAxisItem(state, 'power', power);
-          state = withAxisItem(state, 'gear', gear);
-          const entry = CONFIGURATION_ENTRIES.find(
-            (candidate) => candidate.aircraft === aircraftFor(state),
-          );
+          let state = withPart(DEFAULT_SELECTOR_STATE, 'structure', structure);
+          state = withPart(state, 'power', power);
+          state = withPart(state, 'gear', gear);
+          const entry = configurationEntryOf(aircraftFor(state));
           expect(entry?.configuration.id).toBe(`${structure}-${power}-${gear}`);
           reached.add(entry?.configuration.id ?? '');
         }
@@ -119,57 +117,52 @@ describe('the selector state', () => {
     expect(reached.size).toBe(8);
   });
 
-  it('changing one axis leaves the other two as they were', () => {
-    const state = withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
-    expect(state.selection).toEqual({
-      ...DEFAULT_SELECTOR_STATE.selection,
-      power: 'nitro',
-    });
+  it('changing one part leaves the others as they were', () => {
+    expect(withPart(DEFAULT_SELECTOR_STATE, 'power', 'nitro').parts)
+      .toEqual({ ...DEFAULT_SELECTOR_STATE.parts, power: 'nitro' });
   });
 
-  it('refuses an item the axis does not have, naming the ones it has', () => {
-    expect(() => withAxisItem(DEFAULT_SELECTOR_STATE, 'gear', 'floats')).toThrow(
-      /gear.*floats.*tricycle/,
-    );
+  it('refuses a part the airframe does not take, naming the ones it does', () => {
+    expect(() => withPart(DEFAULT_SELECTOR_STATE, 'gear', 'floats')).toThrow(/gear.*floats.*tricycle/);
+    expect(() => withPart(withAircraft(RANGER_850_ID), 'power', 'nitro')).toThrow(/power.*nitro.*electric/);
   });
 
-  it('flies the Cub as the registry has it, with no variants, and remembers the Ranger choice', () => {
-    const nitro = withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
-    const cub = withAircraft(nitro, PA18_ID);
-    expect(hasVariants(cub)).toBe(false);
-    expect(aircraftFor(cub)).toBe(aircraftById(PA18_ID).aircraft);
-    expect(unmodelledNotes(cub)).toEqual([]);
-    const back = withAircraft(cub, RANGER_ID);
-    expect(back.selection.power).toBe('nitro');
-    expect(aircraftFor(back)).toBe(aircraftFor(nitro));
+  it('opens every other aircraft with its factory parts', () => {
+    for (const { id, aircraft } of AIRCRAFT_REGISTRY) {
+      expect(withAircraft(id).parts, id).toEqual(factoryParts(id));
+      expect(aircraftFor(withAircraft(id)), id).toBe(aircraft);
+    }
+    expect(withAircraft('extra-300-2000').parts.power).toBe('nitro');
   });
 
-  it('flies the Acrobático 2000 as the registry has it, with no variants, and remembers the Ranger choice', () => {
-    const nitro = withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
-    const extra = withAircraft(nitro, 'extra-300-2000');
-    expect(hasVariants(extra)).toBe(false);
-    expect(aircraftFor(extra)).toBe(aircraftById('extra-300-2000').aircraft);
-    expect(unmodelledNotes(extra)).toEqual([]);
-    expect(stateFor(aircraftById('extra-300-2000').aircraft, nitro).aircraftId).toBe('extra-300-2000');
-    const back = withAircraft(extra, RANGER_ID);
-    expect(back.selection.power).toBe('nitro');
-    expect(aircraftFor(back)).toBe(aircraftFor(nitro));
+  it('keeps the parts another version takes and gives the factory one for the rest', () => {
+    let state = withAircraft(RANGER_ID);
+    for (const [part, option] of [['structure', 'balsa'], ['power', 'nitro'], ['gear', 'conventional'], ['flaps', 'kit']] as const) {
+      state = withPart(state, part, option);
+    }
+    expect(withVersion(state, RANGER_850_ID).parts)
+      .toEqual({ structure: 'balsa', power: 'electric', gear: 'conventional', flaps: 'kit' });
+    expect(withVersion(state, RANGER_1800_ID).parts)
+      .toEqual({ structure: 'balsa', power: 'nitro', gear: 'conventional', flaps: 'factory' });
+    expect(withVersion(withVersion(state, RANGER_1800_ID), RANGER_ID).parts.flaps).toBe('none');
   });
 
-  it('follows an airframe changed elsewhere (the M key)', () => {
-    const nitro = withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
-    expect(stateFor(aircraftById(PA18_ID).aircraft, nitro).aircraftId).toBe(PA18_ID);
-    expect(stateFor(aircraftFor(nitro), DEFAULT_SELECTOR_STATE)).toEqual(nitro);
-    // The registry's own Ranger is the default configuration.
-    expect(stateFor(defaultAircraft().aircraft, nitro).selection).toEqual(
-      DEFAULT_SELECTOR_STATE.selection,
-    );
-  });
-
-  it('states what the selected items cannot model instead of hiding it', () => {
-    const nitro = withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
-    expect(unmodelledNotes(nitro).join('\n')).toMatch(/Nitro: .*[Ff]uel/);
-    expect(unmodelledNotes(DEFAULT_SELECTOR_STATE)).toEqual([]);
+  it('follows an airframe put on screen elsewhere, whatever it is built on', () => {
+    const before = withPart(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
+    expect(stateFor(defaultAircraft().aircraft, before)).toEqual(DEFAULT_SELECTOR_STATE);
+    expect(stateFor(aircraftById(PA18_ID).aircraft, before)).toEqual(withAircraft(PA18_ID));
+    for (const { aircraft, configuration } of CONFIGURATION_ENTRIES) {
+      expect(stateFor(aircraft, before)).toEqual({
+        aircraftId: RANGER_ID, parts: { ...configuration.selection, flaps: 'none' },
+      });
+    }
+    // Built on the 850, the 1800 or the Cub: the composed entry says on which.
+    for (const [id, parts] of [
+      [RANGER_850_ID, { gear: 'conventional' }], [RANGER_1800_ID, { power: 'nitro' }], [PA18_ID, { power: 'nitro' }],
+    ] as const) {
+      const composed = composeAircraft(id, parts);
+      expect(stateFor(composed.aircraft, before)).toEqual({ aircraftId: id, parts: composed.parts });
+    }
   });
 });
 

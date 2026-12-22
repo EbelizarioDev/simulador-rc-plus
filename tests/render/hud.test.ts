@@ -303,6 +303,21 @@ describe('the HUD', () => {
   });
 });
 
+describe('the flap row while the panels are moving', () => {
+  const rowAt = (flap: number, lever: number) => row(hudRows(
+    readingsFrom(PA18, { ...stripState(PA18), flap }, { ...NEUTRAL_CONTROLS, flap: lever }, 0, STILL_AIR), 'chase', PA18,
+  ), 'Flaps').value;
+
+  it('names the setting asked for and shows the angle flown, not the lever’s', () => {
+    const half = rowAt(0.5, 1);
+    expect(half).toContain('landing');
+    expect(half).toContain(`${(flapDeflectionRad(PA18, 0.5) * DEGREES).toFixed(1)}\u00b0`);
+    expect(half).toContain('moving');
+    expect(rowAt(1, 1)).not.toContain('moving');
+    expect(rowAt(0.2, 0)).toMatch(/^clean .*moving/);
+  });
+});
+
 /**
  * The flap lever, from the keyboard: `F` is the one key that moves it, it walks
  * the airframe's own declared settings and nothing else, and a press steps it

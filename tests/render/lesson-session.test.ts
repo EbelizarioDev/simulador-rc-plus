@@ -13,7 +13,7 @@ import { createMemoryStore } from '../../src/persistence/memory-store';
 import {
   EMPTY_PROGRESS, passedLessonIds, recordAttempt, summarizeReport, type AttemptSummary, type ProgressRecord,
 } from '../../src/persistence/progress';
-import { DEFAULT_SELECTOR_STATE, SelectorPanel, aircraftFor, withAircraft, withAxisItem } from '../../src/app/selector';
+import { DEFAULT_SELECTOR_STATE, SelectorPanel, aircraftFor, withAircraft, withPart } from '../../src/app/selector';
 import { FIXED_STEP_SECONDS } from '../../src/core/simulation';
 import { configurationEntryOf } from '../../src/app/configuration';
 import { PA18_ID, RANGER_ID } from '../../src/data/aircraft/registry';
@@ -332,11 +332,11 @@ function sessionOnRealFlight(passed: number) {
 }
 
 describe('entering a lesson from practice', () => {
-  const nitroBalsa = withAxisItem(withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro'), 'structure', 'balsa');
+  const nitroBalsa = withPart(withPart(DEFAULT_SELECTOR_STATE, 'power', 'nitro'), 'structure', 'balsa');
 
   it('sends the Acrobático 2000 back to the default Ranger when a lesson starts, and restores it on exit', () => {
     const { flight, selector, session } = sessionOnRealFlight(4);
-    const extra = withAircraft(DEFAULT_SELECTOR_STATE, 'extra-300-2000');
+    const extra = withAircraft('extra-300-2000');
     selector.choose(extra);
     expect(flight.aircraft).toBe(aircraftFor(extra));
     session.select('straight-and-level');

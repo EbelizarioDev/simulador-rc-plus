@@ -33,6 +33,7 @@ import {
   type Vec3,
 } from '../core/frames';
 import { clearances, type WheelId } from '../core/ground';
+import { flapsAt } from '../core/flaps';
 import type { FlightState } from '../core/simulation';
 
 /**
@@ -73,6 +74,8 @@ export interface Readings {
   readonly stallSpeedMs: number;
   /** The stick and lever positions the core is being handed. */
   readonly controls: ControlInputs;
+  /** Where the flaps are, 0..1. They run after the lever in `controls`. */
+  readonly flap: number;
   /** Wheel brake, 0 = rolling free, 1 = full pedal. */
   readonly brakes: number;
   /** Motor thrust actually produced, newtons. */
@@ -133,6 +136,7 @@ export function readingsFrom(
     airborne: ids.every((id) => wheels[id]),
     stallSpeedMs,
     controls,
+    flap: flapsAt(state, controls),
     brakes,
     thrust: state.thrust,
     wind,

@@ -806,6 +806,7 @@
         <div class="hud-main">Vel <strong id="speed"></strong> km/h</div>
         <div class="hud-main">Alt <strong id="height"></strong> m</div>
         <div class="hud-main">Motor <strong id="power"></strong> %<i id="power-bar"></i></div>
+        <div class="hud-main" id="tank" hidden><span id="tank-label"></span> <strong id="tank-value"></strong> %</div>
         <aside id="emergency-alert" hidden>
           <div><b id="fault-label" role="status"></b><span id="fault-detail"></span></div>
           <button id="fault-clear" title="Desactivar el fallo simulado (Y)">Quitar fallo</button>
@@ -819,6 +820,7 @@
         <div data-hud-extra hidden id="attitude" aria-label="Horizonte artificial"><div id="sky"></div></div>
         <div data-hud-extra hidden>Ascenso <strong id="climb"></strong> m/s</div>
         <div data-hud-extra hidden>Rumbo <strong id="heading"></strong></div>
+        <div data-hud-extra hidden id="energy"></div>
       </div>
       <div id="toolbar" role="toolbar" aria-label="Menús">
         <button type="button" id="squad" hidden aria-expanded="false">Sala</button>
@@ -890,14 +892,14 @@
           <b>↓ / ↑</b> Subir o bajar el morro
           <b>← / →</b> Inclinar las alas
           <b>A / D</b> Timón y dirección
-          <b>B / F</b> Frenos / flaps si hay
+          <b>B / F</b> Frenos / flaps, que se extienden poco a poco
           <b>G / M</b> Viento / taller
           <b>C / J</b> Cámara / puesto de piloto
           <b>K</b> Mover al piloto
           <b>Y</b> Cortar motor / quitar fallo
           <b>O</b> Visor ampliado desde tierra
           <b>V / U</b> Teclado suave / silencio
-          <b>R</b> Volver a la pista
+          <b>R</b> Volver a la pista, con el tanque lleno
           <b>Espacio</b> Pausar o continuar
           <b>Z / X</b> Retroceder / cámara lenta
           <b>L</b> Repetición y telemetría
@@ -911,15 +913,16 @@
       <b>I</b> calibrate a radio or controller, check axes and optionally save a local copy
       panel: <b>I</b> or <b>Esc</b> closes it &mdash; <b>Esc</b> puts the previous device back
       <b>P</b> measures 8 s of frame time: 2 s warmup, then 6 s collected &mdash; resize, <b>R</b> or an aircraft change cancels a run
-      flaps: a ratchet, one setting per press &mdash; only on the aircraft that have them
-      menus: the buttons at the top left open the instruments, the garage (model and, for the Ranger, each part), this legend and the input calibration
+      flaps: a ratchet, one setting per press, and the panels run out over two seconds &mdash; only on the aircraft that have them, kit included
+      menus: the buttons at the top left open the instruments, the garage (model, version and parts), this legend and the input calibration
       lesson: <b>Lección</b> lists the five lessons in order (🔒 locked until the one before is passed; passes and your best attempts are kept in this browser and can be exported to a file or imported from one) and <b>Práctica libre</b>, open from the start
       <b>Empezar</b> sets the stock Ranger (the default configuration), still air and the pilot-station view; lessons 1 and 5 start on the runway, 2&ndash;4 in the air
       the criteria show before the flight and the debrief with measured evidence per phase after it; lessons 4 and 5 end by themselves once the aircraft has stopped after landing
       during an attempt, reset, wind, camera and aircraft changes are locked (brakes, throttle and sticks are not); finish or cancel to return to free flight
-      practice: the other seven configurations are chosen in the garage; a lesson is never passed outside the default one
+      practice: every version and part is chosen in the garage; a lesson is never passed outside the default Ranger 1220
+      nitro: burns fuel (the strip shows it, <b>R</b> refills it), idles with some thrust and takes a moment to pick up; it can flood only if the option in Ajustes is on
       aircraft: <b>M</b> opens the garage; a new model or part puts the flight back on the strip at rest
-      sound: synthesized in code, starts with your first key press or click &mdash; motor, propeller, wind (silence in the glide)
+      sound: synthesized in code, starts with your first key press or click &mdash; motor or engine, propeller, wind (silence in the glide)
       wind: heard from where the camera listens &mdash; full in chase and cockpit, quieter from the side observer
       mesh: each aircraft draws its own shapes &mdash; the Ranger V2 1220's, the PA-18 Super Cub 1700's and the Acrobático 2000's
       device: a calibrated radio or controller flies beside the keys
@@ -1075,6 +1078,8 @@
           <button id="key-neutral">Centrar trim · Inicio</button>
           <p>RePág sube el morro y AvPág lo baja. Con palancas progresivas, un toque da menos recorrido. Usa 0–9 para elegir potencia y T para el 100%.</p>
           <p id="key-blocked" hidden>Los ajustes de teclado se usan en práctica libre sin palancas táctiles ni mando activo.</p>
+          <button id="nitro-flooding" aria-pressed="false">El nitro se puede ahogar</button>
+          <p>Desactivado de serie. Si abres el gas de golpe desde ralentí, el motor se apaga. Vuelve a arrancar en el suelo, parado y con el gas cerrado.</p>
           <button id="mute" aria-pressed="false">Silenciar · U</button>
           <button id="economy" aria-pressed="false">Gráficos ligeros</button>
           <button id="touch-toggle" aria-pressed="false">Palancas táctiles</button>

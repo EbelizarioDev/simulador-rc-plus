@@ -8,6 +8,7 @@ import { vec3 } from '../../src/core/frames';
 import { trimPoint } from '../../src/core/trim';
 import { AIRCRAFT_REGISTRY, PA18_ID, aircraftById, defaultAircraft } from '../../src/data/aircraft/registry';
 import { aircraftForConfiguration } from '../../src/data/config';
+import { composeAircraft, partOptions } from '../../src/data/config/parts';
 
 const RANGER = defaultAircraft().aircraft;
 const es = (value: number, digits: number): string => value.toFixed(digits).replace('.', ',');
@@ -45,6 +46,21 @@ describe('garage statistics', () => {
     }
     const heavy = garageStats(aircraftById(PA18_ID).aircraft, aircraftById(PA18_ID).aircraft);
     expect(stat(heavy, 'weight').ratio).toBeGreaterThan(stat(garageStats(RANGER, RANGER), 'weight').ratio);
+  });
+
+  it('keeps every part inside the bars, none of them cut short by the scale', () => {
+    let fullest = 0;
+    for (const { id } of AIRCRAFT_REGISTRY) {
+      const options = partOptions(id);
+      const plain = garageStats(composeAircraft(id, { power: 'electric' }).aircraft, RANGER);
+      for (const power of options.power.options) {
+        const stats = garageStats(composeAircraft(id, { power }).aircraft, RANGER);
+        fullest = Math.max(fullest, stat(stats, 'weight').ratio);
+        if (power === 'nitro') expect(stat(stats, 'weight').ratio, id).toBeGreaterThan(stat(plain, 'weight').ratio);
+        if (power === 'nitro') expect(stat(stats, 'cruise').ratio, id).toBeGreaterThan(stat(plain, 'cruise').ratio);
+      }
+    }
+    expect(fullest).toBe(1);
   });
 
   it('shows a difference only where a part changed the figure', () => {

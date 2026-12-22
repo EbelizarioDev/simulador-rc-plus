@@ -36,3 +36,9 @@ export function configurationEntryOf(
   }
   return composedEntryOf(aircraft);
 }
+
+/** Whether an airframe carries parts it did not leave the factory with. */
+export function hasChangedParts(aircraft: Aircraft): boolean {
+  const id = configurationEntryOf(aircraft)?.configuration.id;
+  return id !== undefined && id !== DEFAULT_CONFIGURATION_ID;
+}

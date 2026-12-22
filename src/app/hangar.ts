@@ -149,7 +149,8 @@ export class Hangar {
   }
 
   /** Before each picture: the panels may have changed size, so ask for the free area again. */
-  frame(): void {
+  frame(seconds: number): void {
+    this.inspection.advance(Math.min(0.1, Math.max(0, seconds)));
     if (this.viewer.inspecting && !this.root.hidden) {
       this.viewer.frameStudio(this.inspecting ? undefined : this.stage.getBoundingClientRect());
     }

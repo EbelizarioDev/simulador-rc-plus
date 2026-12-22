@@ -2,17 +2,20 @@ import type { Viewer } from '../render/viewer';
 import type { Field } from '../render/fields';
 import type { AppFlight } from './flight';
 import { names } from './field-panel';
-import { paints, repaint, Traffic, type PilotInfo } from './traffic';
+import { PaintChoices, factoryColour, paints, repaint, Traffic, type PilotInfo } from './traffic';
 import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './race-client';
 
 const el = (id:string) => document.getElementById(id)!;
 const input = (id:string) => el(id) as HTMLInputElement;
+const FACTORY = 'De fábrica';
 const messages = ['¡Despego!', 'Voy a aterrizar', 'Pista libre', '¡Buen vuelo!'];
 interface Room {
   room:string; title:string; field:Field; listed:boolean; seat:number; pilots:PilotInfo[];
   race?:RaceState; serverNow?:number;
 }
 interface Listing extends Room { total:number }
+/** What the page does around a room: lend the standard Ranger, give the pilot's back, and leave. */
+interface RoomHost { lend():void; giveBack():void; leave():void }
 interface RaceHost { place(east:number):void; hold():void; release():void }
 
 class Failure extends Error {
@@ -41,7 +44,9 @@ export function runwayPosition(seat:number): number {
 export class Multiplayer {
   private lobby = el('lobbies');
   private enabled = !!document.querySelector('meta[name="flight-server"]');
-  private color = 0;
+  /** Undefined: the model's own scheme, untouched. */
+  private color: number | undefined;
+  private readonly choices = new PaintChoices();
   private model?: Viewer['airframe'];
   private room: Room | undefined;
   private token = '';
@@ -62,7 +67,7 @@ export class Multiplayer {
 
   constructor(private viewer: Viewer, private flight: AppFlight,
       private setup: (field:Field,east:number)=>void,
-      private readonly resetAircraft: () => void,
+      private readonly host: RoomHost,
       raceHost?: RaceHost) {
     const hooks: RaceHooks = {
       place: raceHost?.place ?? (() => {}),
@@ -77,17 +82,20 @@ export class Multiplayer {
       caption.textContent = 'Color del Ranger';
       caption.append(document.createElement('strong'));
       box.append(caption);
-      paints.forEach(([name,hex],i)=>{
+      const swatch = (name:string,index:number|undefined) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.title = name;
         button.setAttribute('aria-label',name);
-        button.style.setProperty('--paint',hex);
-        button.onclick = () => { this.choose(i); button.blur(); };
+        button.onclick = () => { this.choices.choose(this.viewer.airframe,index); this.wear(index); button.blur(); };
         box.append(button);
-      });
+        return button;
+      };
+      // A room gives each pilot one of the palette's colours, so its picker has no factory scheme.
+      if (box.id !== 'ranger-paint') swatch(FACTORY,undefined).className = 'factory';
+      paints.forEach(([name,hex],i)=>swatch(name,i).style.setProperty('--paint',hex));
     }
-    this.choose(0);
+    this.wear(this.choices.of(viewer.airframe));
     const raceButton = el('race-start') as HTMLButtonElement;
     raceButton.onclick = () => { raceButton.blur(); void this.startRace(); };
     if (!this.enabled) {
@@ -139,9 +147,8 @@ export class Multiplayer {
       }
     };
     el('leave').onclick = () => {
-      this.leave();
-      history.replaceState(null,'',location.pathname);
-      location.reload();
+      el('leave').blur();
+      this.host.leave();
     };
     window.addEventListener('pagehide',()=>this.leave());
     el('squad').onclick = () => this.panel(el('squad-panel').hidden);
@@ -169,8 +176,8 @@ export class Multiplayer {
   }
 
   get connected(): boolean { return !!this.room; }
-  /** The colour the pilot chose for the Ranger, as an index of `paints`. */
-  get paint(): number { return this.color; }
+  /** The colour the Ranger on screen wears, as an index of `paints`, or its own scheme. */
+  get paint(): number | undefined { return this.color; }
   get raceActive(): boolean { return this.raceClient.active; }
   get rewindBlocked(): boolean { return this.raceClient.blocksRewind; }
   get raceCountdown(): boolean { return this.raceClient.countdown; }
@@ -181,7 +188,8 @@ export class Multiplayer {
   private browse(on:boolean): void {
     if (this.busy || this.connected) return;
     // A room flies the standard Ranger, so the lobby shows it from the start.
-    if (on) this.resetAircraft();
+    if (on) this.host.lend();
+    else this.host.giveBack();
     this.lobby.hidden = !on;
     el('onboarding').inert = on;
     if (!on) document.querySelector<HTMLButtonElement>('[data-onboarding-choice]')!.focus();
@@ -206,16 +214,21 @@ export class Multiplayer {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
-  private choose(color:number): void {
+  /** Paint the present model and mark the colour in every picker. A room can hand out another one. */
+  private wear(color:number|undefined): void {
     this.color = color;
     for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
-      box.querySelector('strong')!.textContent = paints[color]![0];
-      box.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===color)));
+      const lobby = box.id === 'ranger-paint';
+      const name = color === undefined && !lobby ? FACTORY : paints[color ?? 0]![0];
+      box.querySelector('strong')!.textContent = name;
+      box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.title===name)));
     }
     this.model = this.viewer.airframe;
+    const accent = factoryColour(this.model);
+    document.querySelectorAll<HTMLElement>('.paint .factory').forEach(b=>b.style.setProperty('--paint',accent ?? ''));
     repaint(this.model,color);
     el('solo-paint').hidden = el('menu-paint').hidden =
-      this.connected || this.model.dimensions.profile.textureStem !== 'ranger';
+      this.connected || accent === undefined;
   }
 
   private async refresh(): Promise<void> {
@@ -255,7 +268,7 @@ export class Multiplayer {
       const sentAt = this.now;
       const room = await api<Room & {token:string}>({
         action: code === undefined ? 'create' : 'join', room:code,
-        color:this.color, name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
+        color:this.color ?? 0, name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
         field:input('room-field').value, listed:input('listed').checked,
       });
       this.applyServerTime(room.serverNow, sentAt);
@@ -263,10 +276,10 @@ export class Multiplayer {
       this.token = room.token;
       history.replaceState(null,'','#'+room.room);
       const me = room.pilots.find(p=>p.seat===room.seat)!;
-      const change = this.color !== me.color;
+      const change = (this.color ?? 0) !== me.color;
       const east = runwayPosition(room.seat);
       this.setup(room.field,east);
-      this.choose(me.color);
+      this.wear(me.color);
       el('network-error').textContent = '';
       el('directory').hidden = el('solo-mode').hidden = true;
       el('ready').hidden = el('squad-panel').hidden = false;
@@ -305,6 +318,7 @@ export class Multiplayer {
     this.raceClient.receive(undefined, {seat:0,east:0,pilots:[]}, this.now + this.serverOffset);
     document.body.append(el('squad-panel'));
     this.panel(false);
+    this.form('');
     for (const id of ['lobbies','ready','race-start','squad','radio','transmission']) el(id).hidden = true;
     for (const id of ['directory','solo-mode','devices','invite']) el(id).hidden = false;
     el('squad').textContent = 'Sala';
@@ -313,7 +327,7 @@ export class Multiplayer {
     delete el('room-status').dataset.retry;
     document.querySelector<HTMLElement>('[data-menu="lesson"]')!.hidden = false;
     history.replaceState(null,'',location.pathname);
-    this.choose(this.color);
+    this.wear(this.choices.of(this.viewer.airframe));
   }
 
   private applyServerTime(serverNow: number | undefined, sentAt: number): void {
@@ -362,7 +376,9 @@ export class Multiplayer {
 
   tick(now:number, flying:boolean): void {
     this.now = now;
-    if (this.model !== this.viewer.airframe) this.choose(this.color);
+    if (this.model !== this.viewer.airframe) {
+      this.wear(this.connected ? this.color : this.choices.of(this.viewer.airframe));
+    }
     if (!this.enabled || this.expired) return;
     this.flying = flying;
     for (const peer of this.peers.values()) peer.show(flying);

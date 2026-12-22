@@ -136,7 +136,10 @@ describe('the page wires the sound into the frame', () => {
     // The lever the core is being handed, the airspeed the HUD reads, where the
     // camera is listening from, and the real time of the frame — the adapter
     // clamps the last one itself.
-    expect(args[0]).toMatch(/flight\.controls\.throttle/);
+    expect(args[0]!.trim()).toBe('lever');
+    // The engine's lever, which on an electric motor is `flight.controls.throttle` itself, and zero
+    // with the propeller gone (tests/app/engine-status.test.ts). The viewer draws from the same one.
+    expect(frame).toMatch(/const lever = propellerLever\(flight, readings\.airspeed, flight\.propellerLost\);/);
     expect(args[1]).toMatch(/readings\.airspeed/);
     expect(args[2]).toMatch(/listenerDistance/);
     expect(args[3]).toMatch(/elapsed/);

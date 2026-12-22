@@ -4,6 +4,8 @@ import { LandingContestPractice } from '../../src/app/landing-practice';
 import { RIGHT, quatFromAxisAngle, vec3 } from '../../src/core/frames';
 import { restHeight, restingPitchRad } from '../../src/core/ground';
 import { initialState } from '../../src/core/simulation';
+import { RANGER_850_ID, RANGER_ID, aircraftById } from '../../src/data/aircraft/registry';
+import { composeAircraft } from '../../src/data/config/parts';
 import { CONTEST_ATTEMPTS, CONTEST_CLIMB_AWAY_M, CONTEST_GO_AROUND_WINDOW_S } from '../../src/sim/landing-contest';
 import approach from '../../src/lessons/definitions/approach-and-landing.json' with { type: 'json' };
 
@@ -137,6 +139,33 @@ describe('precision landing contest conditions and classification', () => {
     }
     expect(contest.completed).toBe(true);
     expect(contest.total).toBe(0);
+    expect(contest.best).toBe(500);
+  });
+});
+
+describe('the best contest belongs to the aircraft that flew it', () => {
+  it('never compares two aircraft, nor one with other parts', () => {
+    const flight = new AppFlight();
+    const contest = new LandingContestPractice(flight);
+    const fly = (x: number) => {
+      for (let i = 0; i < CONTEST_ATTEMPTS; i += 1) {
+        start(flight, contest, i === 0);
+        put(flight, contest, 1, x, rest(flight), 8);
+        put(flight, contest, 2, x, rest(flight), .4);
+      }
+      return contest.best;
+    };
+    const factory = flight.aircraft;
+    expect(fly(20)).toBe(500);
+    for (const other of [aircraftById(RANGER_850_ID).aircraft, composeAircraft(RANGER_ID, { structure: 'balsa' }).aircraft]) {
+      flight.selectAircraft(other);
+      contest.close();
+      expect(contest.best).toBeUndefined();
+      expect(fly(25)).toBeLessThan(500);
+    }
+    // The way back to the factory Ranger finds its own mark, by the same object.
+    flight.selectAircraft(composeAircraft(RANGER_ID).aircraft);
+    expect(flight.aircraft).toBe(factory);
     expect(contest.best).toBe(500);
   });
 });

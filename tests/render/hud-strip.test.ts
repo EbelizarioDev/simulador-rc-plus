@@ -81,10 +81,12 @@ describe('the flight markup follows the slim strip design', () => {
     const strip = INDEX.slice(INDEX.indexOf('id="hud-strip"'), INDEX.indexOf('id="hud-more-panel"'));
     expect(strip).toMatch(/id="menu-open"[\s\S]*☰ Menú/);
     expect(strip).toMatch(/id="speed"[\s\S]*id="height"[\s\S]*id="power"/);
+    expect(strip).toMatch(/id="tank" hidden/);
     expect(strip).toMatch(/id="hud-more-toggle"[\s\S]*Más/);
     expect(INDEX).toMatch(/<div data-hud-extra hidden id="attitude"/);
     expect(INDEX).toMatch(/<div data-hud-extra hidden>Ascenso/);
     expect(INDEX).toMatch(/<div data-hud-extra hidden>Rumbo/);
+    expect(INDEX).toMatch(/<div data-hud-extra hidden id="energy">/);
     const panel = INDEX.slice(INDEX.indexOf('id="hud-more-panel"'), INDEX.indexOf('id="stack"'));
     expect(panel).toMatch(/id="map-toggle"/);
     expect(panel).toMatch(/id="toolbar"/);

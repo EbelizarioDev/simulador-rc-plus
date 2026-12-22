@@ -11,13 +11,47 @@ export const paints = [
   ['Turquesa','#00cfbf'], ['Azul','#2783ff'], ['Violeta','#aa63ff'], ['Rosa','#ff4792'],
 ] as const;
 
-export function repaint(model: AirframeModel, index: number): void {
+/**
+ * The accent a model leaves the factory in, or `undefined` for one the picker does not paint.
+ * This is the only place that decides who wears the picker and what «De fábrica» looks like.
+ */
+export function factoryColour(model: AirframeModel): string | undefined {
+  return model.dimensions.profile.textureStem.startsWith('ranger') ? '#e6181f' : undefined;
+}
+
+/** What each paint was before the first repaint, so the factory scheme comes back exactly. */
+const originals = new WeakMap<Color, Color>();
+
+/** Paint a model in one of `paints`, or in its own scheme when no colour is given. */
+export function repaint(model: AirframeModel, index: number | undefined): void {
   model.group.traverse(piece => {
     if (piece instanceof Mesh) {
       const paint = piece.material.userData?.rangerPaint;
-      if (paint instanceof Color) paint.set(paints[index]![1]);
+      if (!(paint instanceof Color)) return;
+      if (index === undefined) {
+        const original = originals.get(paint);
+        if (original) paint.copy(original);
+        return;
+      }
+      if (!originals.has(paint)) originals.set(paint, paint.clone());
+      paint.set(paints[index]![1]);
     }
   });
+}
+
+/** The colour the pilot chose for each version of the Ranger; `undefined` is the factory scheme. */
+export class PaintChoices {
+  private readonly chosen = new Map<string, number>();
+
+  of(model: AirframeModel): number | undefined {
+    return this.chosen.get(model.dimensions.profile.textureStem);
+  }
+
+  choose(model: AirframeModel, index: number | undefined): void {
+    const version = model.dimensions.profile.textureStem;
+    if (index === undefined) this.chosen.delete(version);
+    else this.chosen.set(version, index);
+  }
 }
 
 export interface PilotInfo {

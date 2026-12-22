@@ -27,11 +27,30 @@ El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/p
 
 ## Una vuelta con el Acrobático 2000
 
-En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps y todavía no tiene piezas para cambiar. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
+En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
 
-## Las piezas del Ranger
+## Las versiones y las piezas
 
-El Ranger es el único avión con piezas por ahora. En el **Taller** eliges **Tren**, **Estructura**, **Motor** y color. Las barras comparan crucero, pérdida, empuje, alabeo y peso entre todos los aviones, y junto a cada cifra aparece la diferencia con el Ranger de serie, por ejemplo **−0,13 kg** con balsa. Debajo de cada pieza se explica qué hace hoy en la simulación. **Volver al Ranger de serie** deshace los cambios. Las lecciones y las salas siempre usan el de serie. La elección se conserva mientras miras otros aviones, hasta que cierras la página.
+En el **Taller**, el Ranger tiene tres versiones: 850, 1220 y 1800 mm. La pequeña es ligera y el viento la mueve más; la grande es la más estable y trae flaps de fábrica. En cada una eliges las piezas:
+
+| Pieza | Qué cambia |
+| --- | --- |
+| Tren | **Triciclo** es más dócil. Con **Rueda de cola** hay que corregir en la pista con el timón. |
+| Flaps | El **Kit de flaps** se pone en el de 850 y el de 1220 mm. Los flaps se extienden poco a poco, levantan el morro y frenan el avión. |
+| Estructura | La **Balsa** es más ligera y ágil, pero aguanta menos golpes que la espuma. |
+| Motor | El **Eléctrico** responde al instante. El **Nitro** tiene más fuerza y pesa más; no está en el de 850 mm. |
+
+La Super Cub y el Cub clásico vienen con motor eléctrico y también admiten nitro. El Acrobático viene con nitro. El T-28 tiene un solo motor, eléctrico con sonido radial.
+
+Las barras comparan crucero, pérdida, empuje, alabeo y peso entre todos los aviones, y junto a cada cifra aparece la diferencia con esa misma versión de serie, por ejemplo **−0,13 kg** con balsa. **Volver a las piezas de serie** deshace los cambios. Cada versión conserva sus piezas y su color hasta que cierras la página. **De fábrica**, el primer color, recupera la pintura original. Las lecciones, la escuela y las salas usan el Ranger 1220 de serie y al salir te devuelven tu avión. Los récords de las misiones son de cada avión con sus piezas.
+
+## Volar con motor nitro
+
+La franja superior muestra **Combustible**. Un tanque dura unos 8 minutos a fondo y el avión se aligera al gastarlo. Al 20 % aparece un aviso; si se vacía, el motor se para y hay que planear hasta aterrizar. **R** vuelve a la pista con el tanque lleno. En **Más** ves los minutos que quedan, también los de la batería en un avión eléctrico.
+
+Con el gas cerrado el motor sigue en ralentí y empuja un poco. Al acelerar tarda en tomar fuerza: adelanta el gas antes de necesitarlo. El humo se quita con **Gráficos ligeros**.
+
+En **Práctica → Ajustes**, **El nitro se puede ahogar** añade un riesgo real: si abres el gas de golpe desde ralentí, el motor se apaga. Planea, aterriza y, parado y con el gas cerrado, arranca otra vez. Viene desactivado, el navegador recuerda tu elección y no actúa en lecciones, escuela ni salas.
 
 ## Contrarreloj de aros
 

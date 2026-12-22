@@ -1,12 +1,13 @@
-import { Points, Scene } from 'three';
+import { Points, Scene, ShaderLib, type PointsMaterial } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-import { EXHAUST_PUFFS, createExhaust } from '../../src/render/exhaust';
+import { EXHAUST_PUFFS, Smoke, createExhaust } from '../../src/render/exhaust';
 import { stripState } from '../../src/app/flight';
 import { quatFromAxisAngle, DOWN, vec3 } from '../../src/core/frames';
 import type { FlightState } from '../../src/core/simulation';
 import { attitudeToThree, nedToThree } from '../../src/render/frame';
 import { aircraftForConfiguration } from '../../src/data/config';
+import { defaultAircraft } from '../../src/data/aircraft/registry';
 
 const nitro = aircraftForConfiguration('foam-nitro-tricycle');
 const DT = 1 / 60;
@@ -47,6 +48,14 @@ describe('the exhaust trail', () => {
       nearest = Math.min(nearest, Math.hypot(positions.getX(i) - now.x, positions.getY(i) - now.y, positions.getZ(i) - now.z));
     }
     expect(nearest).toBeLessThan(0.8);
+  });
+
+  it('is as wide in metres through any lens and zoom', () => {
+    const material = createExhaust(nitro).object.material as PointsMaterial;
+    const shader = { vertexShader: ShaderLib.points.vertexShader };
+    material.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.vertexShader).toContain('gl_PointSize = size * puff * projectionMatrix[1][1];');
+    expect(shader.vertexShader).toContain('attribute float puff;');
   });
 
   it('turns the outlet with the aircraft', () => {
@@ -100,5 +109,63 @@ describe('the exhaust trail', () => {
     exhaust.dispose();
     expect(freed).toHaveBeenCalledOnce();
     expect(scene.children).toHaveLength(0);
+  });
+});
+
+describe('the smoke in the scene', () => {
+  const drawn = (scene: Scene) => scene.children.filter((child) => child.name === 'exhaust') as Points[];
+  function flying(scene = new Scene()) {
+    const smoke = new Smoke(scene);
+    smoke.fit(nitro);
+    let time = 0;
+    const run = (seconds: number, dt = DT, options: Partial<Parameters<Smoke['update']>[2]> = {}) => {
+      for (let i = 0; i < seconds / DT; i++) smoke.update(at(time += dt), 1, { dt, ...options });
+    };
+    return { scene, smoke, run };
+  }
+
+  it('comes with a nitro aircraft and leaves with it', () => {
+    const { scene, smoke } = flying();
+    expect(drawn(scene)).toHaveLength(1);
+    const freed = vi.spyOn(drawn(scene)[0]!.geometry, 'dispose');
+    smoke.fit(aircraftForConfiguration('balsa-nitro-tricycle'));
+    expect(drawn(scene)).toHaveLength(1);
+    expect(freed).toHaveBeenCalledOnce();
+    smoke.fit(defaultAircraft().aircraft);
+    expect(drawn(scene)).toHaveLength(0);
+    expect(() => smoke.update(at(1), 1, { dt: DT })).not.toThrow();
+  });
+
+  it('leaves a trail, holds it in a pause and clears it on a reset', () => {
+    const { scene, smoke, run } = flying();
+    run(1);
+    expect(drawn(scene)[0]!.visible).toBe(true);
+    const before = alphas(drawn(scene)[0]!);
+    run(1, 0);
+    expect(alphas(drawn(scene)[0]!)).toEqual(before);
+    smoke.reset();
+    expect(drawn(scene)[0]!.visible).toBe(false);
+  });
+
+  it('draws nothing in economy mode, and starts clean after it', () => {
+    const { scene, smoke, run } = flying();
+    run(1);
+    smoke.enabled = false;
+    expect(drawn(scene)[0]!.visible).toBe(false);
+    run(1);
+    expect(alive(drawn(scene)[0]!)).toBe(0);
+    smoke.enabled = true;
+    expect(drawn(scene)[0]!.visible).toBe(false);
+    run(0.5);
+    expect(drawn(scene)[0]!.visible).toBe(true);
+  });
+
+  it('stays out of the pilot’s eyes inside the cockpit, without losing the trail', () => {
+    const { scene, run } = flying();
+    run(1, DT, { hidden: true });
+    expect(drawn(scene)[0]!.visible).toBe(false);
+    run(0.1);
+    expect(alive(drawn(scene)[0]!)).toBeGreaterThan(20);
+    expect(drawn(scene)[0]!.visible).toBe(true);
   });
 });

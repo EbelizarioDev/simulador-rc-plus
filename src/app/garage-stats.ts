@@ -4,14 +4,14 @@
  * Every number is read from the flight model of the airframe it describes, so a part
  * that changes how the aircraft flies changes its figures here and nothing is typed
  * by hand. The bars share one scale: the largest value among every airframe the
- * page can fly fills its bar.
+ * page can fly, with every part it takes, fills its bar.
  */
 import { maxStaticThrust, stallSpeed, weight, type Aircraft } from '../core/aircraft';
 import { NEUTRAL_CONTROLS, aerodynamicMoment } from '../core/forces';
 import { vec3 } from '../core/frames';
 import { trimPoint } from '../core/trim';
 import { AIRCRAFT_REGISTRY } from '../data/aircraft/registry';
-import { CONFIGURATION_ENTRIES } from '../data/config';
+import { composeAircraft, partOptions } from '../data/config/parts';
 
 const STILL = vec3(0, 0, 0);
 
@@ -58,7 +58,11 @@ let largest: ReadonlyMap<Figure['id'], number> | undefined;
 
 function scale(): ReadonlyMap<Figure['id'], number> {
   if (largest === undefined) {
-    const fleet = [...AIRCRAFT_REGISTRY, ...CONFIGURATION_ENTRIES].map(({ aircraft }) => aircraft);
+    const fleet = AIRCRAFT_REGISTRY.flatMap(({ id }) => {
+      const { structure, power, gear, flaps } = partOptions(id);
+      return structure.options.flatMap((s) => power.options.flatMap((p) => gear.options.flatMap((g) =>
+        flaps.options.map((f) => composeAircraft(id, { structure: s, power: p, gear: g, flaps: f }).aircraft))));
+    });
     largest = new Map(FIGURES.map(({ id, of }) => [id, Math.max(...fleet.map(of))]));
   }
   return largest;
