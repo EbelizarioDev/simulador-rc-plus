@@ -45,4 +45,7 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 - [ ] **Colisiones según la velocidad de contacto.** Hoy cualquier golpe contra un objeto rompe el avión por completo. El piloto pidió dejarlo para después del menú, el HUD, el taller y las piezas (22 dic 2026).
 - [ ] **Resistencia por avión y daño progresivo.** Todos son demasiado frágiles, sobre todo el Acrobático. El tren debe romperse antes que el avión completo. Revisar en `src/app/flight.ts` el umbral fijo de 2,5 J, que no depende del peso.
 - [ ] **Multijugador con todos los aviones.** Hoy las salas solo admiten el Ranger estándar. El piloto lo pidió para después: "Multijugador con la variedad completa de aviones, no solo el ranger" (22 dic 2026).
+- [ ] **Flotadores como pieza.** Para todos los aviones salvo el Acrobático y el T-28 (22 dic 2026). El Ranger de 1800 mm real tiene un juego de flotadores opcional con timón de agua; hay fotos en `build/diseno/r1800`.
+- [ ] **Agua para los flotadores.** "agregar un mapa cerca de un lago o usar la misma presa de guamúchil". El agua "debe de comportarse como tal, pero tampoco como una simulación exacta de un fluído, consumiría demasiados recursos": flotación, resistencia, planeo sobre el agua y salpicaduras simplificadas.
+- [ ] **Avión nuevo: bimotor Twin Otter DHC-6**, también con opción de flotadores. Requiere dos motores en el modelo de vuelo.
 - [ ] Pulido menor del Cub clásico, el T-28 y el Acrobático. Aspecto aprobado por el piloto.
