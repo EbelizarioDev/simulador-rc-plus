@@ -12,7 +12,7 @@ import {
 } from '../../src/core/aircraft';
 
 const RAW = readFileSync(
-  new URL('../../src/data/aircraft/extra-300-1200.json', import.meta.url),
+  new URL('../../src/data/aircraft/extra-300-2000.json', import.meta.url),
   'utf8',
 );
 
@@ -20,16 +20,16 @@ function load(): Aircraft {
   return validateAircraft(JSON.parse(RAW));
 }
 
-describe('avión deportivo acrobático de 1200 mm: datos de vuelo', () => {
+describe('avión deportivo acrobático de 2000 mm: datos de vuelo', () => {
   it('carga y valida el archivo por el loader público de aeronaves', () => {
     const aircraft = load();
     expect(aircraft.name).toBeTruthy();
     expect(Object.isFrozen(aircraft)).toBe(true);
 
-    // Clase de ~1,2 m: envergadura, superficie alar y largo publicados de clase.
-    expect(aircraft.geometry.wingspan).toBeCloseTo(1.2, 2);
-    expect(aircraft.geometry.wingArea).toBeCloseTo(0.3, 2);
-    expect(aircraft.geometry.overallLength).toBeCloseTo(1.1, 2);
+    // Clase de ~2 m: envergadura, superficie alar y largo publicados de clase.
+    expect(aircraft.geometry.wingspan).toBeCloseTo(2, 2);
+    expect(aircraft.geometry.wingArea).toBeCloseTo(0.833, 2);
+    expect(aircraft.geometry.overallLength).toBeCloseTo(1.83, 2);
     expect(deriveAll(aircraft).aspectRatio).toBeCloseTo(4.8, 1);
 
     // Ala baja/media con hélice, sin flaps y tren convencional de cola.
@@ -69,11 +69,11 @@ describe('avión deportivo acrobático de 1200 mm: datos de vuelo', () => {
     expect(ratio).toBeLessThan(1.6);
   });
 
-  it('tiene una velocidad de pérdida plausible de 6 a 9 m/s a 1 g', () => {
+  it('tiene una velocidad de pérdida plausible de 9 a 11 m/s a 1 g', () => {
     const aircraft = load();
-    expect(aircraft.mass.allUpMass).toBeGreaterThanOrEqual(1.1);
-    expect(aircraft.mass.allUpMass).toBeLessThanOrEqual(1.3);
-    expect(stallSpeed(aircraft)).toBeGreaterThan(6);
-    expect(stallSpeed(aircraft)).toBeLessThan(9);
+    expect(aircraft.mass.allUpMass).toBeGreaterThanOrEqual(5.3);
+    expect(aircraft.mass.allUpMass).toBeLessThanOrEqual(5.5);
+    expect(stallSpeed(aircraft)).toBeGreaterThan(9);
+    expect(stallSpeed(aircraft)).toBeLessThan(11);
   });
 });

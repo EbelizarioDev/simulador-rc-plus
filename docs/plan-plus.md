@@ -35,6 +35,6 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 ## 4. Entrega del 22 de diciembre de 2026
 
 - [x] Misiones arcade: contrarreloj, concurso de toma, limbo, globos y saquito.
-- [x] Tercer avión, Acrobático 1200, con datos estimados para la clase.
+- [x] Tercer avión, Acrobático 2000, con datos estimados para la clase.
 - [x] Carrera multijugador de tres vueltas en las salas (sin publicar en Sites).
 - [ ] Prueba del piloto en navegador y ajuste de umbrales ([seguimiento](../odd/tasks/misiones-arcade.md)).

@@ -7,10 +7,7 @@ import type { AirframeDimensions } from './geometry';
 const COMMON = /* glsl */ `
 varying vec3 vPaint;
 uniform float wingY;
-uniform float wingLE;
-uniform float wingChord;
 uniform float propX;
-uniform float tailHalf;
 const vec3 white = vec3(.948,.953,.958);
 const vec3 red = vec3(.78,.05,.06);
 const vec3 blue = vec3(.03,.10,.40);
@@ -24,62 +21,45 @@ float rangeMask(float v,float a,float b) { return edge(v-a)*edge(b-v); }
 `;
 
 const BODY = /* glsl */ `
-// The bubble canopy: an elliptical greenhouse over the cockpit, framed in dark trim.
-float pane = min(1. - length(vec2((x + .105)/.195, (y - .072)/.082)), y - .064);
-glass = edge(pane);
-float frame = glass * (1. - edge(pane - .006));
 paint = white;
-// Blue belly under a red cheat line, swept slightly with the fuselage.
-float belt = -.008 + .016*x;
-paint = mix(paint, blue, edge(belt - y - .007));
-paint = mix(paint, red, band(y - belt, .0045));
-// A dark anti-glare panel on top of the nose ahead of the windshield.
-float glare = rangeMask(x, wingLE - .02, propX - .11) * edge(y - .045) * edge(z - .032);
-paint = mix(paint, ink, .82*glare);
-// Cowl seam and a thin panel joint behind the cockpit.
-paint *= 1. - .3*band(x - (propX - .135), .0007);
-paint *= 1. - .22*band(x - (wingLE - wingChord), .0006)*edge(y - .04);
-// Glazing and its frame.
-paint = mix(paint, ink, frame);
-paint = mix(paint, vec3(.012,.018,.028) + vec3(.012,.020,.030)*smoothstep(.06,.15,y), glass);
+float belt = .015 - .024*x - .039*sin(4.*x + .3);
+paint = mix(paint, blue, edge(belt - y - .023));
+paint = mix(paint, red, band(y - belt, .014));
+paint = mix(paint, blue, band(y - belt - .023, .003));
+paint = mix(paint, red, edge(x - propX + .12));
+paint *= 1. - .42*band(x - propX + .155, .001);
+paint = mix(paint, ink, edge(y - .093)*rangeMask(x, .06, .409));
 `;
 
 const WING = /* glsl */ `
-paint = white;
-// Sunburst rays fanning from the root trailing edge, alternating red and blue with white gaps.
-float pivotX = wingLE - wingChord;
-vec2 ray = vec2(x - pivotX, abs(z));
-float angle = atan(ray.y, ray.x);
-float wedge = angle * 4.2 / 1.5708;
-float cell = floor(wedge);
-float f = fract(wedge);
-float gap = band(f, .055) + band(f - 1., .055);
-float spanMask = rangeMask(abs(z), .035, .64);
-float rays = (1. - gap) * spanMask * edge(y - wingY);
-vec3 rayColour = mod(cell, 2.) < .5 ? red : blue;
-paint = mix(paint, rayColour, rays);
-// The underside stays white with a blue outer band, so the two faces read differently.
-paint = mix(paint, blue, edge(wingY - y) * edge(abs(z) - .52));
-// A thin ink line at the hinge and the tip edge.
-paint *= 1. - .45*band(abs(z) - .5975, .0009);
-paint *= 1. - .32*band(x - (wingLE - wingChord*.7), .0006);
+float r = abs(z);
+float ray = (x + .29) / (.08 + r);
+float top = edge(y - wingY);
+paint = mix(white, blue, edge(.074-ray));
+paint = mix(paint, red, band(ray - .153,.046));
+paint = mix(paint, blue, band(ray - .283,.046));
+paint = mix(paint, red, band(ray - .445,.065));
+paint = mix(paint, blue, band(ray - .683,.094));
+paint = mix(paint, red, edge(ray - .91));
+paint = mix(mix(white,blue,edge(r-.69)),paint,top);
+paint = mix(paint, white, edge(r-.91));
+paint = mix(paint, red, edge(r-.933));
+paint = mix(paint, blue, edge(r-.98));
 `;
 
 const TAILPLANE = /* glsl */ `
-paint = white;
-float reach = abs(z);
-paint = mix(paint, red, band(reach - (tailHalf - .035), .010));
-paint = mix(paint, blue, band(reach - (tailHalf - .016), .006));
-paint *= 1. - .35*band(reach - (tailHalf - .05), .0007);
+float ray = (x + 1.17)/(.055 + abs(z));
+paint = mix(white,blue,band(ray-.19,.10));
+paint = mix(paint,red,band(ray-.54,.15));
+paint = mix(paint,blue,edge(abs(z)-.34));
 `;
 
 const FIN_BODY = /* glsl */ `
-paint = white;
-float sweep = (x - wingLE)*6.5 + y*4.2;
-float cell = floor(sweep);
-float f = fract(sweep);
-float gap = band(f, .09) + band(f - 1., .09);
-paint = mix(paint, mod(cell, 2.) < .5 ? red : blue, (1. - gap) * edge(y - .015));
+float ray = (x + 1.17)/(.07 + y);
+paint = mix(white,blue,band(ray-.095,.06));
+paint = mix(paint,red,band(ray-.30,.09));
+paint = mix(paint,blue,band(ray-.65,.12));
+paint = mix(paint,red,edge(y-.39));
 `;
 
 const DYES = { body: BODY, wing: WING, tailplane: TAILPLANE, fin: FIN_BODY } as const;
@@ -97,17 +77,11 @@ export function paintExtra(
   material.customProgramCacheKey = () => 'extra-skin-' + family;
   const uniforms = {
     wingY: { value: dimensions.wing.midPlaneY },
-    wingLE: { value: dimensions.wing.leadingEdgeX },
-    wingChord: { value: dimensions.wing.rootChord },
     propX: { value: dimensions.propeller.stationX },
-    tailHalf: { value: dimensions.tailplane.span / 2 },
   };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wingY = uniforms.wingY;
-    shader.uniforms.wingLE = uniforms.wingLE;
-    shader.uniforms.wingChord = uniforms.wingChord;
     shader.uniforms.propX = uniforms.propX;
-    shader.uniforms.tailHalf = uniforms.tailHalf;
     shader.vertexShader =
       'attribute vec3 paintPoint; varying vec3 vPaint;\n' +
       shader.vertexShader.replace(

@@ -27,7 +27,7 @@
 
 import { validateAircraft, type Aircraft } from '../../core/aircraft';
 
-import extraParameters from './extra-300-1200.json' with { type: 'json' };
+import extraParameters from './extra-300-2000.json' with { type: 'json' };
 import pa18Parameters from './pa18-super-cub-1700.json' with { type: 'json' };
 import rangerParameters from './ranger-v2-1220.json' with { type: 'json' };
 
@@ -37,8 +37,8 @@ export const RANGER_ID = 'ranger-v2-1220';
 /** The id of the owner's second aircraft, the taildragger with flaps. */
 export const PA18_ID = 'pa18-super-cub-1700';
 
-/** The id of the third aircraft, the 1.2 m aerobatic monoplane. */
-export const EXTRA_ID = 'extra-300-1200';
+/** The id of the third aircraft, the 2 m aerobatic monoplane. */
+export const EXTRA_ID = 'extra-300-2000';
 
 /** One aircraft file as the registry lists it: a payload the loader validates. */
 export interface AircraftSource {
@@ -66,7 +66,7 @@ export interface AircraftEntry {
 const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters },
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
-  { id: EXTRA_ID, label: 'Acrobático 1200', payload: extraParameters },
+  { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
 ];
 
 /**

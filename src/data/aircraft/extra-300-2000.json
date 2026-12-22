@@ -1,0 +1,200 @@
+{
+  "name": "Aerobático deportivo 2000 mm (10S)",
+  "notes": "Generic large electric display monoplane. Class estimates and validation plan in docs/calibration/extra-300-2000.md.",
+  "geometry": {
+    "provenance": "estimated",
+    "assumption": "2 m design, AR 4.8. Length and tail scaled by span and area respectively. Allow 10 percent on areas, check with a plan.",
+    "wingspan": 2,
+    "wingArea": 0.833,
+    "overallLength": 1.83,
+    "horizontalTailSpan": 0.74,
+    "horizontalTailArea": 0.153,
+    "verticalTailArea": 0.09
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "55 percent of length, within 15 percent. Measure from CG.",
+    "horizontalTailMomentArm": 1,
+    "verticalTailMomentArm": 1
+  },
+  "mass": {
+    "provenance": "estimated",
+    "assumption": "10S display build, 5.4 kg plus or minus 0.5 kg. Balance at 28 percent mean chord, check within 5 mm.",
+    "allUpMass": 5.4,
+    "cgFromLeadingEdge": {
+      "min": 0.10829,
+      "max": 0.12495,
+      "nominal": 0.11662
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "Seven corresponding masses scaled by weight and offsets by span and length. Inertias uncertain by 25 percent pending pendulum tests.",
+    "items": [
+      {
+        "label": "wingLeft",
+        "mass": 0.54,
+        "offset": {
+          "x": -0.01664,
+          "y": -0.58333,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "wingRight",
+        "mass": 0.54,
+        "offset": {
+          "x": -0.01664,
+          "y": 0.58333,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "fuselage",
+        "mass": 1.26,
+        "offset": {
+          "x": -0.03327,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "label": "tail",
+        "mass": 0.405,
+        "offset": {
+          "x": -0.96491,
+          "y": 0.0,
+          "z": -0.01664
+        }
+      },
+      {
+        "label": "motor",
+        "mass": 0.63,
+        "offset": {
+          "x": 0.69873,
+          "y": 0.0,
+          "z": -0.03327
+        }
+      },
+      {
+        "label": "battery",
+        "mass": 1.26,
+        "offset": {
+          "x": 0.01664,
+          "y": 0.0,
+          "z": 0.01664
+        }
+      },
+      {
+        "label": "systems",
+        "mass": 0.765,
+        "offset": {
+          "x": -0.01664,
+          "y": 0.0,
+          "z": 0.01664
+        }
+      }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Symmetric section at unchanged aspect ratio. Peak lift at 16 degrees, uncertainty 10 percent. Check in level deceleration.",
+    "cl0": 0.0,
+    "clAlphaPerRad": 4.2,
+    "clMax": 1.176,
+    "alphaStall": 0.28,
+    "postStallSlopePerRad": -1.2
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "Clean aerobatic airframe with fixed conventional gear, no flaps: CD0 0.035 sits below the Ranger's 0.04 because the airframe is slicker and has no trainer drag, but above a retract-gear sailplane; Oswald efficiency 0.75 is the same rectangular-ish wing estimate the Ranger uses. Best glide ratio from these two is about 9:1, plausible for a clean sport model. Uncertainty: CD0 +/-30 %, e +/-0.05. Settled by a power-off glide test timed over a known height.",
+    "cd0": 0.035,
+    "oswaldEfficiency": 0.75
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Low wing, weak dihedral effect. Preserve dimensionless damping at similar planform, allow 30 percent pending rate logs.",
+    "clBetaPerRad": -0.06,
+    "cnBetaPerRad": 0.09,
+    "rollDampingPerRad": -0.45,
+    "pitchDampingPerRad": -6.5,
+    "yawDampingPerRad": -0.108
+  },
+  "control": {
+    "provenance": "estimated",
+    "assumption": "Sport throws on large surfaces. High aileron travel limited to 35 mm for keyboard control. Verify to 15 percent on the linkage.",
+    "maxDeflectionMm": {
+      "aileron": {
+        "low": 22,
+        "high": 35
+      },
+      "elevator": {
+        "low": 25,
+        "high": 42
+      },
+      "rudder": {
+        "low": 40,
+        "high": 58
+      }
+    },
+    "flownRate": {
+      "aileron": "high",
+      "elevator": "high",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Scaled large surfaces, uncertainty 20 percent. Measure hinge to trailing edge.",
+      "aileron": 0.125,
+      "elevator": 0.1,
+      "rudder": 0.117
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "Large 10S outrunner, static pull 1.5 times weight with 10 percent uncertainty. Verify rpm and time response on a stand within 20 percent.",
+    "thrustToWeightRatio": 1.5,
+    "responseTimeConstantSeconds": 0.05,
+    "designRpm": 7500,
+    "cruiseThrottleFraction": 0.5
+  },
+  "prop": {
+    "provenance": "estimated",
+    "assumption": "20 by 10 inch two blade design choice. Check markings within one inch.",
+    "diameter": 0.508,
+    "pitch": 0.254,
+    "blades": 2
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "Actuator disc with scaled tail arm and diameter. Allow 20 percent on induced flow, verify under power."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Wide carbon arch and tailwheel. Stations scaled by span with added prop clearance. Allow 15 percent on lengths, 30 percent on friction and brake torque pending taxi test.",
+    "layout": "taildragger",
+    "mainWheelArmAheadOfCg": 0.1,
+    "tailWheelArmBehindCg": 1.065,
+    "halfTrack": 0.335,
+    "wheelRadius": 0.053,
+    "tailWheelRadius": 0.025,
+    "axleHeightBelowCg": 0.235,
+    "tailWheelAxleHeightBelowCg": 0.05,
+    "tyreFrictionCoefficient": 0.6,
+    "rollingResistanceCoefficient": 0.03,
+    "brakeTorquePerWheelNm": 0.6,
+    "steeringLimitRad": 0.35
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "No published derivatives. Tail lift slope 3.5 per rad and downwash reduction 0.6 are the Ranger/PA-18 estimates; aerodynamic centre at the quarter chord (0.25) is the classic estimate against which the 28 % nominal CG gives a positive static margin; elevator, aileron and rudder effectiveness 0.55/0.55/0.50 are class estimates for large 3D surfaces (above the Ranger's initial textbook values, below the PA-18's placeholder for a smaller surface), aileron span fraction 0.42 covers the outboard portion of each semi-span, and side force per radian -0.35 is carried across. Uncertainty +/-30 %; settled by a flight-test identification pass on the model.",
+    "tailLiftSlopePerRad": 3.5,
+    "downwashReduction": 0.6,
+    "aerodynamicCentreFraction": 0.25,
+    "elevatorEffectiveness": 0.55,
+    "aileronEffectiveness": 0.55,
+    "rudderEffectiveness": 0.5,
+    "aileronSpanFraction": 0.42,
+    "sideForcePerRad": -0.35
+  }
+}

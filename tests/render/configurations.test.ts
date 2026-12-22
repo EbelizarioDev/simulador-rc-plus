@@ -144,13 +144,13 @@ describe('the selector state', () => {
     expect(aircraftFor(back)).toBe(aircraftFor(nitro));
   });
 
-  it('flies the Acrobático 1200 as the registry has it, with no variants, and remembers the Ranger choice', () => {
+  it('flies the Acrobático 2000 as the registry has it, with no variants, and remembers the Ranger choice', () => {
     const nitro = withAxisItem(DEFAULT_SELECTOR_STATE, 'power', 'nitro');
-    const extra = withAircraft(nitro, 'extra-300-1200');
+    const extra = withAircraft(nitro, 'extra-300-2000');
     expect(hasVariants(extra)).toBe(false);
-    expect(aircraftFor(extra)).toBe(aircraftById('extra-300-1200').aircraft);
+    expect(aircraftFor(extra)).toBe(aircraftById('extra-300-2000').aircraft);
     expect(unmodelledNotes(extra)).toEqual([]);
-    expect(stateFor(aircraftById('extra-300-1200').aircraft, nitro).aircraftId).toBe('extra-300-1200');
+    expect(stateFor(aircraftById('extra-300-2000').aircraft, nitro).aircraftId).toBe('extra-300-2000');
     const back = withAircraft(extra, RANGER_ID);
     expect(back.selection.power).toBe('nitro');
     expect(aircraftFor(back)).toBe(aircraftFor(nitro));

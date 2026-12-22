@@ -64,9 +64,9 @@ const TAILDRAGGER_RAW = readFileSync(
   'utf8',
 );
 
-/** The third airframe: the 1.2 m aerobatic monoplane of T6/T7. */
+/** The third airframe: the 2 m aerobatic monoplane of T6/T7. */
 const EXTRA_RAW = readFileSync(
-  new URL('../../src/data/aircraft/extra-300-1200.json', import.meta.url),
+  new URL('../../src/data/aircraft/extra-300-2000.json', import.meta.url),
   'utf8',
 );
 
@@ -1139,7 +1139,7 @@ describe('the aircraft registry', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toEqual([
       'ranger-v2-1220',
       'pa18-super-cub-1700',
-      'extra-300-1200',
+      'extra-300-2000',
     ]);
     // Each entry is the validated, frozen object the loader produces from that
     // file: the registry carries no second copy of any number.
@@ -1150,11 +1150,11 @@ describe('the aircraft registry', () => {
     const pa18 = aircraftById('pa18-super-cub-1700');
     expect(pa18.aircraft).toEqual(loadTaildragger());
     expect(pa18.aircraft.gear.layout).toBe('taildragger');
-    const extra = aircraftById('extra-300-1200');
+    const extra = aircraftById('extra-300-2000');
     expect(extra.aircraft).toEqual(loadExtra());
     expect(extra.aircraft.gear.layout).toBe('taildragger');
     expect(extra.aircraft.control.flaps).toBeUndefined();
-    expect(extra.label).toBe('Acrobático 1200');
+    expect(extra.label).toBe('Acrobático 2000');
   });
 
   it('refuses an aircraft id nobody registered, and says which ones it has', () => {
@@ -1162,7 +1162,7 @@ describe('the aircraft registry', () => {
       /unknown aircraft id "pa18-super-cub-1800"/,
     );
     expect(() => aircraftById('pa18-super-cub-1800')).toThrow(
-      /ranger-v2-1220, pa18-super-cub-1700, extra-300-1200/,
+      /ranger-v2-1220, pa18-super-cub-1700, extra-300-2000/,
     );
   });
 
@@ -1177,7 +1177,7 @@ describe('the aircraft registry', () => {
     const pa18 = nextAircraft(ranger);
     expect(pa18.id).toBe('pa18-super-cub-1700');
     const extra = nextAircraft(pa18);
-    expect(extra.id).toBe('extra-300-1200');
+    expect(extra.id).toBe('extra-300-2000');
     expect(nextAircraft(extra).id).toBe('ranger-v2-1220');
   });
 
@@ -1186,7 +1186,7 @@ describe('the aircraft registry', () => {
     expect(aircraftLabel(aircraftById('pa18-super-cub-1700').aircraft)).toBe(
       'PA-18 Super Cub 1700',
     );
-    expect(aircraftLabel(aircraftById('extra-300-1200').aircraft)).toBe('Acrobático 1200');
+    expect(aircraftLabel(aircraftById('extra-300-2000').aircraft)).toBe('Acrobático 2000');
     // A copy re-validated by a test or a scenario is recognised by the name it
     // carries, so an owner-read label does not depend on object identity.
     expect(aircraftLabel(load())).toBe('Ranger V2 1220');

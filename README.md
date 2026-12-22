@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700 y el Acrobático 1200 con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700 y el Acrobático 2000 con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -27,7 +27,7 @@ Si es tu primera vez, pulsa **Aprende los controles** o **E** en la pantalla ini
 
 ## Recorrido de la demo
 
-Para ver la **Super Cub** con matrícula **N3817Z**, pulsa **M**, después **H** y elige **Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se conserva en **Avión**. Pulsa **M** otra vez para volar el **Acrobático 1200**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela y las salas de multijugador siguen en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
+Para ver la **Super Cub** con matrícula **N3817Z**, pulsa **M**, después **H** y elige **Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se conserva en **Avión**. Pulsa **M** otra vez para volar el **Acrobático 2000**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela y las salas de multijugador siguen en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
 1. Elige **Teclado** y pulsa **H**. Prueba **Perfil**, **Tren**, **Morro** y **Cotas**. En **Mandos** mueve las superficies con el motor detenido. Sal con **Esc**, pulsa **M** y repite con la Super Cub. **M** vuelve al Ranger. Cambiar de avión reinicia el vuelo.
 2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mediodía, nublado, pasto y asfalto. El avión y el campo también se eligen en la pantalla inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes rompen el avión. Tras un impacto, pulsa **R** o **Volver a pista**.
@@ -132,10 +132,10 @@ npm run dev        # then open http://localhost:5193
 A ground plane with a 180 m runway strip running north from the origin, a horizon in fog, a sun
 with a shadow, and the owner's aircraft built from the dimensions in its own data file — the Ranger
 from `src/data/aircraft/ranger-v2-1220.json`, the PA-18 Super Cub from
-`src/data/aircraft/pa18-super-cub-1700.json` or the Acrobático 1200 from
-`src/data/aircraft/extra-300-1200.json`, whichever he selected: tapered fuselage, high or low wing with
+`src/data/aircraft/pa18-super-cub-1700.json` or the Acrobático 2000 from
+`src/data/aircraft/extra-300-2000.json`, whichever he selected: tapered fuselage, high or low wing with
 the published span and area, tailplane, fin, propeller disc at the published diameter, three wheels
-on the published stations and a canopy. The Acrobático 1200 is a low-wing aerobatic monoplane with a
+on the published stations and a canopy. The Acrobático 2000 is a low-wing aerobatic monoplane with a
 round cowl, bubble canopy, large control surfaces and taildragger gear with wheel pants; the school
 and the multiplayer rooms stay on the Ranger. The finish is generated in code and **shipped as versioned
 images for the airframe**: `src/assets/airframe/` holds a livery, a roughness map and a bump map per
@@ -209,7 +209,7 @@ aircraft's own data, gear, HUD and physics, back on the strip at rest with the s
 flaps up, and the model rebuilt from the new dimensions. Its HUD row says which aircraft you are
 flying, and a second row says whose **shapes** are on the screen: each airframe is drawn from its own
 profile in `src/render/geometry.ts` — the Ranger's traced stations and cabin, the Cub's
-drawing-measured ones and the Acrobático 1200's low-wing aerobatic proportions — and that row reads
+drawing-measured ones and the Acrobático 2000's low-wing aerobatic proportions — and that row reads
 the profile the model was built from, so a model that ever
 fell back on another aircraft's shapes would be named as such instead of passed off as its own.
 
@@ -332,7 +332,7 @@ contribute deltas to the base trainer (`src/data/config/{structure,power,gear}.j
 
 The default, **foam / electric / tricycle**, is a named constant and is the base trainer bit for bit,
 because lessons are graded in it. The **Aircraft menu** (toolbar button, top left) picks the model — Ranger, PA-18 Super Cub or
-Acrobático 1200 — and, for the Ranger, one item per axis, so any of the eight combinations is a few
+Acrobático 2000 — and, for the Ranger, one item per axis, so any of the eight combinations is a few
 clicks. Each change puts the aircraft back on the strip at rest, and the Cub and the Acrobático
 show no axes because they have no variants. The HUD rows `Config` and `Derived` show the selection and the values
 computed from its geometry at load (wing loading, stall speed): only the structure axis changes them,
@@ -488,7 +488,7 @@ interface: no GPU timer, no new dependency, no panel.
    8000 ms. `P` again restarts it. **Resizing the window, `M` or `R` cancels a run in flight**, because
    the frames would no longer be the ones being measured; `M` after a completed run leaves the result
    on screen, labelled with the aircraft it measured, until the next `P`.
-4. Run it on **each aircraft** — the Ranger V2 1220, the PA-18 Super Cub 1700 and the Acrobático 1200 — and record, next to
+4. Run it on **each aircraft** — the Ranger V2 1220, the PA-18 Super Cub 1700 and the Acrobático 2000 — and record, next to
    the numbers, the machine: browser and version, GPU and driver, CPU, and the two resolutions the row
    printed. Record every number the row reports: `n`, mean frame time, the nearest-rank `p50`/`p95`/`max`
    in milliseconds, the mean fps (`1000 / mean`), the p95-equivalent fps (`1000 / p95`, labelled as

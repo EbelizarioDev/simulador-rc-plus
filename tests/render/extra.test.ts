@@ -1,5 +1,5 @@
 /**
- * T7: the 1.2 m aerobatic monoplane (spec S3, S5 of `odd/tasks/misiones-arcade.md`).
+ * T7: the 2 m aerobatic monoplane (spec S3, S5 of `odd/tasks/misiones-arcade.md`).
  *
  * The third airframe is a selectable, modelled and painted aircraft: fixed (no variants like the
  * Cub), low-wing, taildragger, no flaps, with its own shape profile and generated livery assets.
@@ -19,7 +19,7 @@ import { airframeDimensions, LIVERY_CONTRAST_RATIO, AIRFRAME_LIVERY_SCHEMES } fr
 import { aircraftById, AIRCRAFT_REGISTRY, aircraftLabel } from '../../src/data/aircraft/registry';
 import { airframeDimensions as dims } from '../../src/render/geometry';
 
-const EXTRA_ID = 'extra-300-1200';
+const EXTRA_ID = 'extra-300-2000';
 const extra = aircraftById(EXTRA_ID).aircraft;
 const EXTRA_DIMENSIONS = airframeDimensions(extra);
 
@@ -37,20 +37,20 @@ function boxOf(geometry: BufferGeometry, matrix?: Matrix4): Box3 {
   return box;
 }
 
-describe('the Acrobático 1200 is registered and selectable', () => {
+describe('the Acrobático 2000 is registered and selectable', () => {
   it('is the third registry entry, with its Spanish label and no brand', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toContain(EXTRA_ID);
     const entry = aircraftById(EXTRA_ID);
-    expect(entry.label).toBe('Acrobático 1200');
-    expect(aircraftLabel(entry.aircraft)).toBe('Acrobático 1200');
-    expect(entry.aircraft.name.startsWith('Aerobático deportivo 1200 mm')).toBe(true);
-    expect(entry.aircraft.geometry.wingspan).toBeCloseTo(1.2, 2);
-    expect(entry.aircraft.mass.allUpMass).toBeCloseTo(1.2, 2);
+    expect(entry.label).toBe('Acrobático 2000');
+    expect(aircraftLabel(entry.aircraft)).toBe('Acrobático 2000');
+    expect(entry.aircraft.name.startsWith('Aerobático deportivo 2000 mm')).toBe(true);
+    expect(entry.aircraft.geometry.wingspan).toBeCloseTo(2, 2);
+    expect(entry.aircraft.mass.allUpMass).toBeCloseTo(5.4, 2);
   });
 
   it('is a low-wing taildragger with no flaps and no struts, drawn from its own profile', () => {
-    expect(EXTRA_DIMENSIONS.profile.aircraftNamePrefix).toBe('Aerobático deportivo 1200 mm');
-    expect(EXTRA_DIMENSIONS.profile.label).toBe('Acrobático 1200');
+    expect(EXTRA_DIMENSIONS.profile.aircraftNamePrefix).toBe('Aerobático deportivo 2000 mm');
+    expect(EXTRA_DIMENSIONS.profile.label).toBe('Acrobático 2000');
     expect(EXTRA_DIMENSIONS.profile.wing.mount).toBe('lowWing');
     expect(EXTRA_DIMENSIONS.profile.markings.wingTipCheckers).toBe(false);
     expect(EXTRA_DIMENSIONS.wing.midPlaneY).toBeLessThan(EXTRA_DIMENSIONS.cabin.roofY);
@@ -80,7 +80,7 @@ describe('the Acrobático 1200 is registered and selectable', () => {
   });
 });
 
-describe('the Acrobático 1200 live model', () => {
+describe('the Acrobático 2000 live model', () => {
   const model = buildFlightModel(extra);
   model.update(stripState(extra), 0, { ...NEUTRAL_CONTROLS });
 
@@ -187,14 +187,17 @@ describe('the school and the rooms stay on the Ranger', () => {
   const INDEX = read('../../index.html');
 
   it('names the third aircraft in the preview, the selector and the documents', () => {
-    expect(MAIN).toContain('Acrobático · 1200 mm');
-    expect(INDEX).toMatch(/Acrobático 1200/);
-    expect(README).toMatch(/Acrobático 1200/);
-    expect(PRIMER).toMatch(/Acrobático 1200/);
+    expect(MAIN).toContain('Acrobático · 2000 mm');
+    expect(INDEX).toMatch(/Acrobático 2000/);
+    expect(README).toMatch(/Acrobático 2000/);
+    expect(PRIMER).toMatch(/Acrobático 2000/);
   });
 
   it('gives the third aircraft its own mission start speed without touching the other two', () => {
-    expect(MAIN).toMatch(/selected\.id === EXTRA_ID[\s\S]{0,120}airspeedMs:\s*16/);
+    expect(MAIN).toContain('[EXTRA_ID]: 23.3');
+    expect(MAIN).toContain('[RANGER_ID]: 13.5');
+    expect(MAIN).toContain('[PA18_ID]: 16.1');
+    expect(MAIN.match(/flight.startAt\(missionStart\(/g)).toHaveLength(5);
     expect(MAIN).toMatch(/ringStart\(selected\.id === PA18_ID\)/);
     expect(MAIN).toMatch(/limboStart\(selected\.id === PA18_ID\)/);
     expect(MAIN).toMatch(/balloonStart\(selected\.id === PA18_ID\)/);

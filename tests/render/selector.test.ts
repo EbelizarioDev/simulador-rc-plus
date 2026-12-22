@@ -102,18 +102,18 @@ describe('the selector panel', () => {
     expect(changes.at(-1)?.aircraft).toBe(aircraftFor(DEFAULT_SELECTOR_STATE));
   });
 
-  it('shows the Acrobático 1200 as a fixed airframe with its own dimensions', () => {
+  it('shows the Acrobático 2000 as a fixed airframe with its own dimensions', () => {
     const { root, selector } = panel('es');
-    selector.chooseAircraft('extra-300-1200');
-    expect(selector.choice.aircraftId).toBe('extra-300-1200');
+    selector.chooseAircraft('extra-300-2000');
+    expect(selector.choice.aircraftId).toBe('extra-300-2000');
     const content = all(root).map(n => n.textContent).join(' ');
-    expect(content).toContain('1200 mm');
-    expect(content).toContain('1200 g');
+    expect(content).toContain('2000 mm');
+    expect(content).toContain('5400 g');
     expect(content).not.toContain('Nitro');
     // Its fixed-airframe note is its own: no flaps on this taildragger.
     expect(content).toMatch(/ala baja.*sin flaps/);
     expect(selector.choice.selection).toEqual(DEFAULT_SELECTOR_STATE.selection);
-    expect(selector.model.label).toBe('Acrobático 1200');
+    expect(selector.model.label).toBe('Acrobático 2000');
   });
 
   it('shows no axes for the Cub, and `follow` redraws without reporting', () => {

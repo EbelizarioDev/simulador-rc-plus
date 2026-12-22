@@ -171,6 +171,6 @@ describe('no hardware brand name reaches a UI string (R8)', () => {
       { brand: 'FMS', line: 2 },
     ]);
     // A type name is not a brand: the copy that names the airframe stays.
-    expect(brandsIn('Vuelas el Ranger V2 1220, el PA-18 Super Cub 1700 o el Acrobático 1200')).toEqual([]);
+    expect(brandsIn('Vuelas el Ranger V2 1220, el PA-18 Super Cub 1700 o el Acrobático 2000')).toEqual([]);
   });
 });

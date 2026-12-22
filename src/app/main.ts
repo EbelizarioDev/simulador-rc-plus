@@ -453,7 +453,7 @@ export function startViewer(host: FrameHost): void {
       selected = aircraftById(state.aircraftId);
       menuElement('#preview-name').textContent = selected.id === PA18_ID
         ? 'Super Cub · 1700 mm'
-        : selected.id === EXTRA_ID ? 'Acrobático · 1200 mm' : 'Ranger V2 · 1220 mm';
+        : selected.id === EXTRA_ID ? 'Acrobático · 2000 mm' : 'Ranger V2 · 1220 mm';
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -760,10 +760,13 @@ export function startViewer(host: FrameHost): void {
     yaUntil = undefined;
     rings.countdown = undefined;
   };
-  // The aerobatic monoplane's trim cruise is faster than the Ranger's: give it a sensible
-  // mission start speed without changing the Ranger's 13.5 m/s or the Cub's 16.1 m/s.
-  const withExtraStart = <T extends { airspeedMs: number }>(start: T): T =>
-    selected.id === EXTRA_ID ? { ...start, airspeedMs: 16 } : start;
+  const missionSpeeds: Record<string, number> = {
+    [RANGER_ID]: 13.5,
+    [PA18_ID]: 16.1,
+    [EXTRA_ID]: 23.3,
+  };
+  const missionStart = <T extends { airspeedMs: number }>(start: T): T =>
+    ({ ...start, airspeedMs: missionSpeeds[selected.id] ?? start.airspeedMs });
   const startRings = (course: Circuit): boolean => {
     if (lesson.active) return false;
     clearCountdown();
@@ -774,7 +777,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(withExtraStart(ringStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(ringStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     viewer.cameras.setMode('chase');
     reposition();
@@ -864,7 +867,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(withExtraStart(limboStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(limboStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -877,7 +880,7 @@ export function startViewer(host: FrameHost): void {
   const nextLimboAttempt = (): void => {
     if (!limbo.practice.run) return;
     pilot.centre();
-    flight.startAt(withExtraStart(limboStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(limboStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -906,7 +909,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(withExtraStart(balloonStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(balloonStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -926,7 +929,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(withExtraStart(bagStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(bagStart(selected.id === PA18_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');

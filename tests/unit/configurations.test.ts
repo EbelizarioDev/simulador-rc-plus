@@ -53,7 +53,7 @@ const PA18_RAW = readFileSync(
 );
 
 const EXTRA_RAW = readFileSync(
-  new URL('../../src/data/aircraft/extra-300-1200.json', import.meta.url),
+  new URL('../../src/data/aircraft/extra-300-2000.json', import.meta.url),
   'utf8',
 );
 
@@ -302,7 +302,7 @@ describe('the default configuration is the base trainer, bit for bit', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toEqual([
       'ranger-v2-1220',
       'pa18-super-cub-1700',
-      'extra-300-1200',
+      'extra-300-2000',
     ]);
     const [ranger, pa18, extra] = AIRCRAFT_REGISTRY;
     expect(ranger?.aircraft).toEqual(validateAircraft(JSON.parse(BASE_RAW)));

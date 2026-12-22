@@ -29,7 +29,7 @@ import {
 } from './harness';
 
 const EXTRA_RAW = readFileSync(
-  new URL('../../src/data/aircraft/extra-300-1200.json', import.meta.url),
+  new URL('../../src/data/aircraft/extra-300-2000.json', import.meta.url),
   'utf8',
 );
 
@@ -42,7 +42,7 @@ function weightN(aircraft: Aircraft): number {
   return aircraft.mass.allUpMass * G;
 }
 
-describe('avión deportivo acrobático de 1200 mm: vuelo', () => {
+describe('avión deportivo acrobático de 2000 mm: vuelo', () => {
   it('trimula en vuelo nivelado a velocidad de crucero', () => {
     const trim = trimOf(extra);
     expect(trim.speedMs).toBeGreaterThan(10);
@@ -155,6 +155,8 @@ describe('avión deportivo acrobático de 1200 mm: vuelo', () => {
     }
 
     const extraRate = rollRate(extra);
+    expect(extraRate * DEGREES).toBeGreaterThan(180);
+    expect(extraRate * DEGREES).toBeLessThan(260);
     const rangerRate = rollRate(ranger);
     expect(extraRate).toBeGreaterThan(rangerRate);
     expect(extraRate).toBeGreaterThan(rangerRate * 1.2);
@@ -234,9 +236,9 @@ describe('avión deportivo acrobático de 1200 mm: vuelo', () => {
 
     // Se busca por bisección la posición fija de ascensor que mantiene altura
     // invertido: el empuje del perfil simétrico pide un empujón parcial.
-    let sinks = -0.17;
-    let climbs = -0.19;
-    for (let step = 0; step < 8; step += 1) {
+    let sinks = -0.1;
+    let climbs = -0.3;
+    for (let step = 0; step < 13; step += 1) {
       const middle = (sinks + climbs) / 2;
       if (attempt(middle).meanClimb < 0) {
         sinks = middle;

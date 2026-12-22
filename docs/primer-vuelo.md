@@ -23,9 +23,9 @@ Elige **Teclado**, pulsa **M** para pasar a la PA-18 y después **H** para entra
 
 El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
 
-## Una vuelta con el Acrobático 1200
+## Una vuelta con el Acrobático 2000
 
-Elige **Teclado**, pulsa **M** dos veces desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 1200**, y después **H** para entrar al hangar. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps ni variantes, así que en **Avión** aparece como modelo fijo. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
+Elige **Teclado**, pulsa **M** dos veces desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**, y después **H** para entrar al hangar. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps ni variantes, así que en **Avión** aparece como modelo fijo. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
 
 ## Contrarreloj de aros
 

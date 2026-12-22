@@ -66,9 +66,9 @@ export const ART_DIRECTORY = fileURLToPath(new URL('../../src/assets/airframe/',
  * the CLI writes. It cannot drift from the pixels the runtime shades under Node, because both call
  * `airframeTextureRasters` — the generator is the encoder, not a second painter.
  */
-export function artFiles(): readonly ArtFile[] {
+export function artFiles(profiles = SHAPE_PROFILES): readonly ArtFile[] {
   const files: ArtFile[] = [];
-  for (const profile of SHAPE_PROFILES) {
+  for (const profile of profiles) {
     for (const raster of airframeTextureRasters(profile)) {
       const file = AIRFRAME_TEXTURE_FILES[profile.textureStem][raster.kind];
       files.push({

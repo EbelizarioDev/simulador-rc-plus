@@ -2271,7 +2271,7 @@ export const CUB_PROFILE: ShapeProfile = {
 /**
  * The aerobatic monoplane's fuselage stations: a round cowl, a slim body and a tail cone.
  *
- * Class proportions for the 1.2 m Extra-300-style airframe: a circular cowl roughly 110 mm across,
+ * Class proportions for the 2 m Extra-300-style airframe: a circular cowl roughly 190 mm across,
  * a narrow fuselage through the cockpit and a long taper to the tailpost. All stations are the
  * profile's own estimates (the data file carries no drawing); the sections are rounder at the cowl
  * and flatter under the cockpit.
@@ -2299,34 +2299,34 @@ const EXTRA_FUSELAGE_STATIONS: readonly FractionalFuselageStation[] = [
  *
  * Low wing with slight taper and no dihedral, round cowl, bubble canopy, tall tail with large
  * elevators and rudder, taildragger gear. Every figure is a class shape estimate tied to the
- * published 1.2 m span and 1.1 m length; no drawing or product measurement is claimed.
+ * design span of 2 m and length of 1.83 m; no drawing or product measurement is claimed.
  */
 export const EXTRA_PROFILE: ShapeProfile = {
-  aircraftNamePrefix: 'Aerobático deportivo 1200 mm',
-  label: 'Acrobático 1200',
+  aircraftNamePrefix: 'Aerobático deportivo 2000 mm',
+  label: 'Acrobático 2000',
   fuselage: {
-    // A ~114 mm wide hull and ~138 mm deep body, close to the class aerobatic fuselage.
-    widthToWingspan: 0.095,
+    // A 200 mm wide hull and 230 mm deep body, close to the class aerobatic fuselage.
+    widthToWingspan: 0.10,
     heightToWingspan: 0.115,
     stations: EXTRA_FUSELAGE_STATIONS,
   },
   wing: {
-    // Visible chord 0.24 m over the 1.2 m span: the published mean chord 0.25 m with the
+    // Mean chord 0.4165 m over the 2 m span with the
     // aerobatic panel's slight taper.
-    chordToSpan: 0.2,
+    chordToSpan: 0.20825,
     thicknessToChord: 0.09,
-    taperRatio: 0.88,
+    taperRatio: 0.78,
     // Squared tips with a modest radius: the class wing is a straight, thin aerobatic panel.
-    tipCornerToTipChord: 0.35,
+    tipCornerToTipChord: 0.14,
     mount: 'lowWing',
   },
   tailplane: {
-    // Large aerobatic stabiliser: tip chord ~58 % of root on the published 0.44 m span.
+    // Large aerobatic stabiliser: tip chord ~58 % of root on the published 0.74 m span.
     taperRatio: 0.58,
     tipCornerToTipChord: 0.18,
   },
   fin: {
-    // Tall swept fin: 0.58 of the 0.44 m tailplane span (0.255 m) for the 0.030 m2 area.
+    // Tall swept fin: 0.58 of the 0.74 m tailplane span (0.429 m) for the 0.090 m2 area.
     heightToTailplaneSpan: 0.58,
     taperRatio: 0.52,
   },
@@ -2353,7 +2353,7 @@ export const EXTRA_PROFILE: ShapeProfile = {
     sillToHeight: 0.1,
     frontEdgeShare: 0.06,
   },
-  nose: { spinnerLengthToPropRadius: 0.45, cowling: 'round' },
+  nose: { spinnerLengthToPropRadius: 0.32, cowling: 'round' },
   livery: EXTRA_LIVERY,
   textureStem: 'extra',
   navLightRadiusToWheelRadius: 0.13,
@@ -5156,6 +5156,16 @@ export function rudderOutline(dimensions: AirframeDimensions): { x: number; y: n
   outline.push({ x: trailingAt(0), y: baseY });
   for (const v of [0.33, 0.66]) {
     outline.push({ x: trailingAt(v), y: baseY + fin.height * v });
+  }
+  if (dimensions.profile.textureStem === 'extra') {
+    // The balance horn projects ahead of the hinge, above the fixed fin.
+    const cap = topY + 0.041;
+    outline.push({ x: trailingAt(1), y: cap - corner });
+    outline.push(...arcPoint(trailingAt(1) + corner, cap - corner, corner, 180, 90, 4));
+    outline.push({ x: hingeAt(1) + 0.061, y: cap });
+    outline.push({ x: hingeAt(1) + 0.073, y: topY + 0.005 });
+    outline.push({ x: hingeAt(1), y: topY + 0.005 });
+    return outline;
   }
   // Rounded aft-top corner, the top edge, then the rounded hinge-top corner.
   outline.push({ x: trailingAt(1), y: topY - corner });

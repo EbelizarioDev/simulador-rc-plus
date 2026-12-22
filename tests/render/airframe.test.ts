@@ -46,7 +46,7 @@ import { initialState } from '../../src/core/simulation';
 import { buildAirframe, propellerRevolutionsPerSecond, type AirframePartName } from '../../src/render/airframe';
 import { AIRFRAME_TEXTURE_FILES, airframeTextureRasters } from '../../src/render/airframe';
 import { artFiles, provenanceSidecar } from '../../tools/art/generate';
-import { uvFamilyForPart } from '../../src/render/geometry';
+import { SHAPE_PROFILES, uvFamilyForPart } from '../../src/render/geometry';
 import { aircraftById } from '../../src/data/aircraft/registry';
 import {
   airframeDimensions,
@@ -89,7 +89,7 @@ const DIMENSIONS = airframeDimensions(AIRCRAFT);
 const PA18 = aircraftById('pa18-super-cub-1700').aircraft;
 
 /** The third airframe: the aerobatic monoplane of T7. */
-const EXTRA = aircraftById('extra-300-1200').aircraft;
+const EXTRA = aircraftById('extra-300-2000').aircraft;
 
 /**
  * The cabin/wing station table the geometry builds, and the station arithmetic that reads it.
@@ -359,9 +359,23 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
     expect(meshes).toBeGreaterThan(20);
   });
 
-  it('generates the same bytes every time, and the committed assets are those bytes', () => {
-    const first = artFiles();
-    const second = artFiles();
+  // Yield between profiles so the worker can acknowledge Vitest messages during PNG compression.
+  async function generateFleet() {
+    const files = [];
+    for (const profile of SHAPE_PROFILES) {
+      await new Promise<void>(resolve => setImmediate(resolve));
+      const maps = artFiles([profile]);
+      expect(maps).toHaveLength(3);
+      files.push(...maps);
+    }
+    return files;
+  }
+  let generatedOnce: ReturnType<typeof generateFleet> | undefined;
+  const firstRun = () => generatedOnce ??= generateFleet();
+
+  it('generates the same bytes every time, and the committed assets are those bytes', async () => {
+    const first = await firstRun();
+    const second = await generateFleet();
     expect(first.length).toBe(9);
     expect(second.map((file) => file.file)).toEqual(first.map((file) => file.file));
     for (let index = 0; index < first.length; index += 1) {
@@ -397,9 +411,9 @@ describe('the airframe reads as the owner\'s Ranger, part by part', () => {
     }
   });
 
-  it('gives every asset a provenance sidecar and keeps the directory to images only', () => {
+  it('gives every asset a provenance sidecar and keeps the directory to images only', async () => {
     const directory = new URL('../../src/assets/airframe/', import.meta.url);
-    const files = artFiles();
+    const files = await firstRun();
     const expected = files.flatMap((file) => [file.file, `${file.file}.provenance.md`]).sort();
     expect(readdirSync(directory).sort()).toEqual(expected);
     // Every image named in the table is one of the generated files and nothing else is in the
@@ -2863,7 +2877,7 @@ describe('all three airframes are assembled from their own shapes', () => {
   it('carries each model the profile its airframe declares', () => {
     expect(ranger.dimensions.profile.label).toBe('Ranger V2 1220');
     expect(cub.dimensions.profile.label).toBe('PA-18 Super Cub 1700');
-    expect(extra.dimensions.profile.label).toBe('Acrobático 1200');
+    expect(extra.dimensions.profile.label).toBe('Acrobático 2000');
     // Not one set of shapes at two scales: the hulls are different sections, the cabins are
     // different volumes, and the tail is the drawing's.
     expect(cub.dimensions.fuselageWidth).not.toBeCloseTo(

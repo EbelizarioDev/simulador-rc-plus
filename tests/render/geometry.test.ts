@@ -314,7 +314,7 @@ describe('the gear stations come from the layout, signed in body axes', () => {
   });
 
   it('emits no non-finite vertex in any gear geometry, for all three aircraft', () => {
-    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-1200').aircraft]) {
+    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft]) {
       const dimensionsForAircraft = airframeDimensions(aircraft);
       const geometries = [
         mainGearGeometry(dimensionsForAircraft),
@@ -825,8 +825,8 @@ describe('each airframe is drawn from its own shape profile', () => {
     expect(ranger).not.toBe(cub);
     expect(ranger.label).toBe('Ranger V2 1220');
     expect(cub.label).toBe('PA-18 Super Cub 1700');
-    const extra = shapeProfileFor(aircraftById('extra-300-1200').aircraft);
-    expect(extra.label).toBe('Acrobático 1200');
+    const extra = shapeProfileFor(aircraftById('extra-300-2000').aircraft);
+    expect(extra.label).toBe('Acrobático 2000');
     expect(extra).not.toBe(ranger);
     expect(extra).not.toBe(cub);
     // The schema has no field for shapes, so the airframe's own name is what selects one.
@@ -837,11 +837,11 @@ describe('each airframe is drawn from its own shape profile', () => {
     expect(() => shapeProfileFor(stranger)).toThrow('hand-built test airframe');
     expect(() => shapeProfileFor(stranger)).toThrow(/Ranger V2 1220/);
     expect(() => shapeProfileFor(stranger)).toThrow(/PA-18 Super Cub 1700/);
-    expect(() => shapeProfileFor(stranger)).toThrow(/Aerobático deportivo 1200 mm/);
+    expect(() => shapeProfileFor(stranger)).toThrow(/Aerobático deportivo 2000 mm/);
   });
 
-  it('draws the Acrobático 1200 as a low-wing taildragger with no flaps and no struts', () => {
-    const extra = aircraftById('extra-300-1200').aircraft;
+  it('draws the Acrobático 2000 as a low-wing taildragger with no flaps and no struts', () => {
+    const extra = aircraftById('extra-300-2000').aircraft;
     const dimensions = airframeDimensions(extra);
     const profile = shapeProfileFor(extra);
     expect(dimensions.profile).toBe(profile);
@@ -1681,7 +1681,7 @@ describe('the propeller stands in front of the cowling', () => {
   }
 
   it('keeps the disc and the outer blades clear of the cowl face, on all three aircraft', () => {
-    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-1200').aircraft]) {
+    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft]) {
       const dimensions = airframeDimensions(aircraft);
       const face = cowlFaceX(dimensions);
       expect(dimensions.propeller.stationX, aircraft.name).toBeGreaterThan(face);
@@ -1713,7 +1713,7 @@ describe('a tyre is one lathe, and an airframe keeps the flap it declares', () =
   const ONE_LATHE_VERTICES = (WHEEL_SEGMENTS + 1) * TYRE_PROFILE_POINTS;
 
   it('revolves the tyre exactly once, and puts nothing else in the wheel', () => {
-    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-1200').aircraft]) {
+    for (const aircraft of [AIRCRAFT, PA18, aircraftById('extra-300-2000').aircraft]) {
       const { gear } = airframeDimensions(aircraft);
       for (const [name, tyre] of [
         ['main', wheelGeometry(gear)],
