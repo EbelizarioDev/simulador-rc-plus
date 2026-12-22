@@ -27,6 +27,10 @@ El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/p
 
 En **Práctica → Misiones** elige **Contrarreloj**. Tras la cuenta atrás de 3, 2, 1, ¡Ya! el vuelo se reanuda solo para cruzar diez aros. El cronómetro corre desde la salida, cada aro muestra su parcial y cada aro fallado suma 3 s al total. El récord de la sesión se guarda por el menor total.
 
+## Concurso de toma de precisión
+
+En **Práctica → Misiones** elige **Concurso de toma**. Se juegan cinco intentos seguidos desde el mismo inicio, con el viento y las condiciones congelados al empezar. Cada intento puntúa según la distancia de la primera toma al centro de la diana: 100 puntos en el centro y 0 a 20 m o más. Un rebote después de tocar resta 25 puntos y una ida al aire resta 50; un choque puntúa 0. Al terminar los cinco intentos aparece la tabla de clasificación con la distancia y la penalización de cada intento, el total del concurso y el mejor total de la sesión. **Repetir** o **R** reinicia el concurso completo y **Z** invalida el intento actual sin puntuación.
+
 ## Una visita al estacionamiento
 
 En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.

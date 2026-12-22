@@ -354,11 +354,11 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   font-variant-numeric:tabular-nums; pointer-events:none;
 }
 .exercise strong { color:var(--mint) }
-#landing-live { float:right; color:#ffdf92 }
-#landing-last { color:var(--ice); font-size:12px }
+#landing-live,#contest-live { float:right; color:#ffdf92 }
+#landing-last,#contest-last,#contest-extra { color:var(--ice); font-size:12px }
 .exercise button { pointer-events:auto; cursor:pointer; border:0; border-radius:7px; font:600 13px var(--ui) }
-#landing-close,#ring-close { position:absolute; right:5px; top:5px; background:transparent; color:white; font-size:20px!important }
-#landing-again,#ring-again { margin-top:6px; padding:7px 16px; color:#10242c; background:var(--mint) }
+#landing-close,#ring-close,#contest-close { position:absolute; right:5px; top:5px; background:transparent; color:white; font-size:20px!important }
+#landing-again,#ring-again,#contest-again { margin-top:6px; padding:7px 16px; color:#10242c; background:var(--mint) }
 #landing-review,#ring-review,#ring-trace { margin-top:6px; padding:7px 16px; color:white; background:#214458 }
 #landing-analysis { pointer-events:auto; margin:var(--edge); padding:10px 14px; border:var(--line);
   max-height:calc(100dvh - 350px); overflow:auto; width:max-content; max-width:94vw;
@@ -525,4 +525,16 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 @media(max-width:735px) {
   #banner:has(#respawn:not([hidden])) {padding:8px;top:100px}
   #banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {font-size:13px;padding:8px}
+}
+
+#contest-card { width:min(420px,94vw) }
+#contest-detail { color:white }
+#contest-table { border-collapse:collapse; width:100%; margin:8px 0 2px; font-size:12px }
+#contest-table th, #contest-table td { padding:3px 4px; text-align:right; border-top:var(--line) }
+#contest-table th:first-child, #contest-table td:first-child,
+#contest-table th:nth-child(2), #contest-table td:nth-child(2) { text-align:left }
+#contest-table th { color:var(--ice); font-weight:600 }
+#contest-table td:nth-child(3) { color:var(--mint) }
+@media (max-width:919px) {
+  #contest-table { font-size:11px }
 }

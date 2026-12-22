@@ -683,6 +683,15 @@ export function startViewer(host: FrameHost): void {
   const landing = new LandingPanel(flight, history);
   const rings = new RingPanel(flight, history);
   viewer.scene.add(landing.guide.group, rings.guide.group);
+  let contestNextAt: number | undefined;
+  let contestResumeAt: number | undefined;
+  let contestDone = false;
+  const CONTEST_RESTART_PAUSE_MS = 1200;
+  const CONTEST_START_PAUSE_MS = 700;
+  const clearContestPause = (): void => {
+    contestNextAt = undefined;
+    contestResumeAt = undefined;
+  };
   let countdownEnd: number | undefined;
   let yaUntil: number | undefined;
   const clearCountdown = (): void => {
@@ -693,6 +702,7 @@ export function startViewer(host: FrameHost): void {
   const startRings = (course: Circuit): boolean => {
     if (lesson.active) return false;
     clearCountdown();
+    clearContestPause();
     landing.close();
     pilot.centre();
     flight.startAt(ringStart(selected.id === PA18_ID));
@@ -725,7 +735,9 @@ export function startViewer(host: FrameHost): void {
   const startTraining = (): void => {
     if (lesson.active) return;
     clearCountdown();
+    clearContestPause();
     rings.close();
+    landing.close();
     pilot.centre();
     flight.startPractice('final', approach.start);
     pilot.setThrottle(flight.controls.throttle);
@@ -734,9 +746,42 @@ export function startViewer(host: FrameHost): void {
     landing.start();
     lastDraw = -Infinity;
   };
+  const beginContest = (): void => {
+    if (lesson.active) return;
+    clearContestPause();
+    clearCountdown();
+    rings.close();
+    landing.close();
+    pilot.centre();
+    flight.startPractice('final', approach.start);
+    pilot.setThrottle(flight.controls.throttle);
+    pilot.windOn = flight.windOn;
+    viewer.cameras.setMode('chase');
+    reposition();
+    landing.beginContest();
+    contestDone = false;
+    contestResumeAt = host.now() + CONTEST_START_PAUSE_MS;
+    lastDraw = -Infinity;
+  };
+  const nextContestAttempt = (): void => {
+    if (!landing.contest.open || landing.contest.completed) return;
+    landing.contest.applyConditions();
+    pilot.windOn = flight.windOn;
+    pilot.centre();
+    flight.startPractice('final', approach.start);
+    pilot.setThrottle(flight.controls.throttle);
+    viewer.cameras.setMode('chase');
+    reposition();
+    landing.beginContestAttempt();
+    contestResumeAt = host.now() + CONTEST_START_PAUSE_MS;
+    lastDraw = -Infinity;
+  };
   deck.bind('guided-final', startTraining);
   deck.bind('landing-again', startTraining);
-  deck.bind('landing-close', () => landing.close());
+  deck.bind('mission-landing', beginContest);
+  deck.bind('contest-again', beginContest);
+  deck.bind('landing-close', () => { clearContestPause(); landing.close(); });
+  deck.bind('contest-close', () => { clearContestPause(); landing.close(); });
 
   const changeFault = (mode: Exclude<Fault,'armed'>): void => {
     if (lesson.active || calibration.isOpen || flight.crashed) return;
@@ -752,6 +797,7 @@ export function startViewer(host: FrameHost): void {
   deck.bind('glide', () => {
     if (lesson.active || calibration.isOpen) return;
     clearCountdown();
+    clearContestPause();
     landing.close();
     rings.close();
     pilot.centre();
@@ -765,12 +811,13 @@ export function startViewer(host: FrameHost): void {
   const rewind = (point?: Checkpoint): void => {
     if (lesson.active) return;
     const guided = landing.practice.active;
+    const contesting = landing.contest.active && landing.contest.run !== undefined;
     const racing = rings.practice.active;
     const sample = history.rewind(flight, point);
     if (!sample) return;
     pilot.restore(sample);
     reposition();
-    if (guided) landing.rewind();
+    if (guided || contesting) landing.rewind();
     if (racing) rings.rewind();
   };
   const changeRate = (): void => {
@@ -1130,6 +1177,47 @@ export function startViewer(host: FrameHost): void {
     event.preventDefault();
   });
 
+  const syncContest = (now: number): void => {
+    const contest = landing.contest;
+    if (!contest.open) {
+      clearContestPause();
+      contestDone = false;
+      return;
+    }
+    if (lesson.active || !contest.active) {
+      clearContestPause();
+      contestDone = false;
+      landing.close();
+      return;
+    }
+    if (contest.completed) {
+      if (!contestDone) {
+        contestDone = true;
+        clearContestPause();
+        pause(true);
+        landing.update();
+      }
+      return;
+    }
+    if (!contest.run && contestNextAt === undefined && contestResumeAt === undefined) {
+      pause(true);
+      contestNextAt = now + CONTEST_RESTART_PAUSE_MS;
+      landing.update();
+      return;
+    }
+    if (contestResumeAt !== undefined && now >= contestResumeAt) {
+      contestResumeAt = undefined;
+      if (contest.run) {
+        pause(false);
+        landing.update();
+      }
+    }
+    if (contestNextAt !== undefined && now >= contestNextAt) {
+      contestNextAt = undefined;
+      nextContestAttempt();
+    }
+  };
+
   const clock = new FixedStepClock();
   let previous = host.now();
   let lastHud = Number.NEGATIVE_INFINITY;
@@ -1226,20 +1314,25 @@ export function startViewer(host: FrameHost): void {
 
       if (pilot.takeReset()) {
         if (!lesson.active) {
-          flight.reset();
-          pause(false);
-          viewer.cameras.setMode(viewer.cameras.mode);
-          lastDiagnosis = -Infinity;
-          history.observe(flight, false);
-          restartNoticeUntil = now + RESTART_NOTICE_MS;
-          pilot.centre();
-          // `R` is not a transient: the flight is back on the strip at rest, so the
-          // sound is at rest on this frame rather than spooling down over eighty ms.
-          audio.reset();
-          // And a measurement in flight is measuring a flight that no longer exists.
-          perf.cancel('reset');
+          if (landing.contest.open) {
+            beginContest();
+          } else {
+            flight.reset();
+            pause(false);
+            viewer.cameras.setMode(viewer.cameras.mode);
+            lastDiagnosis = -Infinity;
+            history.observe(flight, false);
+            restartNoticeUntil = now + RESTART_NOTICE_MS;
+            pilot.centre();
+            // `R` is not a transient: the flight is back on the strip at rest, so the
+            // sound is at rest on this frame rather than spooling down over eighty ms.
+            audio.reset();
+            // And a measurement in flight is measuring a flight that no longer exists.
+            perf.cancel('reset');
+          }
         }
       }
+      if (landing.contest.open && !replay.active) syncContest(now);
       if (pilot.windOn !== flight.windOn) {
         flight.setWind(pilot.windOn);
       }
@@ -1248,8 +1341,10 @@ export function startViewer(host: FrameHost): void {
       // owner hears is the airspeed the instruments show, derived once.
       const readings = flight.readings();
 
-      if (landing.practice.run && !replay.active) {
-        if (lesson.active || !landing.practice.active) landing.close();
+      if ((landing.practice.run || landing.contest.open) && !replay.active) {
+        const landingActive = landing.practice.run !== undefined
+          ? landing.practice.active : landing.contest.active;
+        if (lesson.active || !landingActive) landing.close();
         else if (now - lastHud >= HUD_PERIOD_MS) landing.update();
       }
       if (rings.practice.run && !replay.active) {

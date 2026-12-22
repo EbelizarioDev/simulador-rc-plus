@@ -11,3 +11,19 @@ describe('Misiones tab', () => {
     );
   });
 });
+
+describe('Concurso de toma mission', () => {
+  it('offers the precision landing contest beside Contrarreloj with its classification card', () => {
+    expect(INDEX).toMatch(
+      /<button class="mission" id="mission-landing" data-free><strong>Concurso de toma<\/strong><span>5 intentos · Diana, clasificación y penalización por rebote o ida al aire<\/span><\/button>/,
+    );
+    expect(INDEX).toMatch(/id="contest-card"[\s\S]*id="contest-table"[\s\S]*id="contest-again">Repetir<\/button>/);
+  });
+});
+
+describe('guided landing remains available', () => {
+  it('keeps the guided landing button in the fly tab unchanged', () => {
+    expect(INDEX).toContain('<button class="mission" id="guided-final"><strong>Aterrizaje guiado</strong><span>4 puertas · Diana y trazo anterior</span></button>');
+    expect(INDEX).toMatch(/id="landing-card"[\s\S]*id="landing-again" hidden>Repetir<\/button>/);
+  });
+});

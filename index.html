@@ -919,6 +919,7 @@
         <section data-practice-pane="missions" hidden>
           <small>Arcade</small>
           <button class="mission" id="mission-sprint" data-free><strong>Contrarreloj</strong><span>10 aros · Cuenta atrás, parciales y +3 s por aro fallado</span></button>
+          <button class="mission" id="mission-landing" data-free><strong>Concurso de toma</strong><span>5 intentos · Diana, clasificación y penalización por rebote o ida al aire</span></button>
         </section>
         <section data-practice-pane="school" id="examples" hidden>
           <button class="mission" id="learn-again" data-free><strong>Aprende los controles</strong>
@@ -1044,6 +1045,15 @@
       <button id="landing-again" hidden>Repetir</button>
       <button id="landing-review" hidden>Ver toma</button>
       <button id="landing-close" aria-label="Quitar guía de aterrizaje">×</button>
+    </section>
+    <section id="contest-card" class="exercise" hidden aria-label="Concurso de toma de precisión">
+      <div><strong id="contest-title"></strong><span id="contest-live"></span></div>
+      <div id="contest-detail"></div>
+      <div id="contest-extra"></div>
+      <div id="contest-last"></div>
+      <table id="contest-table" aria-label="Clasificación del concurso" hidden></table>
+      <button id="contest-again">Repetir</button>
+      <button id="contest-close" aria-label="Quitar concurso de toma">×</button>
     </section>
     <div id="banner" hidden>
       <span id="state-text" role="status"></span>
