@@ -23,6 +23,7 @@ export class Club {
     const red = 0xc34332, ivory = 0xf4f1e9, metal = 0x495262, wood = 0x945831;
     const skyBlue = 0x456680, dark = 0x1d2835, cement = 0x978e7d;
 
+    this.props.obstacle = 'Cobertizo';
     // Three open-sided shelters over the picnic benches. Sloping tin roofs, trusses,
     // feet and work mats give scale to the part of the field nearest the pilot.
     for (const x of [-4, 7, 18]) {
@@ -51,6 +52,7 @@ export class Club {
       addShade(x, -26, 7.9, 6.8);
     }
 
+    this.props.obstacle = 'Hangar';
     // A small maintenance hangar with a split door, skylights, and a red belt.
     for (const x of [47, 65]) {
       const z = -47;
@@ -71,6 +73,7 @@ export class Club {
       addShade(x, z, 23, 16, 3);
     }
 
+    this.props.obstacle = 'Cerca';
     // Painted blocks, short rails and a break in the fence at each pilot position.
     for (const x of [-14, -2, 10, 22, 34]) {
       for (const side of [-1, 1]) {
@@ -92,6 +95,7 @@ export class Club {
         for (const h of [.41, .93]) piece(wood, x + 1.5, h, -16, 3.1, .1, .06);
       }
     }
+    this.props.obstacle = 'Baliza';
     // Low orange and white edge markers in pairs. Kept well outside the 12 m strip.
     for (let x = -30; x <= 150; x += 20) {
       for (const side of [-1, 1]) {

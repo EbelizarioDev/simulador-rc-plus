@@ -1,6 +1,7 @@
 import type { Vec3 } from '../core/frames';
 import type { InstancedMesh, MeshBasicMaterial, Scene } from 'three';
 import { PilotSpots } from './pilot-position';
+import { FieldObstacles } from './obstacles';
 import { Club } from './club';
 import { MesaField } from './mesa-field';
 import { Guamuchil } from './guamuchil';
@@ -16,6 +17,10 @@ const origin = { x:0, z:0 };
 /** All three sites share one contact plane. Only the two airfields have a
  * surfaced runway. The sports field covers the same plane in dry turf. */
 export class Fields {
+  private index: FieldObstacles | undefined;
+  get obstacles(): FieldObstacles {
+    return this.index ??= new FieldObstacles(this.scene);
+  }
   readonly spots = new PilotSpots();
   get pilotSpot() { return this.spots.at(this.field); }
   private readonly club: Club;
@@ -46,6 +51,7 @@ export class Fields {
       this.scene.add(this.school.group);
     }
     this.field = field;
+    this.index = undefined;
     const sport = field === 'guamuchil';
     for (const name of clubProps) this.scene.getObjectByName(name)!.visible = field === 'club';
     if (this.mesa) this.mesa.group.visible = field === 'mesa';

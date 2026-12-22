@@ -33,6 +33,7 @@ export class MesaField {
 
   private serviceYard(): void {
     const { piece, addShade } = this.props;
+    this.props.obstacle = 'Hangar';
     // Two vaulted hangars with a ribbed metal skin and sliding doors.
     for (const x of [31, 51]) {
       const z = -47, n = 18;
@@ -63,6 +64,7 @@ export class MesaField {
       addShade(x, z, 23, 22, 4.7);
       addShade(x, z, 21, 19);
     }
+    this.props.obstacle = 'Torre y oficinas';
     // Stucco office, shaded veranda and a small glazed observation room.
     piece(0xc58955, 8, 1.83, -41, 12.8, 3.66, 8.5);
     piece(canvas, 8, 3.74, -41, 13.1, .22, 8.8);
@@ -95,6 +97,7 @@ export class MesaField {
   private pump(): void {
     const { piece, addShade } = this.props;
     const x = 94, z = 28;
+    this.props.obstacle = 'Molino';
     // Four tapered legs with cross braces and a sixteen-vane rotor.
     for (const i of [-1, 1]) {
       for (const j of [-1, 1]) {
@@ -138,6 +141,7 @@ export class MesaField {
 
   private stripLights(): void {
     const { piece, addShade } = this.props;
+    this.props.obstacle = 'Luz de pista';
     for (const side of [-1, 1]) {
       for (let i = 0; i <= 12; i++) {
         const x = -30 + i * 15, z = side * 6.84;
@@ -147,6 +151,7 @@ export class MesaField {
         addShade(x, z, 1, 1, .18);
       }
     }
+    this.props.obstacle = 'Cerca';
     for (let i = -4; i < 8; i++) {
       const x = i * 4;
       piece(iron, x, .62, -15.12, .14, 1.25, .14);

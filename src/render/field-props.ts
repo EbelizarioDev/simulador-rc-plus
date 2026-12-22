@@ -25,6 +25,8 @@ function softEdge(): DataTexture {
 /** One instanced draw for the buildings and another for soft ground patches.
  * Static meshes and colours are uploaded once per site. */
 export class FieldProps {
+  obstacle = 'Edificio';
+  private readonly labels: string[] = [];
   private readonly shades: Shade[] = [];
   private readonly boxes: Matrix4[] = [];
   private readonly paints: number[] = [];
@@ -39,6 +41,7 @@ export class FieldProps {
     const rotation = new Quaternion().setFromEuler(new Euler(rx, ry, rz));
     this.boxes.push(new Matrix4().compose(new Vector3(x, y, z), rotation, new Vector3(width, height, depth)));
     this.paints.push(color);
+    this.labels.push(this.obstacle);
   };
 
   build(scene: Object3D, name: string): void {
@@ -50,6 +53,7 @@ export class FieldProps {
       furniture.setColorAt(i, color.setHex(paints[i]!));
     });
     furniture.name = name;
+    furniture.userData.obstacles = this.labels;
     this.shadows = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({
       color: 0x132029, transparent: true, depthWrite: false, opacity: .46, alphaMap: softEdge(),
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,

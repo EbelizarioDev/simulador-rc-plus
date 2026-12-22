@@ -9,8 +9,7 @@ import { goals, signsAndStands } from './guamuchil-sports';
 import type { Daylight } from './sky';
 
 /** An interpretation of the sports grounds by COBAES 21. Relative layout from
- * the aerial view, metre-scale details from the pilot's description and estimates.
- * Scenery stays visual, as it does at the two flying clubs. */
+ * the aerial view, metre-scale details from the pilot's description and estimates. */
 export class Guamuchil {
   readonly group = new Group();
   private readonly props = new FieldProps();
@@ -22,10 +21,14 @@ export class Guamuchil {
     }));
     ridge.name = 'sierra';
     this.group.add(ridge);
+    this.props.obstacle = 'Portería';
     goals(this.group,this.props);
+    this.props.obstacle = 'Gradas y letreros';
     signsAndStands(this.props);
+    this.props.obstacle = 'Edificio';
     this.school();
     this.outskirts();
+    this.props.obstacle = 'Tronco';
     plantTrees(this.group,this.props,this.leaves);
     parkingShadows(this.props,schoolParking);
     this.props.build(this.group,'schoolGrounds');
@@ -63,6 +66,7 @@ export class Guamuchil {
       piece(0xefe5d1,x,3.21,z,.12,1.03,1.79);
       piece(0xae4f32,x+(x===82?.25:-.25),3,z,.56,.056,.56);
     }
+    this.props.obstacle = 'Instalaciones deportivas';
     // Field perimeter posts, the baseball backstop, floodlights and a low bench.
     for(const x of [-21,7,42,60]) {
       for(const z of [-28.8,42.5]) {
@@ -101,6 +105,7 @@ export class Guamuchil {
   private outskirts(): void {
     const {piece,addShade} = this.props;
     const random = variation(342);
+    this.props.obstacle = 'Farola';
     for(let i=-7;i<8;i++) {
       const z = i*29.8+5;
       const x = camino(z)-9.2;
@@ -109,6 +114,7 @@ export class Guamuchil {
       piece(0x49535b,x+2.23,9.10,z-.51,.78,.22,.36,0,.43);
     }
     const walls = [0xe3ca9a,0xa18869,0xc3a590,0xbfa088,0xe1d8c4,0xbfc9bb,0xc5a457];
+    this.props.obstacle = 'Edificio';
     // Low, flat-roofed blocks on the city side, open fields towards the dam.
     for(let i=0;i<126;i++) {
       const x = 145-random()*477, z = -177-random()*236;

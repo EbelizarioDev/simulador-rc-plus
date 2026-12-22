@@ -1,0 +1,197 @@
+import {
+  Box3, BoxGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Triangle, Vector3,
+  type Object3D, type Scene,
+} from 'three';
+import { OBB } from 'three/addons/math/OBB.js';
+import type { FlightState } from '../core/simulation';
+import type { AirframeDimensions } from './geometry';
+import { attitudeToThree } from './frame';
+import { parking } from './parking';
+
+// Only physical meshes enter the index. Shadows, ground paint, practice guides,
+// pilots, replay paths and other aircraft all have different semantics.
+const solids: Record<string,string> = {
+  club:'Instalaciones del club', mesaBuildings:'Instalaciones de Mesa Colorada',
+  schoolGrounds:'Instalaciones de COBAES', footballNets:'Red de la portería',
+  treeTrunks:'Tronco', treeCanopies:'Copa de árbol', guamuchilCanopies:'Copa de árbol',
+  guamuchilPalms:'Palmera', scrub:'Matorral o roca', yucca:'Yuca',
+  clubParking:'Vehículo', windSockPole:'Poste de la manga', pilotStations:'Puesto de piloto',
+  fenceRails:'Cerca', fencePosts:'Cerca', pitTables:'Mesa', ridge:'Ladera', sierra:'Sierra', sandstone:'Meseta',
+};
+
+type Crown = { center:Vector3; radii:Vector3 };
+type Solid = { label:string; bounds:Box3; shape:OBB | Triangle | Crown };
+const cell = (x:number) => Math.floor(x/10);
+const key = (x:number,z:number) => x*65536+z;
+const one = new Vector3(1,1,1);
+
+/** Mesh bounds are insufficient for a pair of cars, an open shelter or a net.
+ * Preserve the individual boxes and triangles, including each instance transform. */
+function readMesh(mesh: Mesh, label:string, emit:(solid:Solid)=>void): void {
+  const g = mesh.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  mesh.updateWorldMatrix(true,false);
+  const world = new Matrix4();
+  const positions = g.getAttribute('position');
+  const trim = g.getAttribute('vehicleTrim');
+  const names = mesh.userData.obstacles as string[] | undefined;
+  const count = mesh instanceof InstancedMesh ? mesh.count : 1;
+  for (let i=0; i<count; i++) {
+    if (mesh instanceof InstancedMesh) {
+      mesh.getMatrixAt(i,world);
+      world.premultiply(mesh.matrixWorld);
+    } else world.copy(mesh.matrixWorld);
+    if (g instanceof BoxGeometry) {
+      const bounds = g.boundingBox!.clone().applyMatrix4(world);
+      // Paved aprons and paths remain part of the flat, drivable surface.
+      if (bounds.max.y <= .17 && bounds.max.x - bounds.min.x > 3 && bounds.max.z - bounds.min.z > 1) continue;
+      emit({label:names?.[i] ?? label,bounds,shape:new OBB().fromBox3(g.boundingBox!).applyMatrix4(world)});
+    } else if (mesh.name.endsWith('Canopies')) {
+      // Foliage is drawn on intersecting transparent cards. Follow the mass of
+      // the leaves with an ellipsoid rather than colliding with empty corners.
+      const center = new Vector3().setFromMatrixPosition(world);
+      const radii = new Vector3().setFromMatrixScale(world).multiply(new Vector3(.91,1.13,.91));
+      emit({label,bounds:new Box3().setFromCenterAndSize(center,radii.clone().multiplyScalar(2)),shape:{center,radii}});
+    } else {
+      const index = g.index;
+      const vertex = (j:number) => index ? index.getX(j) : j;
+      for (let j=0;j<(index?.count ?? positions.count);j+=3) {
+        const shape = new Triangle().setFromAttributeAndIndices(positions,vertex(j),vertex(j+1),vertex(j+2));
+        shape.a.applyMatrix4(world);
+        shape.b.applyMatrix4(world);
+        shape.c.applyMatrix4(world);
+        const bounds = new Box3().setFromPoints([shape.a,shape.b,shape.c]);
+        const vehicle = trim && parking[trim.getX(vertex(j))];
+        emit({label:vehicle?.name ?? label,bounds,shape});
+      }
+    }
+  }
+}
+
+/** Local axes are forward, up and right. Keep the space between the wheels,
+ * below the tips and above the tail empty, even in a bank. */
+function airframeBoxes(d:AirframeDimensions): Box3[] {
+  const boxes:Box3[] = [];
+  const add = (x:number,y:number,z:number,w:number,h:number,span:number) =>
+    boxes.push(new Box3().setFromCenterAndSize(new Vector3(x,y,z),new Vector3(w,h,span)));
+  const { wing, tailplane, fin, gear, propeller, noseX, tailX, fuselageWidth:w, fuselageHeight:h } = d;
+  for (const p of [wing,tailplane]) {
+    add(p.leadingEdgeX-p.rootChord/2,p.midPlaneY,0,p.rootChord,p.thickness,p.span);
+  }
+  add(fin.leadingEdgeX-fin.rootChord/2,fin.baseY+fin.height/2,0,fin.rootChord,fin.height,fin.thickness);
+  add((noseX+tailX)/2,0,0,d.length,h*.52,w*.5);
+  add(0,wing.midPlaneY*.24,0,d.length*.38,h,w);
+  // Approximate the swept propeller disc with two overlapping rectangles.
+  for (const scale of [.62,1]) add(propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
+  for (const side of [-1,1]) {
+    add(gear.mainStationX,gear.axleY,side*gear.halfTrack,2*gear.wheelRadius,2*gear.wheelRadius,gear.wheelWidth);
+  }
+  add(gear.thirdStationX,gear.thirdAxleY,0,2*gear.thirdWheelRadius,2*gear.thirdWheelRadius,gear.thirdWheelWidth);
+  return boxes;
+}
+
+export class FieldObstacles {
+  private readonly cells = new Map<number,Solid[]>();
+  private readonly moving: {root:Object3D;label:string;reach:number}[] = [];
+  private dimensions?:AirframeDimensions;
+  private boxes: Box3[] = [];
+  private readonly candidates: Solid[] = [];
+  private readonly from = new Vector3();
+  private readonly to = new Vector3();
+  private readonly area = new Box3();
+  private readonly matrix = new Matrix4();
+  private readonly inverse = new Matrix4();
+  private readonly triangle = new Triangle();
+  private readonly body = new OBB();
+  private readonly temp = new Vector3();
+  private readonly closest = new Vector3();
+  private readonly partBounds = new Box3();
+  private readonly swept = new Box3();
+  private readonly orientation = new Quaternion();
+
+  constructor(scene:Scene) {
+    const insert = (solid:Solid) => {
+      const {min,max} = solid.bounds;
+      for (let x=cell(min.x);x<=cell(max.x);x++) for (let z=cell(min.z);z<=cell(max.z);z++) {
+        const k = key(x,z);
+        const list = this.cells.get(k);
+        if (list) list.push(solid);
+        else this.cells.set(k,[solid]);
+      }
+    };
+    scene.traverseVisible(node=>{
+      if (node.name==='windSockPivot') this.moving.push({root:node,label:'Manga de viento',reach:4});
+      if (node.name==='windPump' && node.parent) this.moving.push({root:node.parent,label:'Molino',reach:5});
+      const label = solids[node.name];
+      if (label && node instanceof Mesh) readMesh(node,label,insert);
+    });
+  }
+
+  private readonly consider = (solid:Solid) => {
+    if (this.area.intersectsBox(solid.bounds)) this.candidates.push(solid);
+  };
+
+  hit(before:FlightState, after:FlightState, d:AirframeDimensions): string | undefined {
+    const a=before.position,b=after.position;
+    this.from.set(a.x,-a.z,a.y);
+    this.to.set(b.x,-b.z,b.y);
+    const reach = Math.max(d.wing.span/2,d.length);
+    this.area.makeEmpty().expandByPoint(this.from).expandByPoint(this.to).expandByScalar(reach);
+    const {min,max} = this.area;
+    this.candidates.length = 0;
+    for (let x=cell(min.x);x<=cell(max.x);x++) for (let z=cell(min.z);z<=cell(max.z);z++) {
+      const list = this.cells.get(key(x,z));
+      if (list) for (const solid of list) this.consider(solid);
+    }
+    for (const part of this.moving) {
+      if (this.area.distanceToPoint(part.root.position)>part.reach) continue;
+      part.root.traverseVisible(node=>{if (node instanceof Mesh) readMesh(node,part.label,this.consider);});
+    }
+    if (!this.candidates.length) return;
+    if (d!==this.dimensions) {
+      this.boxes = airframeBoxes(d);
+      this.dimensions = d;
+    }
+    // Cover the complete 4 ms step, subdividing fast passes to bound the
+    // excess at diagonal corners. Rotation padding covers both endpoints.
+    const start = attitudeToThree(before.attitude), end = attitudeToThree(after.attitude);
+    const turn = start.angleTo(end)*reach;
+    const n = Math.max(1,Math.ceil((this.from.distanceTo(this.to)+turn)/.05));
+    for (let i=0;i<n;i++) {
+      const t=(i+.5)/n;
+      this.orientation.slerpQuaternions(start,end,t);
+      this.matrix.compose(this.temp.lerpVectors(this.from,this.to,t),this.orientation,one);
+      this.inverse.copy(this.matrix).invert();
+      const delta = this.temp.subVectors(this.to,this.from).applyQuaternion(this.orientation.invert());
+      delta.set(Math.abs(delta.x),Math.abs(delta.y),Math.abs(delta.z)).addScalar(turn).multiplyScalar(.5/n);
+      let net: string | undefined;
+      for (const box of this.boxes) {
+        this.swept.copy(box).expandByVector(delta);
+        this.partBounds.copy(this.swept).applyMatrix4(this.matrix);
+        this.body.fromBox3(this.swept);
+        this.body.center.applyMatrix4(this.matrix);
+        this.body.rotation.setFromMatrix4(this.matrix);
+        for (const solid of this.candidates) {
+          if (!this.partBounds.intersectsBox(solid.bounds) || !this.touches(solid.shape)) continue;
+          // The net ends inside the frame. Report the post or crossbar at a seam.
+          if (solid.label !== solids.footballNets) return solid.label;
+          net = solid.label;
+        }
+      }
+      if (net) return net;
+    }
+  }
+
+  private touches(shape:Solid['shape']): boolean {
+    if (shape instanceof OBB) return this.body.intersectsOBB(shape);
+    if (shape instanceof Triangle) {
+      this.triangle.copy(shape);
+      this.triangle.a.applyMatrix4(this.inverse);
+      this.triangle.b.applyMatrix4(this.inverse);
+      this.triangle.c.applyMatrix4(this.inverse);
+      return this.swept.intersectsTriangle(this.triangle);
+    }
+    this.body.clampPoint(shape.center,this.closest);
+    return this.closest.sub(shape.center).divide(shape.radii).lengthSq() <= 1;
+  }
+}
