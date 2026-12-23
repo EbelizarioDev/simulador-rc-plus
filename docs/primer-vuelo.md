@@ -17,6 +17,8 @@ Al salir con **Esc**, vuelves al vuelo o al tablero desde donde abriste el tutor
 
 En vuelo, pulsa la **flecha de la esquina superior derecha**. **☰ Menú** reúne **Continuar**, **Volver a la pista**, **Cambiar avión**, **Actividades** y **Volver al inicio**; **Volver al inicio** termina la lección, misión, repetición o sala y reinicia el vuelo sin recargar la página. En **Mostrar en vuelo** marca velocidad, altura, motor, mapa, rumbo, ascenso, horizonte, combustible o batería, instrumentos o guía de controles. Al cerrar la flecha solo quedan las lecturas elegidas. La primera vez no hay ninguna marcada. El navegador recuerda tu elección si permite el almacenamiento local. Los avisos importantes no requieren casilla. En el mismo panel están Práctica, Taller, Dispositivos, Lección, Cámara, cámara lenta, retroceso y pausa. El panel **Lección** se cierra con **Cerrar ×** o **Esc**, y una lección en curso no se cancela al cerrarlo.
 
+Tras un choque, toca **Volver a la pista** (o pulsa **R**). El botón también aparece si el avión queda quieto en el suelo, volcado o sin hélice, ala o ruedas. Un avión dañado que aún planea o rueda no lo muestra; si no quieres esperar, está en **☰ Menú**.
+
 ## Una vuelta con la Super Cub
 
 Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha derecha hasta la PA-18. En **Inspeccionar** elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Con **Ver piezas** vuelves al panel, donde puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul**. **Volar** empieza con ese avión. El cambio de pintura conserva la configuración de vuelo.

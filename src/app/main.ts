@@ -1309,10 +1309,12 @@ export function startViewer(host: FrameHost): void {
   });
   window.addEventListener('resize', () => replay.invalidate());
   deck.bind('camera', () => { if (!lesson.active) viewer.cycleCamera(); });
-  for (const id of ['runway', 'respawn']) deck.bind(id, () => {
+  const toRunway = (): void => {
     if (!lesson.active) pilot.press('KeyR');
     deck.practice(false);
-  });
+  };
+  deck.bind('runway', toRunway);
+  deck.bindTouch('respawn', toRunway);
   for (const [id, placement] of [['cruise', cruise.start], ['final', approach.start]] as const) {
     deck.bind(id, () => {
       if (lesson.active) return;
@@ -1947,7 +1949,10 @@ export function startViewer(host: FrameHost): void {
         flight.controls = pilot.controls();
         flight.brakes = pilot.brakes;
         flight.stepOnce();
-        if (flight.crashed) audio.reset();
+        if (flight.crashed) {
+          audio.reset();
+          hudStrip.set(false); // The drawer would cover the way back.
+        }
         if (!lesson.active) {
           multiplayer.observeRace();
           const contact = landing.practice.observe();
@@ -2091,7 +2096,7 @@ export function startViewer(host: FrameHost): void {
             { aircraft: flight.aircraft, runwayHeadingRad: STRIP_HEADING_RAD },
           );
         }
-        const status = flight.crashed && !lesson.active ? undefined :
+        const status = (flight.crashed || deck.stranded) && !lesson.active ? undefined :
           flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost, !!flight.aircraft.prop.fan);
         hud.update([
           ...(status === undefined ? [] : [status]),
