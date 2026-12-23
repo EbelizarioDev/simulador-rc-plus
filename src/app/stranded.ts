@@ -1,6 +1,7 @@
 import type { Aircraft } from '../core/aircraft';
 import { hasLostPropeller, type DamageState } from '../core/damage';
-import { magnitude, rotateBodyToWorld, vec3 } from '../core/frames';
+import { magnitude } from '../core/frames';
+import { isCapsized } from '../core/gear';
 import type { FlightState } from '../core/simulation';
 
 /** Slower than this is lying there, not rolling out or flying: m/s and rad/s. */
@@ -8,8 +9,6 @@ const STILL_SPEED = 0.3;
 const STILL_TURN = 0.5;
 /** A hovering aircraft is as still as a wreck, so the CG has to be this near the ground, over the wingspan. */
 const LYING_HEIGHT = 0.35;
-/** Tilted past 60 degrees it is on its side, its nose or its back. */
-const CAPSIZED = 0.5;
 const PATIENCE_S = 1;
 
 export interface Watched {
@@ -31,7 +30,7 @@ export class StrandedWatch {
   /** What happened, in a few words, or nothing. */
   text({ aircraft, state, damage, crashed, generation }: Watched): string | undefined {
     const broken = hasLostPropeller(damage) ? 'Sin hélice' : damage.lost?.length ? 'Avión dañado' : undefined;
-    const capsized = rotateBodyToWorld(state.attitude, vec3(0, 0, 1)).z < CAPSIZED;
+    const capsized = isCapsized(state.attitude);
     const reason = capsized ? 'Avión volcado' : broken;
     const lying = magnitude(state.velocity) < STILL_SPEED && magnitude(state.rates) < STILL_TURN
       && -state.position.z < LYING_HEIGHT * aircraft.geometry.wingspan;

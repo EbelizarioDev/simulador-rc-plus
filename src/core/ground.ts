@@ -102,7 +102,8 @@
  * combination), tyre slip ratio and slip angle, wheel spin-up inertia, and
  * anything that breaks. A flight that has already lost a wheel hands over an airframe
  * with `gear.torn`: the belly, the ends of the wings, the spinner and the tail cap then
- * drag where they touch. If a bad input flips the airframe, it flips.
+ * drag where they touch. If a bad input flips the airframe, it flips, and `damage.ts` hands over the
+ * same `gear.torn` with the points of its outside, so it lies on them.
  */
 
 import {
@@ -133,6 +134,7 @@ import {
   type Quat,
   type Vec3,
 } from './frames';
+import { isCapsized } from './gear';
 import { solveInertia } from './rigid-body';
 
 /** The ground: the plane `z = 0` in NED. Height above it is `-z`. */
@@ -296,6 +298,9 @@ const REST_SPEED_M = 1e-5;
  * because the airborne rejection below means it never runs a sweep at all.
  */
 const CONTACT_SWEEPS = 30;
+
+/** Slower than this, on three points, an airframe on its back or its side is lying still: m/s and rad/s. */
+const LYING_SPEED = 1e-3;
 
 /** Belly on grass, both ways. Provisional: a bit less than a locked tyre. */
 const SKID_FRICTION = 0.5;
@@ -777,9 +782,12 @@ export function resolveGround(
   const tailPoint = tailContactOffset(aircraft);
   const tailDown = rotateBodyToWorld(motion.attitude, vec3(0, 0, 1)).z > 0;
   if (gear.torn && tailPoint && tailDown) supports.push({ offset: tailPoint });
+  // Tumbling, a point can go deep between two steps. On its back the airframe has nothing else to stand on,
+  // so no point is let go of there: it stops sinking, and `damage.ts` brings it up without giving it speed.
+  const lying = gear.torn !== undefined && isCapsized(motion.attitude);
   for (const { id, offset, station } of supports) {
     const height = pointClearance(motion.position, motion.attitude, offset);
-    if (height < -CONTACT_ENVELOPE_M) {
+    if (height < -CONTACT_ENVELOPE_M && !lying) {
       // Outside the envelope: not solved, skipped. That is broken initial data or
       // an airframe that tumbled its way here, and the plane is not a safety net
       // that shoots either one back out.
@@ -864,7 +872,7 @@ export function resolveGround(
   const solveNormal = (contact: NormalContact): void => {
     const before = add(velocity, cross(rates, contact.offset));
     const normalRate = dot(before, contact.normal.direction);
-    const allowed = -contact.height / dt;
+    const allowed = lying && contact.height < 0 ? 0 : -contact.height / dt;
     const target = contact.normalImpulse + (allowed - normalRate) / contact.normal.inverseMass;
     const normal = Math.max(0, target);
     push(contact.normal, normal - contact.normalImpulse);
@@ -965,7 +973,7 @@ export function resolveGround(
         break;
       }
     }
-    if (resting) {
+    if (resting || (lying && magnitude(velocity) < LYING_SPEED && magnitude(rates) < LYING_SPEED)) {
       velocity = vec3(0, 0, 0);
       rates = vec3(0, 0, 0);
     }

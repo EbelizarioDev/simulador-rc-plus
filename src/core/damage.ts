@@ -3,7 +3,7 @@ import { flownDeflectionRad, inertiaTensor, maxStaticThrust, meanChord, tailHard
 import { STILL_AIR, type Atmosphere } from './atmosphere';
 import type { ControlInputs } from './forces';
 import { add, angleOfAttack, cross, dot, magnitude, normalize, quatMultiply, quatNormalize, rotateBodyToWorld, rotateWorldToBody, scale, sub, vec3, type Vec3 } from './frames';
-import { gearAt, hasRetracts, restPoints, standingAirframe } from './gear';
+import { gearAt, hasRetracts, isCapsized, lyingPoints, restPoints, standingAirframe } from './gear';
 import { CONTACT_ENVELOPE_M, contactOffsets, GROUND_PLANE_Z, type GroundMotion } from './ground';
 import { weighed, type EngineSwitches } from './powerplant';
 import { solveInertia } from './rigid-body';
@@ -153,6 +153,43 @@ function bellyDrop(aircraft: Aircraft): number {
 /** The airframe the ground meets: with what the flight broke, and with its legs where they are. */
 export function groundedAircraft(aircraft: Aircraft, damage: DamageState, state: { readonly gear?: number }): Aircraft {
   return standingAirframe(degradedAircraft(aircraft, damage), gearAt(state));
+}
+
+const capsized = new WeakMap<Aircraft, Aircraft>();
+/** Brought up out of the ground no faster than this, so a point found deep does not make it jump: m/s. */
+const PUSH_OUT_SPEED = 1;
+/** Nothing of an aircraft reaches farther than this from its CG, over the wingspan. */
+const LYING_REACH = 1.2;
+
+/**
+ * The airframe the ground meets once it is on its back, its side or its nose: besides its wheels, or the belly
+ * where one is gone, it lies on the ends of its wings, its nose and the points of its outside it still has.
+ */
+function capsizedAirframe(aircraft: Aircraft, effective: Aircraft, damage: DamageState): Aircraft {
+  let result = capsized.get(effective);
+  if (result === undefined) {
+    const { torn } = effective.gear;
+    result = Object.freeze({
+      ...effective,
+      gear: Object.freeze({
+        ...effective.gear,
+        torn: {
+          wheels: torn?.wheels ?? [],
+          bellyDrop: torn?.bellyDrop ?? bellyDrop(aircraft),
+          rests: [...fixedStations(aircraft, damage).map(({ offset }) => offset),
+            ...shell(aircraft, damage).map(({ offset }) => offset)],
+        },
+      }),
+    });
+    capsized.set(effective, result);
+  }
+  return result;
+}
+
+/** The points of the outside that are still there. */
+function shell(aircraft: Aircraft, { lost = [] }: DamageState) {
+  return lyingPoints(aircraft).filter(({ part }) =>
+    !lost.includes(part as LostPart) && !lost.includes(wingOf[part as LostPart]!));
 }
 
 /** Whether the legs are down and locked, or fixed. */
@@ -355,12 +392,14 @@ function contactImpact(
   before: FlightState,
   after: FlightState,
   thresholdScale: number,
+  buried = WHEEL_CLEARANCE_TOLERANCE_M,
 ): ImpactEvent | undefined {
   const threshold = zones[zone].thresholdJ * thresholdScale;
   let hardest: ImpactEvent | undefined;
   for (const offset of offsets) {
     const point = pointAt(after, offset);
-    if (Math.abs(point.z - GROUND_PLANE_Z) > WHEEL_CLEARANCE_TOLERANCE_M) continue;
+    const depth = point.z - GROUND_PLANE_Z;
+    if (depth < -WHEEL_CLEARANCE_TOLERANCE_M || depth > buried) continue;
     const incoming = Math.max(0, approachSpeed(before, offset));
     const remaining = Math.max(0, approachSpeed(after, offset));
     const speedSquaredLost = incoming ** 2 - remaining ** 2;
@@ -457,8 +496,11 @@ export function stepWithDamage(
   }
   const effective = degradedAircraft(aircraft, damage);
   const deadStick = powerFraction(damage) === 0;
+  const flipped = state.position.z > -LYING_REACH * aircraft.geometry.wingspan && isCapsized(state.attitude);
+  const flown = deadStick ? deadStickAirframe(aircraft, effective) : effective;
+  const ground = flipped ? capsizedAirframe(aircraft, flown, damage) : flown;
   const stepped = step(
-    deadStick ? deadStickAirframe(aircraft, effective) : effective,
+    ground,
     capThrust(aircraft, damage, state),
     deadStick ? { ...controls, throttle: 0, ignition: false } : controls,
     atmosphere,
@@ -478,7 +520,7 @@ export function stepWithDamage(
   // own reach is not what decides whether this step is near the strip.
   const tail = tailHardPoint(aircraft)?.offset;
   const groundReach = tail === undefined ? wheelReach : Math.max(wheelReach, magnitude(tail));
-  if (next.position.z + Math.max(reach, groundReach) < GROUND_PLANE_Z - WHEEL_CLEARANCE_TOLERANCE_M) {
+  if (!flipped && next.position.z + Math.max(reach, groundReach) < GROUND_PLANE_Z - WHEEL_CLEARANCE_TOLERANCE_M) {
     return { state: next, damage, impacts: [] };
   }
 
@@ -494,8 +536,8 @@ export function stepWithDamage(
   // The tail strike, scored exactly the way the wheels' is and for the same reason: the contact
   // itself belongs to `ground.ts`, so all that is left to do here is measure what it absorbed. An
   // airframe with no hard point has nothing to score, which is the PA-18. An airframe on its back
-  // scores nothing here because the solver gives it no tail contact to absorb.
-  if (tail !== undefined) {
+  // scores nothing here: that face looks at the sky, and whatever slowed the point was something else.
+  if (tail !== undefined && rotateBodyToWorld(state.attitude, DOWN).z > 0) {
     const tailHit = contactImpact(loaded, 'tail', [tail], state, next, thresholdScale);
     if (tailHit !== undefined) {
       impacts.push(tailHit);
@@ -503,14 +545,29 @@ export function stepWithDamage(
     }
   }
 
-  // An airframe that has lost a wheel lies on these points, so `ground.ts` holds it up on them.
-  const lying = wheels.length < 3;
+  // An airframe that has lost a wheel or is on its back lies on these points, so `ground.ts` holds it up on them.
+  const lying = wheels.length < 3 || flipped;
   let depth = 0;
+  if (flipped) {
+    // The canopy, the cowl and the tail break no zone of their own, like the belly: `groundDamage` judges the sink.
+    const panels = shell(aircraft, damage).filter(({ part }) => part?.endsWith('Tip') || part?.endsWith('Wing')).map(({ offset }) => offset);
+    const hit = contactImpact(loaded, 'wing', panels, state, next, thresholdScale, Infinity);
+    if (hit !== undefined) {
+      impacts.push(hit);
+      accumulated = recordImpact(accumulated, 'wing', hit.energyJ, thresholdScale);
+    }
+    const held = standingAirframe(ground, gearAt(next));
+    const stands = Object.values(contactOffsets(held)).filter(({ x }) => Number.isFinite(x));
+    for (const offset of [...stands, ...held.gear.torn!.rests]) depth = Math.max(depth, pointAt(next, offset).z - GROUND_PLANE_Z);
+    depth = Math.min(depth, PUSH_OUT_SPEED * FIXED_STEP_SECONDS);
+  }
   for (const { zone, offset, side } of structuralStations(aircraft, next, motor, damage)) {
     if (zone === 'propeller' && (hasLostPropeller(damage) || (side && damage.lost?.includes(PROPELLER_PARTS[side])))) continue;
     const point = pointAt(next, offset);
-    if (lying && zone !== 'propeller' && point.z < GROUND_PLANE_Z + CONTACT_ENVELOPE_M) {
-      const hit = contactImpact(loaded, zone, [offset], state, next, thresholdScale);
+    if (lying && zone !== 'propeller' && (flipped || point.z < GROUND_PLANE_Z + CONTACT_ENVELOPE_M)) {
+      // The first touch of an intact aircraft is an impact however soft, as it is on the wheels' side.
+      const touched = flipped && damage.lost === undefined && pointAt(state, offset).z < GROUND_PLANE_Z - NEW_CONTACT_CLEARANCE_M;
+      const hit = contactImpact(loaded, zone, [offset], state, next, touched ? 0 : thresholdScale, flipped ? Infinity : undefined);
       if (hit !== undefined) {
         impacts.push(hit);
         accumulated = recordImpact(accumulated, zone, hit.energyJ, thresholdScale);
