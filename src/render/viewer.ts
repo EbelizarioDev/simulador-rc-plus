@@ -58,7 +58,7 @@ import { RcPilot } from './rc-pilot';
 import type { Spot } from './pilot-position';
 import { frameObserver } from './observer-framing';
 export { observerZoom } from './observer-framing';
-import { Breakup } from './breakup';
+import { Breakup, Debris } from './breakup';
 import { Smoke } from './exhaust';
 import { nedToThree } from './frame';
 import { CameraRig, type CameraMode } from './cameras';
@@ -191,7 +191,9 @@ export class Viewer {
   readonly scene: Scene;
   private wreck: Breakup | undefined;
   private wreckState: FlightState | undefined;
-  get falling(): boolean { return this.wreck?.moving ?? false; }
+  private readonly debris: Debris;
+  private debrisField: string | undefined;
+  get falling(): boolean { return (this.wreck?.moving ?? false) || this.debris.moving; }
 
   /** The camera rig over the model on the screen; rebuilt with it by `setAircraft`. */
   cameras: CameraRig;
@@ -293,6 +295,7 @@ export class Viewer {
 
     this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
+    this.debris = new Debris(this.scene);
     this.smoke = new Smoke(this.scene);
     this.smoke.fit(aircraft);
 
@@ -322,6 +325,7 @@ export class Viewer {
 
     this.wreck?.dispose();
     this.wreck = undefined;
+    this.debris.clear();
     disposeAirframe(this.airframe);
     this.airframe = buildFlightModel(aircraft);
     this.airframe.setClassicPaint?.(this.classicCub);
@@ -394,6 +398,12 @@ export class Viewer {
     const airspeed = magnitude(sub(state.velocity, recordedWind ?? this.air().windAt(state.time)));
     const throttle = this.preview ? controls.throttle : propellerLever(engine, airspeed, lost);
     this.airframe.update(state, crashed ? 0 : dt, throttle === controls.throttle ? controls : { ...controls, throttle });
+    if (this.debrisField !== this.fields.current) {
+      this.debrisField = this.fields.current;
+      this.debris.clear();
+    }
+    this.debris.draw(this.airframe, state, damage?.lost, dt,
+      recordedWind ? 'recorded' : this.preview || overview ? 'still' : 'live');
     const broken = crashed && !this.preview && !overview && !recordedWind;
     if (this.wreck && (!broken || state !== this.wreckState)) {
       this.wreck.dispose();

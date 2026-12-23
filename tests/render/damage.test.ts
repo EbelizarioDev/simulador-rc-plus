@@ -39,6 +39,13 @@ it('carries wing damage into the physical propeller strike, then keeps stepping 
   expect(flight.crashed).toBe(false);
   expect(flight.state.thrust).toBe(0);
   const final = flight.state;
+  // The recorder samples at 100 Hz: the strike waits for the next sample, with any contact on the way.
+  const sampled = flight.telemetry.latest();
+  while (flight.telemetry.latest() === sampled) {
+    const before = flight.state;
+    flight.stepOnce();
+    if (flight.impacts.length > 0) trace.push({ before, state: flight.state, damage: flight.damage, impacts: flight.impacts });
+  }
   const recording = flight.telemetry.frames();
   expect(recording.flatMap(({ contacts }) => contacts).map(({ zone }) => zone)).toEqual(
     trace.flatMap(({ impacts }) => impacts).map(({ zone }) => zone),
@@ -121,16 +128,15 @@ it('uses the selected material threshold and discards the previous flight on sel
   throw new Error('fixture did not distinguish the configuration threshold');
 });
 
-it('shows only damaged zones and clears the markers when the flight restarts', () => {
+it('marks no zone, hides a lost propeller and brings it back when the flight restarts', () => {
   const model = buildAirframe(AIRCRAFT);
   try {
     const intact = createDamageState();
     const zones = ['wing', 'gear', 'propeller', 'motorMount'] as const;
     for (const zone of zones) {
       model.setDamage(recordImpact(intact, zone, 10));
-      for (const candidate of zones) {
-        expect(model.group.getObjectByName(`damage-${candidate}`)?.visible).toBe(candidate === zone);
-      }
+      model.group.traverse(({ name }) => expect(name).not.toMatch(/^damage-/));
+      expect(model.propeller.visible).toBe(zone !== 'propeller');
     }
     model.setDamage(recordImpact(intact, 'propeller', 0.18));
     expect(model.propeller.visible).toBe(true);
@@ -141,7 +147,6 @@ it('shows only damaged zones and clears the markers when the flight restarts', (
     model.setDamage(intact);
     expect(model.propeller.visible).toBe(true);
     expect(model.group.getObjectByName('propellerDisc')?.visible).toBe(true);
-    for (const zone of zones) expect(model.group.getObjectByName(`damage-${zone}`)?.visible).toBe(false);
   } finally {
     disposeAirframe(model);
   }

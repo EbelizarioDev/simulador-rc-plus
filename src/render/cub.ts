@@ -205,6 +205,10 @@ export function finishCub(model: AirframeModel): AirframeModel {
   return {
     ...model, cockpitSeat: new Vector3(.008,.104,0),
     setClassicPaint(enabled) { classic.value = enabled; },
+    setDamage(damage) {
+      model.setDamage(damage);
+      followHinges();
+    },
     update(state, dt, controls) {
       model.update(state,dt,controls);
       followHinges();

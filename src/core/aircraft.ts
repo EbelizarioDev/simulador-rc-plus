@@ -267,6 +267,11 @@ export interface GearParams extends Sourced {
   readonly brakeTorquePerWheelNm: number;
   /** Stop-to-stop steer angle of the wheel the pedal turns, radians. */
   readonly steeringLimitRad: number;
+  /**
+   * Never in a data file: the wheels this flight has lost, how far the belly hangs below the CG, and
+   * the other points it may now come to rest on (a wing, the spinner).
+   */
+  readonly torn?: { readonly wheels: readonly WheelId[]; readonly bellyDrop: number; readonly rests: readonly Vec3[] };
 }
 
 /**
@@ -299,6 +304,8 @@ export interface WheelStation {
   readonly braked: boolean;
   /** True when the rudder pedal steers it: the third wheel, front or back. */
   readonly steers: boolean;
+  /** True when the wheel is gone and the belly drags here instead: no rolling, no brake, no pedal. */
+  readonly skid?: boolean;
 }
 
 /** The three wheels, in the fixed order the solver visits them. */
@@ -865,7 +872,7 @@ export function gearStations(aircraft: Aircraft): GearStations {
     braked: true,
     steers: false,
   });
-  return [
+  const stations: GearStations = [
     main(-gear.halfTrack),
     main(gear.halfTrack),
     {
@@ -881,6 +888,31 @@ export function gearStations(aircraft: Aircraft): GearStations {
       steers: true,
     },
   ];
+  const { torn } = gear;
+  if (torn === undefined) return stations;
+  const [left, right, third] = stations.map((station) =>
+    torn.wheels.includes(station.id) ? bellySkid(aircraft, station, torn.bellyDrop) : station);
+  return [left!, right!, third!];
+}
+
+/** Half the width of the belly at the mains, over the span. */
+const BELLY_HALF_WIDTH_TO_SPAN = 0.045;
+/** Where the cowl touches when the nose leg is gone, over the motor's own arm. */
+const COWL_TO_MOTOR_ARM = 0.7;
+
+/** What touches the ground where a wheel is missing: the belly, the cowl or the stub of the tail leg. */
+function bellySkid(aircraft: Aircraft, station: WheelStation, bellyDrop: number): WheelStation {
+  return {
+    ...station,
+    armX: station.id === 'nose'
+      ? Math.max(station.armX, COWL_TO_MOTOR_ARM * thrustAxisOffset(aircraft).x) : station.armX,
+    armY: Math.sign(station.armY) * BELLY_HALF_WIDTH_TO_SPAN * aircraft.geometry.wingspan,
+    axleDrop: station.id === 'tail' ? Math.min(bellyDrop, station.axleDrop) : bellyDrop,
+    tyreRadius: 0,
+    braked: false,
+    steers: false,
+    skid: true,
+  };
 }
 
 /**

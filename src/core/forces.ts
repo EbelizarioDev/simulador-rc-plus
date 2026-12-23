@@ -214,6 +214,7 @@ export function aerodynamicMoment(
   controls: ControlInputs,
   density: number = SEA_LEVEL_DENSITY,
   thrustNewtons = 0,
+  axialSpeedMs = velocityBody.x,
 ): Vec3 {
   const flap = flapPosition(aircraft, controls.flap ?? 0);
   const speed = magnitude(velocityBody);
@@ -235,11 +236,11 @@ export function aerodynamicMoment(
 
   // The propeller's axis is body X, so the speed through the disc is the body-X
   // component of the airspeed, not its magnitude: at a large angle of attack the
-  // disc is not meeting the air head-on.
+  // disc is not meeting the air head-on. The caller may say otherwise (`simulation.ts`).
   const slipstream = tailSlipstreamFactor(
     aircraft,
     thrustNewtons,
-    velocityBody.x,
+    axialSpeedMs,
     density,
   );
 

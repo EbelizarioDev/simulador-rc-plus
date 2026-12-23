@@ -95,6 +95,12 @@ export interface FlightState {
   readonly flap?: number;
   /** Fuel or charge used, on an airframe with a powerplant. Absent: full. */
   readonly engine?: EngineState;
+  /**
+   * Set for the rest of the flight once an obstacle has pushed the airframe or a piece has come off.
+   * It can then be thrown sideways under power, where the slipstream factor, wake over axial speed,
+   * has no bound; see `step`. Absent on every other flight, whose trajectory it must not touch.
+   */
+  readonly struck?: true;
 }
 
 /** Initial conditions; every field defaults to "at rest, level, at the origin". */
@@ -202,6 +208,8 @@ export function step(
       { ...controls, flap },
       atmosphere.density,
       thrust,
+      // Past 60 degrees off the nose the wake is measured against half the airspeed, not against zero.
+      state.struck && airspeedBody.x > 0 ? Math.max(airspeedBody.x, speed / 2) : airspeedBody.x,
     ),
     thrustMoment(aircraft, thrust),
   );
@@ -245,6 +253,7 @@ export function step(
     rates,
     thrust,
     ...(aircraft.control.flaps === undefined ? {} : { flap }),
+    ...(state.struck ? { struck: true as const } : {}),
   };
   return engine === undefined ? next : { ...next, engine };
 }

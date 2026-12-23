@@ -66,7 +66,8 @@ export class ContactShade {
       else this.point.set(gear.mainStationX, gear.axleY, gear.halfTrack * (i ? 1 : -1));
       this.point.applyQuaternion(group.quaternion);
       const gap = Math.max(0, height + this.point.y - radius);
-      locations[i]!.set(this.point.x, this.point.z, radius + gap * .41, Math.exp(-gap * 35));
+      const tyre = i === 2 ? model.thirdWheel : i ? model.wheels.mainRight : model.wheels.mainLeft;
+      locations[i]!.set(this.point.x, this.point.z, radius + gap * .41, tyre.visible ? Math.exp(-gap * 35) : 0);
     }
   }
 }
