@@ -16,7 +16,7 @@ Textos y orden aprobados: `docs/diseno/tutorial/` (`crear.mjs` primer vuelo, `cr
 
 ## Tasks
 
-- [ ] T1. Barra de vuelo con Opciones, Pausa y ? (S5)
+- [x] T1. Barra de vuelo con Opciones, Pausa y ? (S5)
 - [ ] T2. Motor de globos, memoria y menú Tutoriales (S1, S7)
 - [ ] T3. Primer vuelo (S2, S3, S8)
 - [ ] T4. Recorrido de menús (S4)
@@ -25,3 +25,4 @@ Textos y orden aprobados: `docs/diseno/tutorial/` (`crear.mjs` primer vuelo, `cr
 ## Log
 
 L1. Pedido original: el texto de S1. Correcciones y aprobación: S2 a S5 y «si dale» sobre la propuesta A y los globos.
+L2. T1: barra fija con `?`, `Pausa` y `☰ Opciones`; una sola `#pause`, movida desde el panel; en celular vertical la barra ocupa la primera fila y las lecturas la segunda. Los tres botones responden a un segundo dedo.

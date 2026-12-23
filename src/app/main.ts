@@ -1222,7 +1222,8 @@ export function startViewer(host: FrameHost): void {
     syncFlooding();
   });
   deck.bind('quick-finish', () => { if (lesson.active) lesson.finish(); });
-  deck.bind('pause', () => pause(!paused));
+  deck.bindTouch('pause', () => pause(!paused));
+  deck.bindTouch('flight-help', () => menus.set('controls', !menus.isOpen('controls')));
   deck.bind('slow', changeRate);
   deck.bind('rewind', rewind);
   const stock = (): boolean => configurationEntryOf(flight.aircraft)?.configuration.id === DEFAULT_CONFIGURATION_ID;

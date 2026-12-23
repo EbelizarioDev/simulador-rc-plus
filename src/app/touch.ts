@@ -7,6 +7,25 @@ export function stickAxis(value: number): number {
   return 0.4 * x + 0.6 * x ** 3;
 }
 
+/**
+ * A button the pilot may need with a thumb still down on a stick. A browser makes no click out of a second
+ * finger, so a touch answers when it lifts from the button, and the click that may follow is ignored.
+ */
+export function onPress(target: HTMLElement, action: () => void): void {
+  let touched = -Infinity;
+  target.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'touch') return;
+    const { left, right, top, bottom } = target.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) return;
+    touched = event.timeStamp;
+    action();
+  });
+  target.addEventListener('click', () => {
+    target.blur();
+    if (performance.now() - touched > 700) action();
+  });
+}
+
 interface Position { x: number; y: number }
 
 class Stick {

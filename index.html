@@ -847,7 +847,11 @@
         <div id="reading-flaps" hidden></div>
         <div id="reading-brakes" hidden></div>
       </div>
-      <button id="hud-more-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="hud-more-panel" aria-label="Opciones de vuelo">⌄</button>
+      <div id="flight-bar" role="group" aria-label="Pausa, opciones y ayuda">
+        <button id="flight-help" type="button" aria-label="Ayuda: recorrido por los menús" title="Ayuda">?</button>
+        <button id="pause" type="button" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
+        <button id="hud-more-toggle" type="button" aria-expanded="false" aria-controls="hud-more-panel" title="Opciones de vuelo">☰ Opciones</button>
+      </div>
     </div>
     <div id="hud-more-panel" hidden>
       <div id="toolbar">
@@ -877,7 +881,6 @@
         <button id="lights" title="Luces del avión (Q)" aria-pressed="false">Luces</button>
         <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
         <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
-        <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
       </div>
       <label id="volume-row">Volumen <input id="volume" type="range" min="0" max="100" step="5" value="100"> <output id="volume-value" for="volume">100 %</output></label>
     </div>

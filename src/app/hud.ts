@@ -43,6 +43,7 @@
  * (`wheelIds`), not the tricycle's trio.
  */
 
+import { onPress } from './touch';
 import type { CameraMode } from '../render/cameras';
 import { hasRetracts } from '../core/gear';
 import { shapeProfileFor } from '../render/geometry';
@@ -419,10 +420,7 @@ export class HudStrip {
     private readonly panel: HTMLElement,
   ) {
     this.toggle.addEventListener('mousedown', (event) => event.preventDefault());
-    this.toggle.addEventListener('click', () => {
-      this.toggle.blur();
-      this.set(!this.expandedFlag);
-    });
+    onPress(this.toggle, () => this.set(!this.expandedFlag));
     this.render();
   }
 

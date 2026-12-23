@@ -11,7 +11,7 @@ import { EngineAlert, engineGauge, engineStatus, motorReading } from './engine-s
 import { brakeReading, flapReading, forgottenGear, gearReading } from './surface-readings';
 import { hasRetracts } from '../core/gear';
 import { crashText, returnLabel, reviewLabel, StrandedWatch } from './stranded';
-import { TouchSticks } from './touch';
+import { onPress, TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
 const element = (id: string) => document.getElementById(id)!;
@@ -79,22 +79,8 @@ export class FlightDeck {
     target.addEventListener('click', () => { target.blur(); action(); });
   }
 
-  /**
-   * A button the pilot may need with a thumb still down on a stick. A browser makes no click out of a second
-   * finger, so a touch answers when it lifts from the button, and the click that may follow is ignored.
-   */
-  bindTouch(id: string, action: () => void): void {
-    const target = button(id);
-    let touched = -Infinity;
-    target.addEventListener('pointerup', event => {
-      if (event.pointerType !== 'touch') return;
-      const { left, right, top, bottom } = target.getBoundingClientRect();
-      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) return;
-      touched = event.timeStamp;
-      action();
-    });
-    this.bind(id, () => { if (performance.now() - touched > 700) action(); });
-  }
+  /** A button that also answers a second finger, with a thumb still down on a stick. */
+  bindTouch(id: string, action: () => void): void { onPress(button(id), action); }
 
   practice(open: boolean): void {
     element('starts').hidden = !open;

@@ -52,7 +52,6 @@
 #inflight button:disabled { opacity:.55; cursor:default }
 #inflight button:hover:not(:disabled) { background:#345161 }
 #toolbar button[aria-pressed=true],#actions button[aria-pressed=true],#practice button[aria-pressed=true],#sticks button[aria-pressed=true] { color:var(--mint); background:#21453f }
-#inflight #pause { background:var(--mint); color:#10242c }
 #stack .panel { background:var(--glass); max-width:min(530px,100%); white-space:pre-wrap; overflow-wrap:anywhere; flex-shrink:0; border-radius:12px }
 #hud:empty { display:none }
 #hud,#hud-aircraft,#hud-instruments { font:12px/1.65 monospace; white-space:pre-wrap }
@@ -896,35 +895,39 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   justify-content: center;
   gap: 16px;
   min-height: 56px;
-  padding: 6px 64px 6px 12px;
+  padding: 6px 316px 6px 12px;
   color: white;
   font-family: var(--ui);
   text-shadow: 0 1px 3px #001525, 0 0 5px #001525, 0 0 1px #001525;
   pointer-events: none;
 }
-#hud-strip #hud-more-toggle {
+/* Help, pause and the options stay in sight in every flight. */
+#flight-bar {
   position: absolute;
-  top: 5px;
+  top: 6px;
   right: 10px;
-  width: 44px;
-  padding: 0;
-  font-size: 0;
-  background: transparent;
-  border: none;
+  display: flex;
+  gap: 6px;
   pointer-events: auto;
+}
+#flight-bar button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--line);
+  border-radius: 10px;
+  background: #0d2433e6;
+  color: white;
+  font: 700 14px var(--ui);
+  text-shadow: none;
+  white-space: nowrap;
   cursor: pointer;
 }
-#hud-more-toggle::after {
-  content: '';
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: solid white;
-  border-width: 0 3px 3px 0;
-  transform: translateY(-3px) rotate(45deg);
-  filter: drop-shadow(0 1px 2px #001525) drop-shadow(0 0 2px #001525);
-}
-#hud-more-toggle[aria-expanded=true]::after { transform: translateY(4px) rotate(225deg) }
+#flight-bar button:hover:not(:disabled) { background: #345161 }
+#flight-bar button:is([aria-expanded=true], [aria-pressed=true]) { background: #21453f; border-color: var(--mint); color: var(--mint) }
+#flight-bar button:disabled { opacity: .5; cursor: default }
+/* Room for its longer word, so the bar does not move when the flight stops. */
+#flight-bar #pause { min-width: 112px }
 #hud-strip #emergency-alert { pointer-events: auto }
 #hud-strip [hidden], #hud-more-panel [hidden], #inflight #radar[hidden] { display: none !important }
 #hud-strip button {
@@ -1348,7 +1351,10 @@ body:has(#flight-menu:not([hidden])) #banner {
 }
 
 @media (max-width: 960px), (max-height: 520px) {
-  #inflight #hud-strip { padding: 5px 56px 5px 8px; flex-wrap: wrap; gap: 6px }
+  #inflight #hud-strip { padding: 5px 294px 5px 8px; flex-wrap: wrap; gap: 6px }
+  #flight-bar { right: 8px }
+  #flight-bar button { padding: 0 10px }
+  #flight-bar #pause { min-width: 104px }
   #inflight #hud-strip #deck-extra { gap: 8px; padding: 0 }
   #inflight #hud-strip #deck-extra strong { font-size: 16px }
   #inflight #radar { width: 94px; right: 8px }
@@ -1359,6 +1365,12 @@ body:has(#flight-menu:not([hidden])) #banner {
   #inflight:has(#sticks:not([hidden])) #stack { left: calc(var(--size) + 38px); max-width: calc(100vw - 2 * var(--size) - 76px); max-height: calc(100dvh - var(--readings-height, 56px) - 18px) }
   #inflight #radar { width: 82px }
   #inflight #hud-more-panel, #inflight #practice #starts { right: 50%; transform: translateX(50%) }
+}
+/* An upright phone gives the bar the first row and the readings the next one. */
+@media (orientation: portrait) and (max-width: 700px) {
+  #inflight #hud-strip { padding: 5px 8px }
+  #flight-bar { position: static; order: -1; flex: 0 0 100%; justify-content: flex-end }
+  #inflight .exercise { top: calc(var(--readings-height, 56px) + 6px) }
 }
 @media (orientation: portrait) {
   #inflight:has(#sticks:not([hidden])) :is(#hud-more-panel, #practice #starts) { max-height: calc(100dvh - var(--size) - 158px) }
