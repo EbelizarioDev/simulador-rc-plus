@@ -12,7 +12,7 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 - Pendiente del piloto: volarlo, ajustar las velocidades de rotura y el giro a 3–4 m/s, que aún puede ser de media vuelta, y autorizar push y PR hacia `EbelizarioDev`. Después, el efecto de los flaps.
 - Esta máquina no tiene identidad de Git configurada: los commits usan la misma del historial, `EbelizarioDev`.
 
-**23 de diciembre de 2026 · Fork unido y siguiente sesión.** PR #2 unido en `37f244d`, solo en local: falta el permiso del piloto para subir `plus` y `main` (publica Pages y cierra el PR).
+**23 de diciembre de 2026 · Fork unido y siguiente sesión.** PR #2 unido en `37f244d`. Con permiso del piloto se subió a `plus` y `main` en `8a7ba2d`; GitHub Pages publicado y comprobado, PR cerrado como unido. Sites sigue en la versión 4.
 
 - Comprobado aquí: TypeScript, 2252 pruebas aprobadas y 3 omitidas, 11 de servidor, vuelo sin choques idéntico. En Chromium: choque lento contra la base de una estación sin daño, ala derecha arrancada en la portería a unos 7 m/s y destrucción total a 51 km/h. Capturas en `build/revision/piezas/`. HTML en `dist`, copia anterior en `build/revision/pre-piezas-MDvD/dist`.
 - Defecto visual visto: en pantallas estrechas el cartel «Impacto» tapa parte del aviso «Sin hélice» y su diagnóstico.
