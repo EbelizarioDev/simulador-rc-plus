@@ -510,7 +510,7 @@ export function startViewer(host: FrameHost): void {
       selected = aircraftById(state.aircraftId);
       menuElement('#preview-name').textContent = selected.id === PA18_ID
         ? 'Super Cub · 1700 mm'
-        : selected.id === EXTRA_ID ? 'Acrobático · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
+        : selected.id === EXTRA_ID ? 'Extra 300 · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);

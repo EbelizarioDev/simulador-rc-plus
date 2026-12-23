@@ -334,7 +334,7 @@ function sessionOnRealFlight(passed: number) {
 describe('entering a lesson from practice', () => {
   const nitroBalsa = withPart(withPart(DEFAULT_SELECTOR_STATE, 'power', 'nitro'), 'structure', 'balsa');
 
-  it('sends the Acrobático 2000 back to the default Ranger when a lesson starts, and restores it on exit', () => {
+  it('sends the Extra 300 back to the default Ranger when a lesson starts, and restores it on exit', () => {
     const { flight, selector, session } = sessionOnRealFlight(4);
     const extra = withAircraft('extra-300-2000');
     selector.choose(extra);

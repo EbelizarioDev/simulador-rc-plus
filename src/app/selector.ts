@@ -233,7 +233,8 @@ export class SelectorPanel {
     const role = FAMILY_ROLES[family.id];
     return {
       // The size is among the features, and in the version row of a family with several.
-      name: family.label.replace(/[\s·]*\d{3,4}(?: mm)?$/, ''),
+      // Three digits alone are a model's own number, as in Extra 300.
+      name: family.label.replace(/[\s·]*(?:\d{4}|\d{3} mm|\d{4} mm)$/, ''),
       role: role === undefined ? wing[0]!.toUpperCase() + wing.slice(1) : `${role} · ${wing}`,
       position: this.families.indexOf(family) + 1,
       total: this.families.length,

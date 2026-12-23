@@ -83,8 +83,8 @@ const ENGINES: Readonly<Record<string, Engines>> = {
   // More weight at the same thrust-to-weight ratio: today's class, not a stronger aircraft.
   'extra-300-2000': {
     factory: 'nitro',
-    nitro: nitro('a 1.6 class two-stroke. The thrust-to-weight ratio stays the electric version\'s 1.5 with a full tank.',
-      1.5, 7906, 0.25, 0.1, 0.5, 0.017, 'aerobatic'),
+    nitro: nitro('a 1.6 class two-stroke. The thrust-to-weight ratio stays the electric version\'s 1.8 with a full tank.',
+      1.8, 7906, 0.25, 0.1, 0.5, 0.014, 'aerobatic'),
   },
   'ranger-850': { factory: 'electric' },
   't28-1400': { factory: 'electric' },

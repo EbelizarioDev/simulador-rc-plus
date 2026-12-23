@@ -42,7 +42,7 @@ export const RANGER_ID = 'ranger-v2-1220';
 /** The id of the owner's second aircraft, the taildragger with flaps. */
 export const PA18_ID = 'pa18-super-cub-1700';
 
-/** The id of the third aircraft, the 2 m aerobatic monoplane. */
+/** The id of the third aircraft, the 2 m Extra 300. */
 export const EXTRA_ID = 'extra-300-2000';
 export const T28_ID = 't28-1400';
 export const J3_ID = 'j3-1300';
@@ -92,7 +92,7 @@ const RANGER_FAMILY: FamilyRef = { id: 'ranger', label: 'Ranger' };
 const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters, family: RANGER_FAMILY, version: '1220 mm' },
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
-  { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
+  { id: EXTRA_ID, label: 'Extra 300', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
   { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },
   { id: RANGER_850_ID, label: 'Ranger · 850 mm', payload: ranger850Parameters, family: RANGER_FAMILY, version: '850 mm' },

@@ -62,11 +62,11 @@ describe('avión deportivo acrobático de 2000 mm: datos de vuelo', () => {
     );
   });
 
-  it('tiene empuje estático mayor que 1,2 veces su peso', () => {
+  it('tiene empuje de sobra para el vuelo 3D: casi el doble de su peso', () => {
     const aircraft = load();
     const ratio = maxStaticThrust(aircraft) / weight(aircraft);
-    expect(ratio).toBeGreaterThan(1.2);
-    expect(ratio).toBeLessThan(1.6);
+    expect(ratio).toBeGreaterThan(1.6);
+    expect(ratio).toBeLessThan(2);
   });
 
   it('tiene una velocidad de pérdida plausible de 9 a 11 m/s a 1 g', () => {

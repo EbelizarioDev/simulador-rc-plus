@@ -826,7 +826,7 @@ describe('each airframe is drawn from its own shape profile', () => {
     expect(ranger.label).toBe('Ranger V2 1220');
     expect(cub.label).toBe('PA-18 Super Cub 1700');
     const extra = shapeProfileFor(aircraftById('extra-300-2000').aircraft);
-    expect(extra.label).toBe('Acrobático 2000');
+    expect(extra.label).toBe('Extra 300');
     expect(extra).not.toBe(ranger);
     expect(extra).not.toBe(cub);
     // The schema has no field for shapes, so the airframe's own name is what selects one.
@@ -837,10 +837,10 @@ describe('each airframe is drawn from its own shape profile', () => {
     expect(() => shapeProfileFor(stranger)).toThrow('hand-built test airframe');
     expect(() => shapeProfileFor(stranger)).toThrow(/Ranger V2 1220/);
     expect(() => shapeProfileFor(stranger)).toThrow(/PA-18 Super Cub 1700/);
-    expect(() => shapeProfileFor(stranger)).toThrow(/Aerobático deportivo 2000 mm/);
+    expect(() => shapeProfileFor(stranger)).toThrow(/Extra 300/);
   });
 
-  it('draws the Acrobático 2000 as a low-wing taildragger with no flaps and no struts', () => {
+  it('draws the Extra 300 as a low-wing taildragger with no flaps and no struts', () => {
     const extra = aircraftById('extra-300-2000').aircraft;
     const dimensions = airframeDimensions(extra);
     const profile = shapeProfileFor(extra);

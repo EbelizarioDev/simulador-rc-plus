@@ -44,7 +44,7 @@ function body(stations: readonly HullStation[], at: Placement): BufferGeometry {
 }
 
 /** A hinged panel turns about its own local z. Lay that axis along a drawn hinge. */
-function layHinge(pivot: Group, from: Vector3, to: Vector3): void {
+export function layHinge(pivot: Group, from: Vector3, to: Vector3): void {
   const along = to.clone().sub(from).normalize();
   if (along.z < 0) along.negate();
   const up = new Vector3().crossVectors(along,new Vector3(1,0,0)).normalize();
