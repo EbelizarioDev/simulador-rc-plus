@@ -45,7 +45,7 @@ if (!second) {
   paint = mix(paint,orange,edge(-flame));
   float dart = y - mix(-.030,.040,rise);
   paint = mix(paint,sky,band(dart,.013*smoothstep(.98,.35,along))*edge(along-.33));
-  paint = mix(paint,pale,edge(-y-mix(.115,.012,rise))*edge(along-.36));
+  paint = mix(paint,pale,edge(-y-mix(.115,.012,rise)-.09*smoothstep(.58,.30,along)));
 }
 // Cooling inlets either side of the spinner, and the scoop under it.
 float mouth = max(abs(z-.0665)-.0245, abs(y-.006-.16*(.0665-z))-.0165+.0065*abs(z-.0665)/.0245);

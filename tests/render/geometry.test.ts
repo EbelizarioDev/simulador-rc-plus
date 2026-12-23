@@ -840,14 +840,15 @@ describe('each airframe is drawn from its own shape profile', () => {
     expect(() => shapeProfileFor(stranger)).toThrow(/Extra 300/);
   });
 
-  it('draws the Extra 300 as a low-wing taildragger with no flaps and no struts', () => {
+  it('draws the Extra 300 as a mid-wing taildragger with no flaps and no struts', () => {
     const extra = aircraftById('extra-300-2000').aircraft;
     const dimensions = airframeDimensions(extra);
     const profile = shapeProfileFor(extra);
     expect(dimensions.profile).toBe(profile);
     expect(profile.wing.mount).toBe('lowWing');
     expect(dimensions.wing.midPlaneY).toBeLessThan(dimensions.cabin.roofY);
-    expect(dimensions.wing.midPlaneY).toBeLessThan(dimensions.fuselageHeight * -0.1);
+    // The three-view puts the wing on the thrust line.
+    expect(dimensions.wing.midPlaneY).toBe(0);
     expect(dimensions.flaps).toBeUndefined();
     expect(dimensions.struts).toEqual([]);
     expect(dimensions.gear.thirdStationId).toBe('tail');

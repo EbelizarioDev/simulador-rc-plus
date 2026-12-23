@@ -71,7 +71,13 @@ const BRANDS = [
   'EdgeTX',
 ] as const;
 
-const BRAND = new RegExp(`\\b(?:${BRANDS.join('|')})\\b`);
+/**
+ * The one exception, asked for by the pilot (S7 of `odd/tasks/modelos-y-presa.md`): his aerobatic model is
+ * called "Extra 300". The maker's name on its own, or in front of anything else, is still refused.
+ */
+const EXTRA_300_ONLY = 'Extra(?! 300\\b)';
+
+const BRAND = new RegExp(`\\b(?:${[...BRANDS, EXTRA_300_ONLY].join('|')})\\b`);
 
 /** The brands a text carries, in the order they are listed above, each with the line it is on. */
 function brandsIn(text: string): { brand: string; line: number }[] {
@@ -172,6 +178,9 @@ describe('no hardware brand name reaches a UI string (R8)', () => {
       { brand: 'Futaba', line: 1 },
       { brand: 'FMS', line: 2 },
     ]);
+    // The pilot's exception covers "Extra 300" and nothing else of that maker's.
+    expect(brandsIn('Extra 300 · 2000 mm')).toEqual([]);
+    expect(brandsIn('Extra 330SC\nExtra 3000\nExtra')).toHaveLength(3);
     // A type name is not a brand: the copy that names the airframe stays.
     expect(brandsIn('Vuelas el Ranger V2 1220, el PA-18 Super Cub 1700 o el Extra 300')).toEqual([]);
   });

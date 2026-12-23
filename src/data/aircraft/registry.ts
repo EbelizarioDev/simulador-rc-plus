@@ -116,6 +116,12 @@ export function loadRegistry(sources: readonly AircraftSource[]): readonly Aircr
   }));
 }
 
+/** The size at the end of a label: four digits, or three with their unit. The 300 of the Extra is its name. */
+const LABEL_SIZE = /[\s·]*(?:\d{4}|\d{3,4} mm)$/;
+
+/** A label without its size, which every screen writes in its own way. */
+export const withoutSize = (label: string): string => label.replace(LABEL_SIZE, '');
+
 /** Every aircraft the project can fly, with its factory engine, validated and frozen at load. */
 export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(
   AIRCRAFT_FILES.map((source) => ({
