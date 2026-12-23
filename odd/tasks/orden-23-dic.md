@@ -14,8 +14,8 @@ S7. Guamúchil, sin estaciones: «en guamúchil podría ser en las gradas cada p
 T1 S1 · agente principal · hecho · la estela se acota siempre, como ya se hacía en aviones golpeados
 T2 S2-S3 · worker · hecho · avión de fábrica elegido en la sala, máscara de piezas perdidas, esferas de choque por avión, parrilla escalonada
 T3 S4 · worker · hecho · cuarta luz «Noche», dos focos reales, resplandor de navegación y estrobos, balizas de pista, tecla Q
-T4 S5-S7 · pendiente, tras T3
-T5 · corregir restos duplicados de un avión ajeno ya destruido (L7) · pendiente, tras T3
+T4 S5-S7 · worker · en curso
+T5 · corregir restos duplicados de un avión ajeno ya destruido (L7) · agente principal · hecho
 
 ## Log
 L1. «Lee odd/HANDOFF.md y continúa con el orden propuesto.»

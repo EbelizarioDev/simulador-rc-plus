@@ -181,7 +181,8 @@ export class Traffic {
     this.seen = info.seen;
     this.generation = p[12]!;
     this.state = initialState({ position: vec3(p[0]!,p[1]!,p[2]!), velocity: vec3(p[8]!,p[9]!,p[10]!) });
-    this.damage(info.lost ?? 0);
+    // A wreck already has every piece: a loss told late would drop it twice.
+    if (!this.wreck) this.damage(info.lost ?? 0);
     if (p[11] && !this.wreck) {
       group.position.copy(this.destination);
       group.quaternion.copy(this.target);

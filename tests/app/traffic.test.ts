@@ -133,6 +133,18 @@ describe('debris of another pilot', () => {
     peer.dispose();
   });
 
+  it('is not doubled by a loss that arrives after the wreck, which already has every piece', () => {
+    const { peer, see, debris } = room();
+    see(pilot(RANGER_ID));
+    see(pilot(RANGER_ID, [], { crash: 1 }));
+    see(pilot(RANGER_ID, ['rightTip'], { crash: 1 }));
+    expect(debris()).toHaveLength(0);
+    see(pilot(RANGER_ID, [], { epoch: 2 }));
+    see(pilot(RANGER_ID, ['rightTip'], { epoch: 2 }));
+    expect(debris()).toHaveLength(1);
+    peer.dispose();
+  });
+
   it('is not made of what came off while the pilot was not looking, and hides with the peer', () => {
     const { scene, peer, see, debris } = room();
     see(pilot(RANGER_ID));
