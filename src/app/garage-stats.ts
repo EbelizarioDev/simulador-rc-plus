@@ -59,9 +59,10 @@ let largest: ReadonlyMap<Figure['id'], number> | undefined;
 function scale(): ReadonlyMap<Figure['id'], number> {
   if (largest === undefined) {
     const fleet = AIRCRAFT_REGISTRY.flatMap(({ id }) => {
-      const { structure, power, gear, flaps } = partOptions(id);
+      const { structure, power, gear, flaps, tanks } = partOptions(id);
       return structure.options.flatMap((s) => power.options.flatMap((p) => gear.options.flatMap((g) =>
-        flaps.options.map((f) => composeAircraft(id, { structure: s, power: p, gear: g, flaps: f }).aircraft))));
+        flaps.options.flatMap((f) => tanks.options.map((t) =>
+          composeAircraft(id, { structure: s, power: p, gear: g, flaps: f, tanks: t }).aircraft)))));
     });
     largest = new Map(FIGURES.map(({ id, of }) => [id, Math.max(...fleet.map(of))]));
   }

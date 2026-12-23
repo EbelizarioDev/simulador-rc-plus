@@ -173,12 +173,29 @@ export interface FlapAssembly {
   readonly right: Mesh;
 }
 
+/** One decoration, as a picker shows it. */
+export interface LiveryChoice {
+  readonly name: string;
+  /** CSS colours that stand for it: the nose and the airframe. */
+  readonly swatch: readonly [string, string];
+  /** The nose as the pilot sees it from the seat, sRGB. */
+  readonly cowl: number;
+}
+
 /** The assembled model and the controls it has over itself. */
 export interface AirframeModel {
   /** Optional seat inside a fully modelled cabin, in local metres. */
   readonly cockpitSeat?: Vector3;
   /** Change a cosmetic finish without resetting or switching the aircraft. */
   readonly setClassicPaint?: (enabled: boolean) => void;
+  /** The whole decorations this model comes in, the factory's first. Absent: it has none to choose. */
+  readonly liveries?: readonly LiveryChoice[];
+  /** Wear one of `liveries`, by its place in the list. */
+  readonly setLivery?: (index: number) => void;
+  /** The one it wears now. */
+  readonly livery?: () => LiveryChoice;
+  /** Put retractable legs at a position, 1 down and 0 up. `update` does it from the state. */
+  readonly setGear?: (position: number) => void;
   readonly group: Group;
   readonly dimensions: AirframeDimensions;
   readonly parts: Readonly<Record<AirframePartName, Mesh>>;
@@ -279,6 +296,7 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
   ranger: RANGER_FILES,
   ranger850: RANGER_FILES,
   ranger1800: RANGER_FILES,
+  mustang: RANGER_FILES,
   cub: {
     livery: 'cub-livery.png',
     roughness: 'cub-roughness.png',
@@ -319,6 +337,7 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
     ranger,
     ranger850: ranger,
     ranger1800: ranger,
+    mustang: ranger,
     cub: {
       livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,

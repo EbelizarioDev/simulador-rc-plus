@@ -1,5 +1,5 @@
 {
-  "note": "Which parts each airframe takes, and what they are on it (S7, S10 of odd/tasks/selector-y-piezas.md). An aircraft opts in with an entry here: src/data/config/parts.ts reads this file and names no airframe. `structure` lists the materials it is offered in, the first from the factory, and the numbers are the ratios in structure.json. `gear.conventional` and `flaps.kit` are written per airframe because they are positions and sizes. Every number is provisional and its `assumption` says on what it rests.",
+  "note": "Which parts each airframe takes, and what they are on it (S7, S10 of odd/tasks/selector-y-piezas.md). An aircraft opts in with an entry here: src/data/config/parts.ts reads this file and names no airframe. `structure` lists the materials it is offered in, the first from the factory, and the numbers are the ratios in structure.json. `gear.conventional`, `flaps.kit` and `tanks` are written per airframe because they are positions and sizes. Every number is provisional and its `assumption` says on what it rests.",
   "airframes": {
     "ranger-v2-1220": {
       "structure": [
@@ -82,6 +82,48 @@
       },
       "flaps": {
         "factory": "factory"
+      }
+    },
+    "p51d-1450": {
+      "structure": [
+        "foam"
+      ],
+      "gear": {
+        "factory": "conventional"
+      },
+      "flaps": {
+        "factory": "factory"
+      },
+      "tanks": {
+        "massKg": 0.06,
+        "massAt": {
+          "x": -0.015,
+          "y": 0.305,
+          "z": 0.115
+        },
+        "cd0": 0.003,
+        "assumption": "DROP TANKS, provisional: the kit's own pair of empty foam tanks and their racks, listed among its parts and never weighed. The weight is that of two foam bodies of the drawn size; the drag, a streamlined body's on its frontal area, twice, with half again for the racks. The motor keeps its pull and the battery moves to keep the CG at its station. Settled by a scale and a timed glide each way."
+      }
+    },
+    "p51d-800": {
+      "structure": [
+        "foam"
+      ],
+      "gear": {
+        "factory": "conventional"
+      },
+      "flaps": {
+        "factory": "none"
+      },
+      "tanks": {
+        "massKg": 0.012,
+        "massAt": {
+          "x": -0.008,
+          "y": 0.168,
+          "z": 0.064
+        },
+        "cd0": 0.0035,
+        "assumption": "DROP TANKS, provisional: the kit's own pair of empty foam tanks and their racks, listed among its parts and never weighed. The weight is that of two foam bodies of the drawn size; the drag, a streamlined body's on its frontal area, twice, with half again for the racks. The motor keeps its pull and the battery moves to keep the CG at its station. Settled by a scale and a timed glide each way."
       }
     }
   }

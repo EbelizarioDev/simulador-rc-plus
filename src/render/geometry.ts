@@ -702,7 +702,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
 export type AirframeTextureStem =
-  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'extra';
+  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'extra' | 'mustang';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -801,6 +801,8 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
   ranger: RANGER_SCHEME,
   ranger850: RANGER_SCHEME,
   ranger1800: RANGER_SCHEME,
+  // Its live paint is its own (`mustang-paint.ts`); only the reference renderer would read this.
+  mustang: RANGER_SCHEME,
   cub: {
     textureStem: 'cub',
     registration: 'N5188C',
@@ -2533,8 +2535,60 @@ export const RANGER_1800_PROFILE: ShapeProfile = {
   markings: { wingTipCheckers: false },
 };
 
+/**
+ * The Mustang, off the three-view in the 1450's manual (figures 76 and 77), 1.1654 mm to the pixel of the
+ * side view. Its live shapes are in `mustang.ts`; these are the ones the cameras, the obstacles and the
+ * hinges are placed by. The wing's outline encloses the published 35.4 dm2 to within half a percent.
+ */
+export const MUSTANG_1450_PROFILE: ShapeProfile = {
+  ...EXTRA_PROFILE,
+  aircraftNamePrefix: 'P-51D 1450 mm',
+  label: 'Mustang P-51D · 1450 mm',
+  textureStem: 'mustang',
+  fuselage: { ...EXTRA_PROFILE.fuselage, widthToWingspan: .079, heightToWingspan: .128 },
+  wing: {
+    mount: 'lowWing', dihedralRad: 5 * Math.PI / 180, midPlaneToLength: -.0573,
+    chordToSpan: .354 / 1.45 ** 2, thicknessToChord: .15, taperRatio: .45, tipCornerToTipChord: .2,
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: .1, chordToRootChord: .969, leadingShiftToRootChord: 0 },
+      { u: .2, chordToRootChord: .852, leadingShiftToRootChord: .072 },
+      { u: .318, chordToRootChord: .747, leadingShiftToRootChord: .130 },
+      { u: .58, chordToRootChord: .615, leadingShiftToRootChord: .158 },
+      { u: .846, chordToRootChord: .482, leadingShiftToRootChord: .183 },
+      { u: .954, chordToRootChord: .428, leadingShiftToRootChord: .192 },
+      { u: .974, chordToRootChord: .407, leadingShiftToRootChord: .201 },
+      { u: .988, chordToRootChord: .372, leadingShiftToRootChord: .219 },
+      { u: .996, chordToRootChord: .318, leadingShiftToRootChord: .247 },
+      { u: 1, chordToRootChord: .262, leadingShiftToRootChord: .278 },
+    ],
+    aileronEndToHalfSpan: .954,
+  },
+  tailplane: { taperRatio: .49, tipCornerToTipChord: .2, trailingEdgeToLength: .939 },
+  fin: { heightToTailplaneSpan: .4, taperRatio: .5 },
+  cabin: {
+    ...EXTRA_PROFILE.cabin,
+    layout: { frontRamp: .36, roofFront: .4, roofRear: .49, rearRamp: .58, wingLeadingEdge: .2532, roofIsChord: false },
+    riseToFuselageDepth: .32,
+  },
+  nose: { spinnerLengthToPropRadius: .3734, cowling: 'round' },
+  livery: { ...EXTRA_LIVERY, accent: 0xc8191e, spinner: 0xc8191e },
+  navLightRadiusToWheelRadius: .1,
+  wheelWidthToRadius: .55,
+};
+
+/** The same drawing at the smaller size, whose propeller is a little larger for its nose. */
+export const MUSTANG_800_PROFILE: ShapeProfile = {
+  ...MUSTANG_1450_PROFILE,
+  aircraftNamePrefix: 'P-51D 800 mm',
+  label: 'Mustang P-51D · 800 mm',
+  nose: { spinnerLengthToPropRadius: .388, cowling: 'round' },
+};
+
 /** Profiles that reuse another airframe's generated images instead of owning a set. */
-const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [RANGER_850_PROFILE, RANGER_1800_PROFILE];
+const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [
+  RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE,
+];
 
 export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
 

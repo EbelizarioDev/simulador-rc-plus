@@ -12,6 +12,7 @@
  */
 
 import { wingLoading, type Aircraft } from '../core/aircraft';
+import { hasRetracts } from '../core/gear';
 import { airframeDimensions } from '../render/geometry';
 import {
   AIRCRAFT_REGISTRY,
@@ -123,6 +124,10 @@ const PART_TEXTS: readonly { readonly id: PartId; readonly label: string; readon
     kit: { label: 'Kit de flaps', detail: 'Se extienden poco a poco: levantan el morro y frenan el avión.' },
     factory: { label: 'Flaps de fábrica', detail: 'Esta versión ya los trae: levantan el morro y frenan el avión.' },
   } },
+  { id: 'tanks', label: 'Depósitos', options: {
+    none: { label: 'Sin depósitos', detail: 'El ala limpia, más ligera y rápida.' },
+    tanks: { label: 'Dos bajo las alas', detail: 'Pesan un poco y frenan un poco. No llevan combustible.' },
+  } },
   { id: 'structure', label: 'Estructura', options: {
     foam: { label: 'Espuma EPO', detail: 'El material de serie. Aguanta mejor los golpes.' },
     balsa: { label: 'Balsa', detail: 'Más ligera y ágil, pero aguanta menos golpes.' },
@@ -169,9 +174,10 @@ const FAMILY_ROLES: Readonly<Record<string, string>> = {
   [EXTRA_ID]: 'Acrobacia',
   [J3_ID]: 'Clásico',
   [T28_ID]: 'Warbird',
+  p51d: 'Warbird',
 };
 
-const BLADES: Readonly<Record<number, string>> = { 2: 'bipala', 3: 'tripala' };
+const BLADES: Readonly<Record<number, string>> = { 2: 'bipala', 3: 'tripala', 4: 'cuatripala' };
 
 function wingPlacement(aircraft: Aircraft): string {
   return airframeDimensions(aircraft).wing.midPlaneY > 0 ? 'ala alta' : 'ala baja';
@@ -185,7 +191,7 @@ function features(aircraft: Aircraft): readonly string[] {
   return [
     `${Math.round(1000 * aircraft.geometry.wingspan)} mm de envergadura`,
     wing[0]!.toUpperCase() + wing.slice(1),
-    aircraft.gear.layout === 'tricycle' ? 'Triciclo' : 'Rueda de cola',
+    (aircraft.gear.layout === 'tricycle' ? 'Triciclo' : 'Rueda de cola') + (hasRetracts(aircraft) ? ', tren retráctil' : ''),
     aircraft.control.flaps === undefined ? 'Sin flaps' : `Flaps de ${stops} posiciones`,
     `${engine}, hélice ${BLADES[aircraft.prop.blades] ?? `de ${aircraft.prop.blades} palas`}`,
     `Carga alar ${decimal(wingLoading(aircraft), 1)} kg/m²`,

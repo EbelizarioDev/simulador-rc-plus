@@ -145,7 +145,9 @@ describe('registry families', () => {
     const families = aircraftFamilies();
     expect(families.map(({ id, label }) => [id, label])[0]).toEqual(['ranger', 'Ranger']);
     expect(families[0]!.versions.map((entry) => entry.version)).toEqual(['850 mm', '1220 mm', '1800 mm']);
-    expect(families).toHaveLength(AIRCRAFT_REGISTRY.length - 2);
+    expect(families).toHaveLength(AIRCRAFT_REGISTRY.length - 3);
+    // The Mustang is the other model with sizes of its own.
+    expect(families.at(-1)!.versions.map((entry) => entry.version)).toEqual(['800 mm', '1450 mm']);
     // Every airframe appears exactly once, whatever the grouping.
     expect(families.flatMap((family) => family.versions.map((entry) => entry.id)).sort())
       .toEqual(AIRCRAFT_REGISTRY.map((entry) => entry.id).sort());

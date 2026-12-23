@@ -8,6 +8,8 @@ const cases = [
   { id: 'extra-300-2000', span: 2, stall: [9, 11], cruise: [19, 25], ratio: 1.5 },
   { id: 'j3-1300', span: 1.3, stall: [6, 8], cruise: [10, 15], ratio: 0.6 },
   { id: 't28-1400', span: 1.4, stall: [9, 11], cruise: [16, 23], ratio: 0.95 },
+  { id: 'p51d-1450', span: 1.45, stall: [9, 11], cruise: [18, 23], ratio: 1.05 },
+  { id: 'p51d-800', span: .8, stall: [7, 8.5], cruise: [12, 17], ratio: 0.85 },
 ];
 
 for (const { id, span, stall, cruise, ratio } of cases) {

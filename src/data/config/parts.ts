@@ -21,6 +21,8 @@ import { applyPowerplant, availablePowerplants, factoryPowerplant } from './powe
 import data from './parts.json' with { type: 'json' };
 
 export type FlapFit = 'none' | 'factory' | 'kit';
+/** A pair of dummy drop tanks under the wing. */
+export type TankFit = 'none' | 'tanks';
 
 /** One choice of each part. */
 export interface PartSelection {
@@ -28,9 +30,10 @@ export interface PartSelection {
   readonly power: PowerItemId;
   readonly gear: GearItemId;
   readonly flaps: FlapFit;
+  readonly tanks: TankFit;
 }
 export type PartId = keyof PartSelection;
-export const PART_IDS: readonly PartId[] = ['structure', 'power', 'gear', 'flaps'];
+export const PART_IDS: readonly PartId[] = ['structure', 'power', 'gear', 'flaps', 'tanks'];
 
 /** What an airframe can be given for one part, factory choice included. */
 export interface PartOptions<P extends PartId = PartId> {
@@ -70,10 +73,20 @@ interface FlapKit {
   readonly settingsMm: { readonly takeoff: number; readonly landing: number };
   readonly assumption: string;
 }
+interface TankKit {
+  /** Both tanks and their pylons. */
+  readonly massKg: number;
+  /** Added to CD0. */
+  readonly cd0: number;
+  /** Where each one hangs, from the CG, on the right wing. */
+  readonly massAt: { readonly x: number; readonly y: number; readonly z: number };
+  readonly assumption: string;
+}
 interface Offer {
   readonly structure: readonly StructureItemId[];
   readonly gear: { readonly factory: GearItemId; readonly conventional?: TailWheel | 'axis' };
   readonly flaps: { readonly factory: FlapFit; readonly kit?: FlapKit };
+  readonly tanks?: TankKit;
 }
 type Payload = Record<string, unknown>;
 
@@ -106,6 +119,7 @@ export function partOptions(baseId: string): { readonly [P in PartId]: PartOptio
     power: list<PowerItemId>([engine, ...availablePowerplants(baseId).filter((power) => power !== engine)]),
     gear: list<GearItemId>(offer.gear.conventional ? [offer.gear.factory, 'conventional'] : [offer.gear.factory]),
     flaps: list<FlapFit>(offer.flaps.kit ? [offer.flaps.factory, 'kit'] : [offer.flaps.factory]),
+    tanks: list<TankFit>(offer.tanks ? ['none', 'tanks'] : ['none']),
   };
 }
 
@@ -114,7 +128,7 @@ export function factoryParts(baseId: string): PartSelection {
   const options = partOptions(baseId);
   return {
     structure: options.structure.factory, power: options.power.factory,
-    gear: options.gear.factory, flaps: options.flaps.factory,
+    gear: options.gear.factory, flaps: options.flaps.factory, tanks: options.tanks.factory,
   };
 }
 
@@ -148,6 +162,21 @@ function fitFlapKit(payload: Payload, kit: FlapKit): void {
     `FLAP KIT, provisional: ${massBasis} The motor keeps its pull, and the battery moves to keep the CG at its station.`);
 }
 
+/** The point mass that says an airframe carries drop tanks: the drawing reads it too. */
+export const TANK_LABEL = 'dropTank';
+
+/** Hang the tanks: their weight where they are and their drag on the whole airframe. */
+function fitTanks(payload: Payload, { massKg, cd0, massAt: { x, y, z }, assumption }: TankKit): void {
+  const points = payload.pointMasses as { items: unknown[] };
+  points.items.push(
+    { label: `${TANK_LABEL}Left`, mass: massKg / 2, offset: { x, y: -y, z } },
+    { label: `${TANK_LABEL}Right`, mass: massKg / 2, offset: { x, y, z } },
+  );
+  (payload.drag as { cd0: number }).cd0 += cd0;
+  weighPoints(payload);
+  appendAssumptions(payload, new Set(['mass', 'pointMasses', 'thrust', 'drag']), assumption);
+}
+
 /**
  * Put the engine on last, over the finished airframe.
  *
@@ -178,7 +207,7 @@ export function composeAircraft(baseId: string, wanted: Partial<PartSelection> =
   }
   const stock = PART_IDS.every((part) => parts[part] === factory[part]);
   const axes = `${parts.structure}-${parts.power}-${parts.gear}`;
-  const id = stock ? baseId : `${baseId}:${axes}${parts.flaps === factory.flaps ? '' : `-${parts.flaps}`}`;
+  const id = stock ? baseId : `${baseId}:${axes}${parts.flaps === factory.flaps ? '' : `-${parts.flaps}`}${parts.tanks === factory.tanks ? '' : `-${parts.tanks}`}`;
   const known = composed.get(id);
   if (known !== undefined) return known;
 
@@ -191,7 +220,7 @@ export function composeAircraft(baseId: string, wanted: Partial<PartSelection> =
     damageThresholdProxy: items[0]!.damageThresholdProxy?.value ?? 1,
     configuration: generated?.configuration ?? Object.freeze({
       id,
-      label: [...items.map((item) => item.label), ...(parts.flaps === 'kit' ? ['Flap kit'] : [])].join(' / '),
+      label: [...items.map((item) => item.label), ...(parts.flaps === 'kit' ? ['Flap kit'] : []), ...(parts.tanks === 'tanks' ? ['Drop tanks'] : [])].join(' / '),
       selection: Object.freeze({ structure: parts.structure, power: parts.power, gear: parts.gear }),
     }),
   });
@@ -206,6 +235,7 @@ function build(source: unknown, baseId: string, parts: PartSelection): Aircraft 
   layerItem(payload, axisItem('structure', parts.structure), where);
   // After the material: its ratios are for the airframe and not for the servos.
   if (parts.flaps === 'kit' && offer.flaps.kit) fitFlapKit(payload, offer.flaps.kit);
+  if (parts.tanks === 'tanks' && offer.tanks) fitTanks(payload, offer.tanks);
   const { conventional } = offer.gear;
   if (parts.gear !== offer.gear.factory && conventional) {
     if (conventional === 'axis') layerItem(payload, axisItem('gear', 'conventional'), where);

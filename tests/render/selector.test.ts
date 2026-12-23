@@ -228,14 +228,14 @@ describe('the garage panel', () => {
 describe('walking the garage', () => {
   it('stops once per family, says where it is and wraps both ways', () => {
     const { selector } = panel();
-    expect(selector.heading).toMatchObject({ name: 'Ranger', position: 1, total: 5 });
+    expect(selector.heading).toMatchObject({ name: 'Ranger', position: 1, total: 6 });
     expect(selector.heading.role).toBe('Entrenador · ala alta');
     selector.step(-1);
-    expect(selector.heading).toMatchObject({ name: 'Warbird T-28', position: 5 });
+    expect(selector.heading).toMatchObject({ name: 'Mustang P-51D', position: 6 });
     selector.step(1);
     expect(selector.heading.position).toBe(1);
-    const seen = [1, 2, 3, 4, 5].map(() => { selector.step(1); return selector.heading.name; });
-    expect(new Set(seen).size).toBe(5);
+    const seen = [1, 2, 3, 4, 5, 6].map(() => { selector.step(1); return selector.heading.name; });
+    expect(new Set(seen).size).toBe(6);
     expect(seen.at(-1)).toBe('Ranger');
   });
 
@@ -263,7 +263,7 @@ describe('walking the garage', () => {
     pick('Rueda de cola');
     pick('1220 mm');
     // The 1220 as it was left, not the 850's gear.
-    expect(parts()).toEqual({ structure: 'balsa', power: 'nitro', gear: 'tricycle', flaps: 'none' });
+    expect(parts()).toEqual({ structure: 'balsa', power: 'nitro', gear: 'tricycle', flaps: 'none', tanks: 'none' });
     pick('Espuma EPO');
     pick('850 mm');
     expect(parts()).toMatchObject({ structure: 'balsa', gear: 'conventional' });

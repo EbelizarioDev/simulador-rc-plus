@@ -88,6 +88,8 @@ const ENGINES: Readonly<Record<string, Engines>> = {
   },
   'ranger-850': { factory: 'electric' },
   't28-1400': { factory: 'electric' },
+  'p51d-1450': { factory: 'electric' },
+  'p51d-800': { factory: 'electric' },
 };
 
 function enginesOf(aircraftId: string): Engines {
