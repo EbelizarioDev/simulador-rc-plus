@@ -40,3 +40,4 @@ L19. T3. RED 16 de 17 en el campo y todas las de focos (faltaba el módulo); las
 L20. Verificación independiente de T3 sobre `9f33348`: S4 cumplido, sin bloqueos; los modos de día idénticos en los 18 estados comparados y 2356 pruebas aprobadas. En el inicio, de noche, el avión se muestra con las luces encendidas: se deja así a propósito. Una lección conserva las luces como estaban y bloquea Q.
 L21. Idea nueva, para después: P-51 Mustang según el de FMS, con tres decoraciones, y regla de que todo avión nuevo tenga al menos la decoración de fábrica y otra. Texto y descripción de las fotos en la sección 5 de `docs/plan-plus.md`.
 L22. Mustang: 1450 mm (el más cercano a los 1500 mm pedidos), cola roja de fábrica y depósitos como pieza opcional.
+L23. Mustang: «Uno era como azul creo, busca ese azul. Y ya los demás están confirmados. Deja 2 versiones en cuanto al tamaño, que compartan livery» y «Es el A, Petie 2nd». Lista final en la sección 5 de `docs/plan-plus.md`.
