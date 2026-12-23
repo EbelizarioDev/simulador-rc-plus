@@ -350,12 +350,18 @@ file is what carries your progress between browsers.
 
 ### Try impact damage (M5)
 
-Take off, then descend near the strip with one wing low. A tip strike can pitch the nose down;
-look for a marker on the damaged zone. A damaged wing loses lift; bent gear affects steering and
-rollout. Propeller damage reduces thrust. If the propeller is destroyed, the blades disappear,
+Take off, then touch a fence, a goalpost or a tree. A slow touch breaks nothing: the wing stops
+and the nose swings toward the obstacle. A harder hit tears off the wing tip, and a fast one the
+whole wing. Without a tip the model still flies, but it rolls toward the missing side and needs
+opposite aileron. Without a wing it falls. A tail strike can take one half of the stabilizer and
+part of the elevator control. Wheels come off against an obstacle or in a very hard landing, and
+the model slides on its belly. Pieces fall, stay on the field and never touch the aircraft again.
+A direct and very fast impact still destroys everything. Other pilots in a room do not see lost pieces.
+
+Propeller damage reduces thrust. If the propeller is destroyed, the blades disappear,
 the HUD says “Propeller lost — glide and land,” and opening the throttle produces no thrust.
 Keep enough airspeed to glide to a landing; the flight ends only if the motor mount is destroyed.
-Press `R` to return to the strip with the propeller restored and no damage or crash notice.
+Press `R` to return to the strip with a whole aircraft and a clean field.
 Changing aircraft also starts a clean flight. Impact thresholds are provisional, not measured
 failure loads for either model.
 

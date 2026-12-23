@@ -102,8 +102,8 @@ function spinner(length: number, radius: number): BufferGeometry {
 
 /**
  * Finish the aerobatic monoplane on the shared rig: its own fuselage, continuous livery paint,
- * taildragger gear with wheel pants and a red spinner. The hinges, throws, wheels and damage
- * markers stay the shared rig's, so every control surface moves like the other aircraft.
+ * taildragger gear with wheel pants and a red spinner. The hinges, throws, wheels and
+ * detachable pieces stay the shared rig's, so every control surface moves like the other aircraft.
  */
 export function finishExtra(model: AirframeModel): AirframeModel {
   const { parts, dimensions: d } = model;

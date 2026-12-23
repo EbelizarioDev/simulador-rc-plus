@@ -2,6 +2,7 @@ import {
   Color, CylinderGeometry, DynamicDrawUsage, InstancedMesh, Matrix4,
   Quaternion, Vector3, type Mesh,
 } from 'three';
+import type { LostPart } from '../core/damage';
 import type { AirframeModel } from './airframe';
 import { standard, type Point } from './model-parts';
 import { cubBays } from './cub-wing';
@@ -26,9 +27,13 @@ export function cubLinkage(model: AirframeModel): () => void {
   const centre = new Vector3(), size = new Vector3(), direction = new Vector3();
   const rotation = new Quaternion(), matrix = new Matrix4(), color = new Color();
   const updates: (() => boolean)[] = [];
+  // The pieces each bar comes off with, read by `detach.ts`, which answers in `gone`.
+  const takenBy: (readonly LostPart[])[] = bars.userData.takenBy = [];
   let count = 0;
-  const run = (surface: Mesh, anchor: Point, servo: Point, arm: Point) => {
+  const run = (surface: Mesh, anchor: Point, servo: Point, arm: Point, taken: readonly LostPart[]) => {
     const start = count;
+    let seen: unknown;
+    for (let i = 0; i < segments; i++) takenBy.push(taken);
     count += segments;
     const base = new Vector3(...anchor);
     const fixed = new Vector3(...servo);
@@ -45,11 +50,13 @@ export function cubLinkage(model: AirframeModel): () => void {
       rotation.setFromUnitVectors(up,direction.normalize());
       centre.lerpVectors(a,b,(lo+hi)*.5);
       size.set(radius*1000, (hi-lo)*length*10, radius*1000);
+      if ((bars.userData.gone as boolean[] | undefined)?.[start+slot]) size.setScalar(0);
       bars.setMatrixAt(start+slot, matrix.compose(centre,rotation,size));
       bars.setColorAt(start+slot, color.setHex(tint));
     }
     updates.push(() => {
-      if (last.equals(surface.quaternion)) return false;
+      if (last.equals(surface.quaternion) && seen === bars.userData.gone) return false;
+      seen = bars.userData.gone;
       last.copy(surface.quaternion);
       delta.copy(pivot.quaternion).multiply(last).multiply(inverse);
       pin.copy(lever).applyQuaternion(delta);
@@ -74,11 +81,12 @@ export function cubLinkage(model: AirframeModel): () => void {
     const aileron = s === -1 ? model.surfaces.aileronLeft : model.surfaces.aileronRight;
     const flapMesh = s === -1 ? flap.left : flap.right;
     for (const [part,z] of [[aileron,cubBays.aileronServo],[flapMesh,cubBays.flapServo]] as const) {
-      run(part,[part.parent!.position.x,y,s*z],[-.018,y-.005,s*z],[0,-.022,0]);
+      run(part,[part.parent!.position.x,y,s*z],[-.018,y-.005,s*z],[0,-.022,0],part === aileron
+        ? s < 0 ? ['leftTip','leftWing'] : ['rightTip','rightWing'] : [s < 0 ? 'leftWing' : 'rightWing']);
     }
   }
-  run(model.surfaces.elevator,[-.69162,0,.052],[-.586,-.008,.018],[0,-.021,0]);
-  run(model.surfaces.rudder,[-.687,.103,0],[-.562,.052,-.024],[0,0,-.022]);
+  run(model.surfaces.elevator,[-.69162,0,.052],[-.586,-.008,.018],[0,-.021,0],['rightStabilizer']);
+  run(model.surfaces.rudder,[-.687,.103,0],[-.562,.052,-.024],[0,0,-.022],[]);
   const sync = () => {
     let moved = false;
     for (const update of updates) moved = update() || moved;
