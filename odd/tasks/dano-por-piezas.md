@@ -24,7 +24,7 @@ S9. Decisiones técnicas del agente (umbrales provisionales, por ajustar con el 
 T1 S1, S5, S8, S9a-c · worker física y ajustes del agente principal · hecho · respuesta física al contacto con obstáculos
 T2 S2-S6, S8, S9b-e · worker física y ajustes del agente principal · hecho · piezas perdidas y su efecto en vuelo y apoyo
 T3 S2-S4, S7, S8, S9f-g · worker dibujo · hecho · dibujo por piezas y restos, sin esferas
-T4 S1-S8 · parent · pendiente · suite completa, verificación independiente, HTML, documentos y relevo
+T4 S1-S8 · agente principal · hecho · suite 2252 aprobadas y 3 omitidas, servidor 11 de 11, dos verificaciones independientes, HTML en `dist`
 
 ## Log
 L1. «Necesito revises el repo público de este mismo proyecto, hagas otro fork para agregar nuevas funcionalidades y luego mergear desde la cuenta dueña del repo. Ve haciendo el fork para ir trabajando en las cosas que vienen que tenemos que hacer en el documento, lee el repo.» Después: «Okay comienza con eso, antes de eso, pásame el link del host de github».
@@ -34,3 +34,5 @@ L4. Física y dibujo escritos por dos agentes en paralelo. RED 18 de 24 y 72 de 
 L5. `TIP_BREAK_FRACTION` pasó de 0,72 a 0,8: con 0,72 el J3 no podía nivelarse solo con alerones y el Ranger de 1220 pedía el 87 % del mando. Con 0,8 los siete se sostienen. Un ala entera deja un cuarto del alerón y no la mitad, porque con la mitad el Acrobático volaba nivelado con una sola ala.
 L6. Límites conocidos: el Acrobático con una sola ala aún puede sostenerlo un piloto automático con alerón y timón; en la repetición no se dibujan los restos; las piezas atraviesan obstáculos; los demás pilotos de una sala no ven piezas perdidas. La estela de la hélice no tiene tope con velocidad axial casi nula: se acotó solo en aviones golpeados para no cambiar los vuelos normales.
 L7. Primera verificación independiente: 70 recorridos (7 aviones × 10 escenarios) sin diferencias con la base antes de la primera pieza perdida; sin NaN ni ganancia de energía en 140 choques. Hallazgos corregidos: columna nueva del CSV que nadie pidió (retirada), un evento de impacto por tick al deslizarse con el ala rota (RED 1294 eventos) y giro excesivo tras un toque lento (hasta 260° a 4 m/s; el choque conserva ahora la mitad del giro añadido). A 2 m/s el avión gira entre 28° y 90°; a 4 m/s, entre 95° y 205°.
+L8. Segunda verificación independiente sobre `488cc3e`: correcciones confirmadas, S3, S5, S6 y S7 en los siete aviones, sin defectos nuevos. Bordillo delante de cada rueda a 8 m/s en los siete: se arrancan y el avión termina quieto. Si el obstáculo es más alto que la hélice, pega antes la hélice o el morro. No se ejecutó en el visor real la limpieza de restos al cambiar de avión o de campo.
+L9. Hallazgo ajeno a este cambio, idéntico en `0fb84f0`: el Acrobático en el suelo con un giro inicial de 6 rad/s a 6 m/s sale despedido a 94 m/s.

@@ -4,6 +4,14 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**23 de diciembre de 2026 · Daño por piezas.** Rama `feat/dano-por-piezas` del fork `FastaRequiem`, desde `0fb84f0`, solo en local. Detalle, decisiones y pruebas en [dano-por-piezas](tasks/dano-por-piezas.md).
+
+- Los choques empujan el avión y lo giran hacia el obstáculo (`443f503`). Según la velocidad se arranca la punta, el ala, medio estabilizador o una rueda, con su efecto en vuelo y apoyo en la panza. En el Ranger de 1220 mm, punta desde unos 5 m/s, ala desde 8 y destrucción desde unos 7 si pega el morro de lleno (como antes) o 15 si solo pega un ala; los demás aviones aguantan más, hasta 18–20 en el ala. Umbrales provisionales.
+- Sin esferas rojas: piezas cortadas y restos en el campo hasta R en los siete aviones (`488cc3e`). Capturas en `build/dano/capturas/`, hechas con el corte al 72 % de la semiala; ahora es al 80 %.
+- El HTML anterior queda en `build/revision/pre-dano-por-piezas/`.
+- Pendiente del piloto: volarlo, ajustar las velocidades de rotura y el giro a 3–4 m/s, que aún puede ser de media vuelta, y autorizar push y PR hacia `EbelizarioDev`. Después, el efecto de los flaps.
+- Esta máquina no tiene identidad de Git configurada: los commits usan la misma del historial, `EbelizarioDev`.
+
 **22 de diciembre de 2026 · Puntos de salida y corte del motor.** Rama `plus`, solo en local. Detalle en [puntos-aparicion](tasks/puntos-aparicion.md).
 
 - El motor se para al agotar batería o combustible en todos los aviones (`ba9f523`): empuje, hélice, sonido y lectura.
