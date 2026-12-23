@@ -1,5 +1,7 @@
 /** The toolbar: each button opens and closes its own menu, and nothing else. */
 
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { MENU_NAMES, Menus, OPEN_AT_START, type MenuName } from '../../src/app/menus';
@@ -10,7 +12,7 @@ class Fake {
   listeners: Record<string, (event: { preventDefault(): void }) => void> = {};
   constructor(private readonly buttons: Record<string, Fake> = {}) {}
   querySelector(selector: string): Fake | null {
-    const name = /data-menu="(\w+)"/.exec(selector)?.[1];
+    const name = selector === '[data-close]' ? 'close' : /data-menu="(\w+)"/.exec(selector)?.[1];
     return name === undefined ? null : (this.buttons[name] ?? null);
   }
   addEventListener(name: string, listener: (event: { preventDefault(): void }) => void): void {
@@ -27,7 +29,7 @@ class Fake {
 
 function build() {
   const buttons = Object.fromEntries(MENU_NAMES.map((name) => [name, new Fake()]));
-  const panels = { instruments: new Fake(), controls: new Fake(), lesson: new Fake() };
+  const panels = { instruments: new Fake(), controls: new Fake(), lesson: new Fake({ close: new Fake() }) };
   const toggles: [MenuName, boolean][] = [];
   const menus = new Menus(
     new Fake(buttons) as never,
@@ -90,5 +92,31 @@ describe('the toolbar', () => {
       },
     });
     expect(prevented).toBe(true);
+  });
+
+  it('a panel closes from its own button, reports it once and leaves the other menus alone', () => {
+    const { panels, toggles, menus } = build();
+    menus.set('controls', true);
+    menus.set('lesson', true);
+    let prevented = false;
+    const close = panels.lesson.querySelector('[data-close]');
+    close?.listeners.mousedown?.({ preventDefault: () => { prevented = true; } });
+    close?.listeners.click?.({ preventDefault() {} });
+    expect(prevented).toBe(true);
+    expect(panels.lesson.hidden).toBe(true);
+    expect(menus.isOpen('lesson')).toBe(false);
+    expect(menus.isOpen('controls')).toBe(true);
+    expect(toggles).toEqual([['lesson', false]]);
+  });
+});
+
+describe('the lesson panel', () => {
+  it('carries a visible close button with words, ahead of its content', () => {
+    const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const panel = /<section id="menu-lesson"[\s\S]*?<\/section>/.exec(page)?.[0] ?? '';
+    const button = /<button[^>]*data-close[^>]*>[^<]*/.exec(panel)?.[0] ?? '';
+    expect(button).toContain('Cerrar');
+    expect(button).not.toContain('hidden');
+    expect(panel.indexOf('data-close')).toBeLessThan(panel.indexOf('lesson-summary'));
   });
 });

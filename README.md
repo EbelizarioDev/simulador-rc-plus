@@ -80,7 +80,7 @@ Para revisar el Ranger abre el taller con **H**, pulsa **Inspeccionar** y elige 
 
 El historial se guarda en memoria y comienza de nuevo al cambiar de avión, configuración o punto de partida. Recupera daños, viento, potencia, flaps y frenos. Los mandos momentáneos se centran. Si hay una emisora conectada, su posición actual vuelve a mandar al continuar.
 
-Las cinco lecciones conservan sus criterios y bloqueos. Durante un intento, el mapa, la cámara lenta, el teclado suave y el retroceso quedan desactivados. El progreso se guarda en la base local `simulador-rc-plus`, separada del original. Para traer tus resultados, exporta el progreso del original e impórtalo en **Lección**. El progreso depende del navegador y del origen de la página.
+Las cinco lecciones conservan sus criterios y bloqueos. Durante un intento, el mapa, la cámara lenta, el teclado suave y el retroceso quedan desactivados. El progreso se guarda en la base local `simulador-rc-plus`, separada del original. Para traer tus resultados, exporta el progreso del original e impórtalo en **Lección**. El panel se cierra con **Cerrar ×** o **Esc**; si hay un intento en curso, la lección sigue. El progreso depende del navegador y del origen de la página.
 
 ## Desarrollo
 
@@ -309,6 +309,8 @@ Open **Lección** (top left). The menu lists the five lessons in order and **Pr�
 
 1. Despegue controlado · 2. Vuelo recto y nivelado · 3. Viraje coordinado con altura constante ·
 4. Aproximación y aterrizaje · 5. Circuito completo: despegue, circuito y aterrizaje.
+
+**Cerrar ×**, at the top of the panel, or `Esc` closes it. A running attempt goes on until you finish or cancel it.
 
 Only lesson 1 is open at the start; each next lesson shows 🔒 *(bloqueada)* until you pass the one before
 it, and the pass is remembered by this browser. **Práctica libre** is open from the

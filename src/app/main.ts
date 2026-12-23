@@ -373,8 +373,13 @@ export function startViewer(host: FrameHost): void {
       if (name === 'input') {
         panel.toggle(readGamepads(host.gamepads));
       }
+      if (name === 'lesson' && !open) lessonGoesOn();
     },
   );
+  // Closing the panel is only looking away from it: a running attempt keeps going, and says so.
+  const lessonGoesOn = (): void => {
+    if (lesson.active) deck.notify('La lección sigue en curso', host.now());
+  };
 
   // The device choice (M10, T2; S3/S4): the page opens on one question and three big
   // buttons, so a newcomer knows which way in before he has read anything. It is a screen
@@ -1644,7 +1649,10 @@ export function startViewer(host: FrameHost): void {
     if (event.code === 'KeyX') return changeRate();
     if (event.code === 'Escape') {
       deck.practice(false);
-      menus.set('lesson', false);
+      if (menus.isOpen('lesson')) {
+        menus.set('lesson', false);
+        lessonGoesOn();
+      }
     }
     if (lesson.active && lockedDuringAttempt(event.code)) {
       return;
