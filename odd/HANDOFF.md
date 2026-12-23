@@ -4,14 +4,14 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
-**23 de diciembre de 2026 · Entrega: salas con todos los aviones, noche y pilotos.** Rama `plus`, solo en local; código en `c7f8966`. Specs, pruebas y límites en [orden-23-dic](tasks/orden-23-dic.md).
+**23 de diciembre de 2026 · Entrega: salas con todos los aviones, noche y pilotos.** Rama `plus`; código en `c7f8966`. Specs, pruebas y límites en [orden-23-dic](tasks/orden-23-dic.md).
 
 - Corregido el avión despedido al girar o rodar con viento cruzado (`0d272ba`). Salas con los siete aviones y piezas perdidas visibles (`795ba43`). «Noche» con focos reales, tecla Q (`9f33348`). Piloto propio, 8 estaciones y fila frente a las gradas de Guamúchil (`c7f8966`).
 - TypeScript limpio, 2391 pruebas aprobadas y 3 omitidas con `--testTimeout=90000`, servidor 18 de 18. Cuatro verificaciones independientes sin bloqueos. HTML en `dist/Simulador-RC-Plus.html`, copia anterior en `build/revision/pre-pilotos/dist`.
-- **Sites, pendiente y sin permiso de publicación todavía.** Copia lista en `build/sites/plus-c7f8966`, con las migraciones `0002_aircraft.sql` y `0003_look.sql`. Deben estar aplicadas en D1 antes de activar la versión nueva; el servidor de la versión 4 funciona con la base ya migrada. El piloto pidió los pasos y quiere hacerlo con Codex.
-- Subir `main` publica GitHub Pages; subir solo `plus` no.
+- **Publicado el 23 de diciembre con permiso del piloto.** GitHub Pages desde `main` en `d5f2008`, con el JavaScript idéntico al local. Sites en la **versión 5**, subida por Codex: versión `appgprj_6b29581979cc81919c03468c168ed410~appgver_c1ff4b7aa8bc81918b84ee96fdc68d9d`, despliegue `appgdep_6b2c1910050c8191a3a4e03bf598df01`, commit de Sites `bb6602b` sobre `b19df7f`. Sites aplicó `0002_aircraft.sql` y `0003_look.sql` antes de activar el Worker. Dos pruebas por HTTP en salas privadas, de Codex y del agente principal: cada piloto recibe avión, aspecto y piezas perdidas del otro. Informe en `build/sites/resultado-v5.md`.
+- Codex puede recibir encargos con `codex queue --thread <sesión> --message <texto> --resume`.
 - Pendiente del piloto: volar de noche y en una sala con varios pilotos y mirar la fluidez; decir si los focos y luces de cada modelo son los reales.
-- Después: luces del taller y kit de LED, Mustang P-51 (referencias en `build/diseno/p51/`), jets con ducted fan (por elegir), issues #3 y #4. Todo en la sección 5 de `docs/plan-plus.md`.
+- Después: luces del taller y kit de LED, Mustang P-51 (referencias en `build/diseno/p51/`), F-16 con ducted fan, issues #3 y #4. Todo en la sección 5 de `docs/plan-plus.md`.
 
 **23 de diciembre de 2026 · Daño por piezas.** Hecho en el fork `FastaRequiem` (PR #2) desde `0fb84f0` y unido a `plus` el 23 de diciembre. Detalle, decisiones y pruebas en [dano-por-piezas](tasks/dano-por-piezas.md).
 
