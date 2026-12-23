@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { maxStaticThrust, stallSpeed, weight, type Aircraft } from '../../src/core/aircraft';
 import { aerodynamicMoment, thrustForce, type ControlInputs } from '../../src/core/forces';
 import { quatFromAxisAngle, quatMultiply, rotateBodyToWorld, rotateWorldToBody, vec3, type Vec3 } from '../../src/core/frames';
+import { restHeight, restingPitchRad } from '../../src/core/ground';
 import { initialState, type FlightState } from '../../src/core/simulation';
 import { SEA_LEVEL_DENSITY } from '../../src/core/units';
 import { composeAircraft } from '../../src/data/config/parts';
@@ -244,6 +245,15 @@ describe.each(ENGINES)('ordinary flying in the Extra 300, $power', ({ plane }) =
     expect(Math.abs(bankAngleOf(after)) * DEG).toBeLessThan(10);
     // Measured 24 m with nitro and 30 m on the battery, from a stall held to the end with the motor idling.
     expect(after.position.z - slow.position.z).toBeLessThan(35);
+  });
+
+  it('runs straight down the strip at full throttle with the sticks centred', () => {
+    const start = initialState({
+      position: vec3(0, 0, -restHeight(plane)), attitude: quatFromAxisAngle(vec3(0, 1, 0), restingPitchRad(plane)),
+    });
+    const end = fly(plane, start, () => controls({ throttle: 1 }), 4);
+    expect(end.position.x).toBeGreaterThan(50);
+    expect(Math.abs(end.position.y)).toBeLessThan(0.5);
   });
 
   it('takes off with the wings nearly level and small sticks', () => {

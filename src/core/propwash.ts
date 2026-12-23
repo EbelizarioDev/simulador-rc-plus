@@ -12,8 +12,9 @@
  *   the wash is therefore proportional to thrust and gone with it, with no division by the airspeed.
  * - damping and stiffness: `1/2 rho (2 v_i) w` per unit of cross-flow `w` at the tail, which includes the
  *   speed the tail itself has when the aeroplane turns.
- * - the propeller's reaction rolls the airframe to the left. Below flying speed only the ailerons answer
- *   it; from there on the airframe is rigged against it, so it is faded out up to the stalling speed.
+ * - the propeller's reaction rolls the airframe to the left. Hanging on the propeller only the ailerons
+ *   answer it. An airframe is rigged against it in flight, so it is faded out up to half the stalling speed,
+ *   a declared choice.
  *
  * Declared limits: no lift from the wash on the wing, no force (only moment) from a blown surface, no
  * swirl on the fin, no propeller gyroscopics.
@@ -50,6 +51,15 @@ export function washPitchStiffnessMoment(
     tailPitchStiffnessPerRad(aircraft) * downSpeedMs;
 }
 
+/** The rolling moment of the propeller's reaction, to the left. On its wheels the gear carries it (`simulation.ts`). */
+export function propellerTorque(aircraft: Aircraft, velocityBody: Vec3, thrustNewtons: number): number {
+  const wash = aircraft.slipstream.propwash;
+  if (wash === undefined) return 0;
+  const speedSquared = velocityBody.x ** 2 + velocityBody.y ** 2 + velocityBody.z ** 2;
+  const unrigged = Math.max(0, 1 - speedSquared / (0.5 * stallSpeed(aircraft)) ** 2);
+  return -wash.torquePerNewtonM * thrustNewtons * unrigged;
+}
+
 /** Everything the propeller adds to the moment of an airframe with a propwash group. Zero without thrust. */
 export function propwashMoment(
   aircraft: Aircraft,
@@ -80,13 +90,11 @@ export function propwashMoment(
         density * induced * slope * verticalTailVolume(aircraft) *
           (velocityBody.y - aircraft.tailGeometry.verticalTailMomentArm * ratesBody.z));
 
-  const speedSquared = velocityBody.x ** 2 + velocityBody.y ** 2 + velocityBody.z ** 2;
-  const unrigged = Math.max(0, 1 - speedSquared / stallSpeed(aircraft) ** 2);
   const roll =
     wash.aileronImmersion * wingspan *
       (force * derivatives.aileronRollPerRad * flownDeflectionRad(aircraft, 'aileron') * sticks.aileron +
-        0.5 * density * induced * wingArea * wingspan * aircraft.lateral.rollDampingPerRad * ratesBody.x) -
-    wash.torquePerNewtonM * thrustNewtons * unrigged;
+        0.5 * density * induced * wingArea * wingspan * aircraft.lateral.rollDampingPerRad * ratesBody.x) +
+    propellerTorque(aircraft, velocityBody, thrustNewtons);
 
   return vec3(roll, pitch, yaw);
 }
