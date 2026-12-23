@@ -221,7 +221,7 @@ function push(
   if (spin(rates) > spin(state.rates)) rates = add(state.rates, times(sub(rates, state.rates), SPIN_KEPT));
   // Stopped is stopped. A residue of micrometres per second has no direction the air could act on.
   if (magnitude(velocity) < HELD_SPEED && magnitude(rates) < HELD_SPEED) velocity = rates = vec3(0, 0, 0);
-  const moved = nudge({ ...state, struck: true }, rotateBodyToWorld(state.attitude, sub(velocity, initial)), sub(rates, state.rates));
+  const moved = nudge(state, rotateBodyToWorld(state.attitude, sub(velocity, initial)), sub(rates, state.rates));
   // The turn just added must not bury a wheel: deep under the plane the ground solver lets go of it.
   const offsets = Object.values(contactOffsets(degradedAircraft(aircraft, damage))).filter(({ x }) => Number.isFinite(x));
   const tail = tailContactOffset(aircraft);

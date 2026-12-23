@@ -402,7 +402,7 @@ export function stepWithDamage(
   const deadStick = powerFraction(damage) === 0;
   const stepped = step(
     deadStick ? deadStickAirframe(aircraft, effective) : effective,
-    capThrust(aircraft, damage, damage.lost === undefined || state.struck ? state : { ...state, struck: true }),
+    capThrust(aircraft, damage, state),
     deadStick ? { ...controls, throttle: 0, ignition: false } : controls,
     atmosphere,
     brakes,

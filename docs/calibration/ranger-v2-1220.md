@@ -951,7 +951,7 @@ at all.
 | Ensemble RMS at 5 / 10 / 15 / 20 s | **2.99 / 8.97 / 20.78 / 38.19 m** |
 | Terminal dispersion at 5 / 10 / 15 / 20 s | **4.70 / 18.58 / 43.85 / 78.37 m** |
 | Constant-mean-wind vs still air, RMS / endpoint | **18.29 m / 35.02 m** — the baseline the ensemble is measured against |
-| Declared 1.5 → 3.0 m/s RMS per axis | ensemble **38.19 → 102.07 m**, terminal **78.37 → 144.31 m** |
+| Declared 1.5 → 3.0 m/s RMS per axis | ensemble **38.19 → 97.62 m**, terminal **78.37 → 141.09 m**. It read 102.07 and 144.31 m until the propeller wake over the tail was bounded past 60° off the nose; three seeds of the 3.0 m/s day cross that zone |
 | Declared RMS zero | **0 m exactly**, both statistics |
 | Repeatability | the same twelve seeds twice give identical traces and identical statistics |
 

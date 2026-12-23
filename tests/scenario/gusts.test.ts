@@ -252,11 +252,13 @@ describe('gust intensity measured as trajectory dispersion', () => {
 
   it('measures a rougher declared day as more dispersion', () => {
     // The only input that moved is the declared intensity: 1.5 -> 3.0 m/s RMS
-    // per axis. The measurement answers it with 38.19 -> 102.07 m of RMS radial
-    // separation and 78.37 -> 144.31 m of terminal spread, so the statistic is
+    // per axis. The measurement answers it with 38.19 -> 97.62 m of RMS radial
+    // separation and 78.37 -> 141.09 m of terminal spread, so the statistic is
     // monotone in the day's own number rather than in anything this file holds.
-    expect(STRONG.ensembleRmsM).toBeCloseTo(102.072702145, 6);
-    expect(STRONG.terminalSpreadM).toBeCloseTo(144.306330411, 6);
+    // It read 102.07 and 144.31 m while the wake over the tail had no bound in sideways flow:
+    // three of the twelve seeds cross that zone and were thrown about at up to 55 rad/s.
+    expect(STRONG.ensembleRmsM).toBeCloseTo(97.619236865, 6);
+    expect(STRONG.terminalSpreadM).toBeCloseTo(141.094550205, 6);
     expect(STRONG.ensembleRmsM).toBeGreaterThan(DAY.ensembleRmsM);
     expect(STRONG.terminalSpreadM).toBeGreaterThan(DAY.terminalSpreadM);
     // And it is a real response, not one seed carrying the ensemble: the mean
