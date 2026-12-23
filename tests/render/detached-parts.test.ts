@@ -85,6 +85,9 @@ describe.each(every)('$id', ({ aircraft }) => {
     const [tip, whole] = side < 0 ? ['leftTip', 'leftWing'] as const : ['rightTip', 'rightWing'] as const;
     const semi = model.dimensions.wing.span / 2;
     const intact = triangles(model.group, model, panels(model));
+    // The jet's stabilizers reach beyond 45% of its half-span. Those exact triangles must stay.
+    const tail = triangles(model.group, model, mesh => mesh === model.parts.tailplane || mesh === model.parts.elevator);
+    const wideTail = tail.filter(({ a }) => a.z * side > .45 * semi + .001);
     const far = (list: Triangle[]) => list.filter(({ a, b, c }) => Math.min(a.z * -side, b.z * -side, c.z * -side) > -1e-6);
     const outer = (list: Triangle[]) => { const { min, max } = extent(list); return side < 0 ? -min.z : max.z; };
     for (const [part, end] of [[tip, TIP_BREAK_FRACTION * semi], [whole, undefined]] as const) {
@@ -108,7 +111,8 @@ describe.each(every)('$id', ({ aircraft }) => {
       expect(Math.abs(other.rotation.z)).toBeGreaterThan(0.05);
       // Nothing at all is left hanging out past the cut.
       const wings = triangles(model.group, model).filter(({ a }) => a.z * side > (end ?? 0.45 * semi) + 0.001);
-      expect(wings).toHaveLength(0);
+      if (end === undefined && wideTail.length) expect(wings).toEqual(wideTail);
+      else expect(wings).toHaveLength(0);
       model.update(stripState(aircraft), 0, NEUTRAL_CONTROLS);
     }
     disposeAirframe(model);

@@ -4,7 +4,7 @@
  * The plan is measured on the kit's photograph from above, row by row. The heights come from its side
  * photograph, through a camera fitted to that plan. The published 1090 mm fix the scale.
  */
-import { BufferAttribute, BufferGeometry, CylinderGeometry, SphereGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CylinderGeometry, type Group, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AirframeModel } from './airframe';
 import { local, section, type PanelStyle } from './cub-wing';
@@ -219,7 +219,7 @@ function trimmings(kitOf: Kit): BufferGeometry[] {
 /** Hinge and trailing edge of the rudder, and the levels the fin is drawn at. */
 const finHinge = (h: number): number => h > 101 ? 957 + (h - 101) * .51 : 944 + (h - 68) * .394;
 const FIN: readonly (readonly [h: number, front: number, thick: number])[] = [
-  [48, 650, 9], [55, 655, 11.5], [61, 680, 10.5], [66, 699, 9.6], [77, 741, 8], [88, 779, 6.6], [98, 813, 5.6], [106, 824, 5.2], [115, 832, 5], [160, 880, 4.4], [206, 929, 3.7], [257.4, 984, 2.9],
+  [48, 650, 9], [55, 655, 9.6], [61, 680, 9.4], [66, 699, 9.2], [77, 741, 8], [88, 779, 6.6], [98, 813, 5.6], [106, 824, 5.2], [115, 832, 5], [160, 880, 4.4], [206, 929, 3.7], [257.4, 984, 2.9],
 ];
 const RUDDER: readonly (readonly [h: number, rear: number, thick: number])[] = [
   [63, 991, 2.6], [64, 992, 3.6], [72, 1004, 3.8], [98.8, 1006.5, 3.8], [99.6, 1003, 3.8], [103, 1003, 3.8], [180, 1041, 3.2], [255.8, 1078.6, 2.4], [256.6, 1079, 1.4],
@@ -266,10 +266,10 @@ function wing({ parts, dimensions: d }: AirframeModel, kitOf: Kit): void {
         return kitOf.at(s, 5 + r * Math.sign(c) * Math.abs(c) ** .5, side * (352.6 + r * Math.sign(t) * Math.abs(t) ** .5));
       }));
     const end = (z: number) => new Vector3(hinge(z), panel.midPlaneY, side * z);
-    layHinge(mesh.parent as never, end(inner), end(outer));
+    layHinge(mesh.parent as Group, end(inner), end(outer));
     local(mesh, section(panel, ribs(side, inner + .0008, outer - .0008, 14), style, { hinge, moving: true }));
   }
-  parts.wing.geometry = mergeGeometries(fixed.map((g) => g));
+  parts.wing.geometry = mergeGeometries(fixed);
 }
 
 /** Stabilators that droop outward, with the kit's hinged elevators. */
@@ -278,8 +278,15 @@ function tailplane({ parts, dimensions: d }: AirframeModel, kitOf: Kit): void {
   const style: PanelStyle = { edge: .0006, half: .0085, camber: 0, scallop: false, rise: (z) => -.18 * Math.max(0, z - 74 * k),
     swell: (z) => 1 - .45 * z / (panel.span / 2) };
   const line = d.noseX - 1003 * k, semi = panel.span / 2;
-  parts.tailplane.geometry = mergeGeometries([-1, 1].map((side) => section(panel, ribs(side, 72 * k, semi, 12), style, { hinge: line, moving: false })));
-  const pivot = parts.elevator.parent! as never, height = -7 * k;
+  // The stabilizers are joined by a carry-through inside the hull, ahead of the nozzle.
+  const bridge = section({ ...panel, midPlaneY: -35 * k, leadingEdgeX: d.noseX - 891 * k, rootChord: 36 * k,
+    planform: [0, 1].map(u => ({ u, leadingShiftToRootChord: 0, chordToRootChord: 1 })) },
+    [-73, -50, -33, 33, 50, 73].map(z => z * k), {
+      ...style, half: 3 * k, rise: z => Math.min(40 * k, Math.max(0, z - 33 * k) * 40 / 17),
+    });
+  parts.tailplane.geometry = mergeGeometries([bridge, ...[-1, 1].map((side) =>
+    section(panel, ribs(side, 72 * k, semi, 12), style, { hinge: line, moving: false }))]);
+  const pivot = parts.elevator.parent as Group, height = -7 * k;
   layHinge(pivot, new Vector3(line, height, 0), new Vector3(line, height, 1));
   local(parts.elevator, mergeGeometries([-1, 1].map((side) => section(panel, ribs(side, 76 * k, semi, 12), style, { hinge: line, moving: true }))));
 }
@@ -287,10 +294,9 @@ function tailplane({ parts, dimensions: d }: AirframeModel, kitOf: Kit): void {
 /** The nozzle, from the hull's last ring over its petals and back in to the fan. */
 export function nozzle({ at }: Kit): BufferGeometry {
   const rings = [[977, 43.9], [980, 45], [984, 45], [985, 43.4], [1000, 42.6], [1016, 39.8], [1032, 35.4], [1045.6, 30.8], [1047, 30.2], [1046.6, 29], [1035, 31],
-    [1015, 32.8], [990, 33.4], [940, 33.6], [903, 33.6]] as const;
+    [1015, 32.8], [990, 33.4], [940, 33.6], [740, 33.6]] as const;
   return loft(rings.length, 60, (i, a) => at(rings[i]![0], 5 + rings[i]![1] * Math.cos(a), rings[i]![1] * Math.sin(a)));
 }
-export const FAN_STATION = 912;
 
 /** Twelve swept blades and their hub, about the rotor's own axis. */
 export function fanRotor({ prop }: { readonly prop: { readonly blades: number; readonly diameter: number } }): { blades: BufferGeometry; hub: BufferGeometry } {
@@ -313,7 +319,7 @@ export function gear({ gear: g }: AirframeDimensions, kitOf: Kit): { struts: Buf
       rod(knee, hub, 3.6 * k), rod(hub, [hub[0], hub[1], side * (g.halfTrack + g.wheelWidth / 2)], 2.2 * k));
     doors.push(plate(kitOf, [[622, -66, side * 50], [682, -62, side * 49]], [[628, -88, side * 56], [676, -86, side * 56]], .8));
   }
-  const s = (g.thirdStationX / -k + 591);
+  const s = (at(0, 0, 0)[0] - g.thirdStationX) / k;
   struts.push(rod(at(s + 38, -73, 0), at(s + 5, -96, 0), 1.9 * k));
   doors.push(plate(kitOf, [[s + 14, -74, 15], [s + 54, -75, 15]], [[s + 16, -93, 18], [s + 50, -93, 18]], .8));
   return { struts: mergeGeometries(struts), doors: mergeGeometries(doors) };

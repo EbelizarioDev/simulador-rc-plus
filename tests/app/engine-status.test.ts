@@ -184,6 +184,17 @@ describe('what the propeller, the sound and the smoke follow', () => {
     expect(engineLever(flight, speed)).toBeLessThan(0.01);
   });
 
+  it('spools the jet up from rest without idle, smoke or a running sound after damage', () => {
+    const flight = flying(aircraftById('f16-64').aircraft, 0);
+    expect(engineLever(flight, 14)).toBe(0);
+    flight.controls = { ...flight.controls, throttle: 1 };
+    flight.stepOnce();
+    expect(engineLever(flight, 14)).toBeGreaterThan(0);
+    expect(engineLever(flight, 14)).toBeLessThan(.2);
+    expect(exhaustDensity(flight, 14)).toBe(0);
+    expect(propellerLever(flight, 14, true)).toBe(0);
+  });
+
   it('idles the radial too, and stops it with the emergency', () => {
     const flight = flying(aircraftById(T28_ID).aircraft, 0);
     expect(engineLever(flight, 14)).toBeCloseTo(0.22, 6);

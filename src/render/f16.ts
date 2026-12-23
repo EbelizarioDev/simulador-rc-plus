@@ -1,7 +1,7 @@
 import { Color, DoubleSide, Group, Mesh, MeshPhysicalMaterial, SphereGeometry, Vector3 } from 'three';
 import type { AirframeModel } from './airframe';
 import type { PaintChoice } from './extra-skin';
-import { FAN_STATION, canopy, fanRotor, gear, intakeDuct, nozzle, noseLeg, office, shapeF16, stores } from './f16-shapes';
+import { canopy, fanRotor, gear, intakeDuct, nozzle, noseLeg, office, shapeF16, stores } from './f16-shapes';
 import { F16_TRIM, paintF16 } from './f16-skin';
 import { loft, mount, rod, standard, turn } from './model-parts';
 
@@ -40,7 +40,7 @@ export function finishF16(model: AirframeModel): AirframeModel {
   bubble.renderOrder = 2;
   for (const [name, geometry, colour] of office(kit)) mount(group, name, geometry, standard(colour, name === 'visor' ? .15 : .7));
 
-  fitFan(model, at);
+  fitFan(model);
   const { struts, doors } = gear(d, kit);
   parts.mainGear.geometry = struts;
   parts.mainGear.material = trim.struts;
@@ -66,33 +66,42 @@ export function finishF16(model: AirframeModel): AirframeModel {
 
   const load = new Group();
   load.name = 'stores';
+  // Between the pylons at 236 and 296 mm. The outer one is on the tip break.
+  load.userData.pylonBreak = 266 * k;
   const { grey, pale, dark } = stores(model, kit);
   mount(load, 'tanks', grey, standard(0x737f88, .62));
   mount(load, 'missiles', pale, standard(0xd9dcde, .5));
   mount(load, 'missileFins', dark, standard(0x343a41, .6));
   group.add(load);
+  let damage: Parameters<AirframeModel['setDamage']>[0];
+  function setStores(fitted: boolean): void {
+    if (load.visible === fitted) return;
+    model.pieces.dispose();
+    load.visible = fitted;
+    model.setDamage(damage);
+  }
 
   return {
     ...model,
     cockpitSeat: new Vector3(...at(283, 61, 0)),
     setClassicPaint(enabled) {
+      setStores(!enabled);
       choice.value = enabled ? 1 : 0;
       for (const name of Object.keys(F16_TRIM) as (keyof typeof F16_TRIM)[]) trim[name].color.setHex(F16_TRIM[name][choice.value]!);
     },
-    setStores(fitted) {
-      if (load.visible === fitted) return;
-      load.visible = fitted;
-      // The pieces were cut with the load as it was.
-      model.pieces.dispose();
+    setStores,
+    setDamage(next) {
+      damage = next;
+      model.setDamage(next);
     },
   };
 }
 
 /** The rotor deep in the tail pipe, with its stator and tail cone. It turns, blurs and stops with the rig's own propeller. */
-function fitFan(model: AirframeModel, at: (s: number, h: number, z: number) => [number, number, number]): void {
+function fitFan(model: AirframeModel): void {
   const { propeller, parts, dimensions: { propeller: p } } = model;
   const { blades, hub } = fanRotor({ prop: p });
-  propeller.position.set(...at(FAN_STATION - 9, 5, 0));
+  propeller.position.set(p.stationX, .005, 0);
   parts.propellerDisc.position.copy(propeller.position);
   const rotor = propeller.getObjectByName('propellerBlades') as Mesh;
   rotor.geometry = blades;

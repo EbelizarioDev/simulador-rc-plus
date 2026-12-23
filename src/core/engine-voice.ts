@@ -15,7 +15,7 @@
 import { createNoiseSource } from './audio';
 import type { EngineVoice } from './powerplant';
 
-export type CombustionVoice = Exclude<EngineVoice, 'outrunner'>;
+export type CombustionVoice = Exclude<EngineVoice, 'outrunner' | 'fan'>;
 
 /** Share of full rpm an engine idles at. */
 export const IDLE_SHARE = 0.22;

@@ -262,14 +262,16 @@ export function audioTargets(
   const load =
     designRevolutionsPerSecond > 0 ? clamped(shaft / designRevolutionsPerSecond, 0, 1) : 0;
   const airspeed = Math.max(0, finite(airspeedMs, 0));
+  // Duct rush dominates the shaft tone and the high blade-pass whistle. These are mix levels, not measured SPL.
+  const fan = aircraft.powerplant?.voice === 'fan';
   return {
     motorHz: motorToneHz(shaft),
-    motorGain: MOTOR_GAIN_AT_FULL_THROTTLE * load,
+    motorGain: (fan ? .065 : MOTOR_GAIN_AT_FULL_THROTTLE) * load,
     propellerHz: bladePassHz(shaft, aircraft.prop.blades),
-    propellerGain: PROPELLER_GAIN_AT_FULL_THROTTLE * load,
+    propellerGain: (fan ? .018 : PROPELLER_GAIN_AT_FULL_THROTTLE) * load,
     // The airspeed sets the level and the listening point attenuates it; zero IAS
     // is zero wind at any distance, because the first factor is the air.
-    windGain:
+    windGain: (fan ? .21 * load : 0) +
       WIND_GAIN_AT_FULL_AIRSPEED *
       clamped(airspeed / WIND_FULL_AIRSPEED_MS, 0, 1) *
       windListenerGain(listenerDistanceM),

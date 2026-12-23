@@ -98,3 +98,11 @@ Las proporciones se basan en el [manual del Accord Coupé 1999, página 295](htt
 Después del Extra 300, la siguiente flecha del **Taller** elige **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
 
 Con otra flecha llegas al **Warbird T-28 · 1400 mm**. Comprueba los flaps en **Inspeccionar → Mandos**. El tren triciclo permanece extendido. En crucero vuela a unos 70 km/h. Ambos se pueden usar en vuelo libre y en Misiones.
+
+## El primer jet: F-16
+
+Desde el T-28, pulsa una vez más la flecha derecha del **Taller**. Elige **Gris de combate** con cargas decorativas o **Exhibición tricolor** en blanco, rojo y azul. Cambian la pintura y las cargas, no el peso ni la autonomía. El tren es fijo, no hay flaps y el único motor es eléctrico.
+
+Empieza en la pista, con viento en calma. Da gas a fondo, mantén el eje y espera unos 45 km/h antes de levantar suavemente el morro. Reserva al menos 30 m para la carrera. En crucero prueba un 55 % de gas (unos 88 km/h). El ventilador entubado de 64 mm tarda en subir de vueltas y no sopla sobre la cola. Evita quedarte lento: la pérdida en vuelo recto ronda los 39 km/h.
+
+Para aterrizar, entra a unos 50 km/h con un cuarto de gas y corrige la senda con tiempo. Recoge suavemente al llegar al suelo. Si vas a dar otra vuelta, abre gas antes de tirar. La batería dura unos 2 min 20 s a fondo en la simulación; no esperes al aviso para volver. Si se daña la toma de aire y pierdes el empuje, baja el morro y planea.

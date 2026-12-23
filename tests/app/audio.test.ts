@@ -562,6 +562,26 @@ const hold = (rig: AudioRig, lever: number, frames = 240) => {
   for (let frame = 0; frame < frames; frame += 1) rig.update(lever, 0, 0, 1 / 60);
 };
 
+it('mixes fan rush and a soft twelve-blade whistle, then restores the open propeller', () => {
+  const { rig, context } = rigFor(aircraftById('f16-64').aircraft);
+  rig.unlock();
+  hold(rig, 1);
+  const [motor, blades] = context.oscillators;
+  expect(motor!.type).toBe('triangle');
+  expect(blades!.type).toBe('sine');
+  expect(blades!.frequency.value).toBeCloseTo(7500);
+  expect(engineOf(context).live).toHaveLength(0);
+  const wind = context.sources[0]!.outputs[0] as FakeFilter;
+  const rush = wind.outputs[0] as FakeGain;
+  expect(rush.gain.value).toBeGreaterThan(.1);
+  hold(rig, 0);
+  expect(rush.gain.value).toBeCloseTo(0);
+  rig.setAircraft(EXTRA);
+  expect(motor!.type).toBe('sawtooth');
+  expect(blades!.type).toBe('triangle');
+  expect(engineOf(context).live).toHaveLength(2);
+});
+
 describe('a combustion engine has its own voice', () => {
   it('leaves the electric graph as it was', () => {
     const { rig, context } = rigFor();

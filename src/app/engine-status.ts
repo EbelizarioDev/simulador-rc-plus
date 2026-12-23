@@ -94,6 +94,7 @@ export function engineLever(view: EngineView, airspeedMs: number): number {
   const power = aircraft.powerplant;
   if (power === undefined) return controls.throttle;
   const running = isRunning(view);
+  if (power.voice === 'fan') return Math.sqrt(thrustShare(view, airspeedMs));
   if (running && power.voice === 'outrunner') return controls.throttle;
   if (running && power.kind === 'electric') return IDLE_RPM + (1 - IDLE_RPM) * controls.throttle;
   // Thrust follows rpm squared.

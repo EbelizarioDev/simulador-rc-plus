@@ -1,13 +1,13 @@
 import type { Aircraft } from '../core/aircraft';
 import {
-  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, PA18_ID, RANGER_850_ID, RANGER_1800_ID, RANGER_ID, T28_ID, defaultAircraft,
+  AIRCRAFT_REGISTRY, EXTRA_ID, F16_ID, J3_ID, PA18_ID, RANGER_850_ID, RANGER_1800_ID, RANGER_ID, T28_ID, defaultAircraft,
 } from '../data/aircraft/registry';
 import { configurationEntryOf } from './configuration';
 
 // Provisional structural energy margins relative to the stock 1220 trainer.
 const resistance: Record<string, number> = {
   [RANGER_ID]: 1, [RANGER_850_ID]: .95, [RANGER_1800_ID]: 1.1,
-  [PA18_ID]: 1.2, [J3_ID]: 1.05, [T28_ID]: 1.15, [EXTRA_ID]: 1.4,
+  [PA18_ID]: 1.2, [J3_ID]: 1.05, [T28_ID]: 1.15, [EXTRA_ID]: 1.4, [F16_ID]: 1,
 };
 
 export function damageScale(aircraft: Aircraft): number {

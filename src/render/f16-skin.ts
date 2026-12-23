@@ -63,12 +63,10 @@ if (show) {
   float rear = h > 0. ? past(q,vec2(297.,0.),vec2(150.,28.)) : past(q,vec2(215.,-31.),vec2(297.,0.));
   paint = mix(paint,navy,edge(front)*edge(-rear)*edge(303.-s));
   // Navy belly with a white keyline, round the white cheek of the intake and the white panel aft of the wheels.
-  float cheek = s < 440. ? -61.5-h - 4.*edge(s-440.) : 0.;
   vec2 c = vec2(max(0.,s-425.)/86.,(h-3.)/-66.);
-  cheek = s < 425. ? -63.5-h : (length(c)-1.)*66.;
+  float cheek = s < 425. ? -63.5-h : (length(c)-1.)*66.;
   vec2 p = vec2((s-752.)/(s < 752. ? 104. : 118.), (h-4.)/-54.);
   float panel = (length(p)-1.)*54.;
-  float zig = max(-past(q,vec2(858.,-33.),vec2(884.,-8.)), past(q,vec2(900.,-40.),vec2(930.,-12.)));
   float belly = min(cheek,panel);
   float dark = under*edge(belly)*edge(930.-s+.6*h)*edge(s-300.);
   paint = mix(paint,navy,dark);
@@ -78,8 +76,8 @@ if (show) {
   paint = mix(paint,night,text(vec2(away,36.8-h)/8.1*vec2(.69,1.),0.,23.)*edge(h-20.)*edge(s-505.)*edge(725.-s));
   if (abs(s-815.) < 32. && h > 12.) paint = insignia(paint,vec2((s-815.)*side,h-32.),9.,navy,pearl,scarlet);
   // The flags of the countries it has flown in, a cell each.
-  vec2 flag = vec2(s-450.,w-58.);
-  if (h > 5. && abs(flag.x) < 21. && abs(flag.y) < 12.) {
+  vec2 flag = vec2(s-450.,w-56.);
+  if (h > 3. && abs(flag.x) < 21. && abs(flag.y) < 12.) {
     vec2 cell = floor(flag/vec2(4.2,2.7)), in4 = fract(flag/vec2(4.2,2.7));
     float n = fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5);
     vec3 hue = n < .3 ? scarlet : n < .5 ? navy : n < .62 ? vec3(.02,.2,.06) : n < .74 ? vec3(.7,.45,.02) : pearl;
@@ -92,30 +90,31 @@ if (show) {
 } else {
   // Light grey below and round the nose, blue grey above from the cockpit back, with the stepped white walkway line.
   paint = ghost;
-  float step1 = s < 470. ? 392.+.62*w : 392.+.62*w;
+  float step1 = 392.+.62*w;
   float upper = min(s-step1, 1.2*(h-2.+edge(w-47.)*30.));
   paint = mix(paint,slate,edge(upper));
   paint = mix(paint,pale,line(s-step1,1.)*edge(h-6.));
   paint = mix(paint,pale,edge(h-10.)*max(line(w-24.,.9)*edge(s-560.)*edge(646.-s),line(abs(s-603.)-43.,.9)*edge(w-24.)*edge(48.-w)));
   // A dark radome with a soft edge.
-  paint = mix(paint,vec3(.060,.075,.095),smoothstep(126.,104.,s));
+  paint = mix(paint,vec3(.060,.075,.095),1.-smoothstep(104.,126.,s));
   if (abs(s-815.) < 32. && h > 10.) paint = insignia(paint,vec2((s-815.)*side,h-30.),10.,vec3(.045,.055,.075),pale,vec3(.10,.12,.15));
   float away = side < 0. ? s-318. : 372.-s;
   paint = mix(paint,night,.8*text(vec2(away,14.-h)/5.2*vec2(.69,1.),2.,9.)*edge(h-5.)*edge(s-316.)*edge(374.-s));
   paint = mix(paint,night,.75*(line(abs(s-438.)-7.,.8)*edge(7.-abs(h+45.))+line(abs(h+45.)-7.,.8)*edge(7.-abs(s-438.)))*edge(w-40.));
 }
 // The hoop behind the pilot and the fixed glass that ends in a point on the spine.
-float back = 27.-.36*(s-345.);
-float pane = min(min(s-359.,h-sill()),(418.-s)*.4);
+float sill = 63.+.02*max(0.,s-359.);
+float pane = min(min(s-359.,h-sill),(418.-s)*.4);
 glass = edge(pane)*edge(s-352.)*edge(h-60.);
 vec3 rim = show ? pearl : ghost;
 paint = mix(paint,rim,edge(s-344.)*edge(428.-s)*edge(h-60.5));
 paint = mix(paint,vec3(.012,.017,.024)+vec3(.05,.06,.07)*smoothstep(62.,79.,h),glass);
-// The cockpit tub.
-paint = mix(paint,vec3(.030,.034,.040),edge(s-201.)*edge(345.2-s)*edge(tub()));
+// Half the cockpit width along the bubble, minus distance out, while below the sill.
+float tub = min(25.8*sqrt(clamp((s-198.)/75.,0.,1.))-w,60.-h);
+paint = mix(paint,vec3(.030,.034,.040),edge(s-201.)*edge(345.2-s)*edge(tub));
 // Panel joints, the gun port and the inlets ahead of the canopy.
 vec3 seam = show ? vec3(.80) : vec3(.72);
-float joints = max(max(line(s-136.5,.45),line(s-262.,.4)*edge(tub()*-1.)),max(line(s-470.,.45),max(line(s-655.,.4),max(line(s-747.,.4),line(s-912.,.45)))));
+float joints = max(max(line(s-136.5,.45),line(s-262.,.4)*edge(-tub)),max(line(s-470.,.45),max(line(s-655.,.4),max(line(s-747.,.4),line(s-912.,.45)))));
 joints = max(joints,line(w-28.+.12*(s-410.),.4)*edge(s-400.)*edge(520.-s)*edge(h-20.));
 paint *= mix(vec3(1.),seam,joints);
 vec2 gun = vec2((s-388.)/30.,(h-13.)/5.5);
@@ -134,7 +133,7 @@ if (show) {
   paint = mix(paint,scarlet,edge(w-331.)*edge(346.-w));
   if (h > 5.) {
     if (side < 0.) paint = insignia(paint,vec2(w-176.6,687.-s),20.,navy,pearl,scarlet);
-    else paint = mix(paint,night,text(vec2(w-104.,s-648.)/57.*vec2(.725*1.7,1.),1.,4.));
+    else paint = mix(paint,night,text(vec2(w-102.,s-648.)/57.*vec2(1.16,1.),1.,4.));
   } else {
     // Dark under the wing, so the pilot can tell the bottom from the top.
     paint = mix(paint,navy,edge(262.-w)*edge(s-(511.+.7355*max(0.,w-112.))-22.));
@@ -211,25 +210,17 @@ paint = mix(paint,mix(vec3(.02,.022,.025),vec3(.16,.15,.14),smoothstep(960.,1046
 
 const DYES = { body: BODY, wing: WING, tail: TAIL, fin: FIN, nozzle: NOZZLE } as const;
 
-/** The height of the sill beside the fixed rear glass, and how far inside the cockpit a point is. */
-const PLACES = /* glsl */ `
-float sillAt(float s, float w) { return 63.+.10*max(0.,s-359.)*.2+.12*w*0.; }
-`;
-
 /** Both paints in one material, so a change of livery is one number. */
 export function paintF16(d: AirframeDimensions, choice: PaintChoice, family: keyof typeof DYES, ...meshes: Mesh[]): MeshStandardMaterial {
   const unit = 1090 / d.length;
-  const dye = (COMMON + DYES[family]).replace(/\bNOSE\b/g, d.noseX.toFixed(5)).replace(/\bUNIT\b/g, unit.toFixed(4))
-    .replace(/sill\(\)/g, 'sillAt(s,w)')
-    // Half the cockpit's width along the bubble, minus the distance out, while below the sill.
-    .replace(/tub\(\)/g, 'min(w < 27. ? 25.8*sqrt(clamp((s-198.)/75.,0.,1.))-w : -1., 60.-h)');
+  const dye = (COMMON + DYES[family]).replace(/\bNOSE\b/g, d.noseX.toFixed(5)).replace(/\bUNIT\b/g, unit.toFixed(4));
   const material = paintPanels(d, family, dye, ...meshes), paint = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     paint(shader, renderer);
     shader.uniforms.alt = choice;
     shader.uniforms.lettering = { value: f16Lettering() };
     // After the helpers these lean on.
-    shader.fragmentShader = shader.fragmentShader.replace('float rangeMask(', HELP + PLACES + 'float rangeMask(');
+    shader.fragmentShader = shader.fragmentShader.replace('float rangeMask(', HELP + 'float rangeMask(');
   };
   return material;
 }

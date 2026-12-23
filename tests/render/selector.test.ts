@@ -160,6 +160,7 @@ describe('the garage panel', () => {
   });
 
   it.each([
+    ['f16-64', 'F-16', '1,35 kg', /Ala media.*Triciclo.*Sin flaps.*EDF de 64 mm/],
     [J3_ID, 'Cub clásico', '1,05 kg', /Ala alta.*Rueda de cola.*Sin flaps/],
     [T28_ID, 'Warbird T-28', '2,45 kg', /Ala baja.*Triciclo.*Flaps de 3 posiciones/],
     [EXTRA_ID, 'Extra 300', '6,00 kg', /Ala media.*Rueda de cola.*Sin flaps/],
@@ -228,14 +229,14 @@ describe('the garage panel', () => {
 describe('walking the garage', () => {
   it('stops once per family, says where it is and wraps both ways', () => {
     const { selector } = panel();
-    expect(selector.heading).toMatchObject({ name: 'Ranger', position: 1, total: 5 });
+    expect(selector.heading).toMatchObject({ name: 'Ranger', position: 1, total: 6 });
     expect(selector.heading.role).toBe('Entrenador · ala alta');
     selector.step(-1);
-    expect(selector.heading).toMatchObject({ name: 'Warbird T-28', position: 5 });
+    expect(selector.heading).toMatchObject({ name: 'F-16', position: 6 });
     selector.step(1);
     expect(selector.heading.position).toBe(1);
-    const seen = [1, 2, 3, 4, 5].map(() => { selector.step(1); return selector.heading.name; });
-    expect(new Set(seen).size).toBe(5);
+    const seen = [1, 2, 3, 4, 5, 6].map(() => { selector.step(1); return selector.heading.name; });
+    expect(new Set(seen).size).toBe(6);
     expect(seen.at(-1)).toBe('Ranger');
   });
 
