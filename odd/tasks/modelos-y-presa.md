@@ -16,12 +16,12 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 ## Tasks
 
 - [x] T1. Super Cub (S1, S6). Referencias: fotos `build/diseno/pa18/ref-*` y `recortes.png`; visor `build/revision/modelos/visor.mjs`; estado anterior en `cub-antes-cerca.png`
-- [ ] T2. P-51 (S2, S6)
+- [x] T2. P-51 (S2, S6), `f3b774e`, publicado en `5d317f8`
 - [ ] T3. F-16 (S3, S6)
 - [ ] T4. Twin Otter (S4, S6)
 - [ ] T5. Presa (S5, S6)
-- [ ] T7. Super Cub V2 desde cero (S8, S6)
-- [ ] T6. Extra 300 (S7, S6), después del Super Cub
+- [ ] T7. Super Cub V2 desde cero (S8, S6), publicado en `5d317f8`, revisión independiente pendiente
+- [x] T6. Extra 300 (S7, S6), `2907c15`, publicado en `5d317f8`
 
 ## Log
 
@@ -44,3 +44,7 @@ L16. T2, comprobado: los otros siete aviones vuelan, chocan y se dibujan igual q
 L17. T7. Medido antes de modelar: el manual trae costado (p. 4) y planta (p. 12) a escala, y seis fotos dieron sus cámaras (error medio 1,8 px; escala 1,710 ± 0,013 px/mm frente a 1,719). El actual es sobre todo ancho: 138 mm en la cabina contra 103 del kit, morro 32 mm corto y cola pequeña. Tabla en `docs/supercub-referencias.md`. El V2 vive en `src/render/super-cub-v2*.ts` y `pa18-super-cub-v2-1700.json`; el actual queda igual, vértice a vértice (huella en `tests/render/super-cub-v2.test.ts`).
 L18. T7. Calco sobre las seis fotos: mediana 0,22–0,25 % de la envergadura; el 90 % del contorno, bajo 1,2 %. Láminas `build/revision/modelos/cub-v2-calco.png` y `cub-v2-comparacion.png`. RED de 11 pruebas en la base y GREEN; suite: 2445 aprobadas y 3 omitidas, `tsc` limpio, servidor de salas 18 de 18. Al trompo con todo el gas, la cola medida levantaba el avión: se bajó su pendiente a 3,0 y el timón a 0,35, y responde como el actual. Sites necesita volver a publicar el servidor (lista de aviones), sin migración. Sin probar en una tarjeta gráfica real.
 L19. Pausa por límite de uso (99 %). Publicándose en `5d317f8`: Extra 300, Mustang y Super Cub V2; Sites v7 encargada a Codex (`build/sites/resultado-v7.md`), falta comprobar ambas páginas. T3 y T4 detenidos con su avance en las ramas `plus-f16` y `plus-otter` (`build/worktrees/`); retomar desde ahí. Presa sin empezar.
+L20. «sigue con lo que se quedó el perfil anterior». «Seguir con el perfil actual». Primero F-16 y después Twin Otter.
+L21. Entrega conjunta: 5748 líneas en 19 commits, delimitada por T6 (`2907c15`), T2 (`f3b774e`) y T7 (`5d317f8`). Una sola publicación de la página y su servidor para mantener compatibles los aviones y posiciones de sala. Pages `51445530289`, Sites v7 `51849a2`. Verificados ambos paquetes públicos y sala privada por HTTP en Sites.
+L22. Suite conjunta: 2556 aprobadas, 3 omitidas y una fuera del límite de CPU en rodaje. Aislada, `tests/unit/replay.test.ts` pasó 11/11 sin cambiar el límite. Revisiones independientes T2 y T6 sin bloqueos; la de T7 no pudo completarse por HTTP 429.
+L23. Comprobación local de T7: 77/77 en Super Cub V2, luces, selector y salas. No sustituye la revisión independiente.
