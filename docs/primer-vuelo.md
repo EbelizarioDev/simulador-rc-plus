@@ -135,4 +135,4 @@ La flecha después del Mustang en el **Taller** elige el **Twin Otter**, de 1450
 2. Recoge los flaps y baja a medio gas. Vuela solo a unos 72 km/h.
 3. Para aterrizar, pon todos los flaps, entra a unos 45 km/h con un cuarto de gas y toca con las ruedas principales.
 
-Para practicar con un motor parado, usa **Emergencias**. El avión se va hacia el lado del motor muerto: pisa el timón contrario, nivela las alas y baja el gas si hace falta. A medio gas basta cerca de un tercio del timón. Por debajo de unos 46 km/h con el otro motor a fondo, el timón no alcanza: baja el morro y gana velocidad.
+Para practicar con un motor parado, en **Práctica → Fallos** elige **Falla del motor izquierdo** o **Falla del motor derecho**. El avión se va hacia el lado del motor muerto: pisa el timón contrario, nivela las alas y baja el gas si hace falta. A medio gas basta cerca de un tercio del timón. Por debajo de unos 46 km/h con el otro motor a fondo, el timón no alcanza: baja el morro y gana velocidad.
