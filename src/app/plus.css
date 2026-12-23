@@ -67,6 +67,7 @@
   background:linear-gradient(150deg,#eee 39%,#8595a2 40% 61%,#17232e 62%);
   vertical-align:middle; margin-right:8px; border:1px solid #fff6; border-radius:50% }
 #cub-paint #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#234589 46% 64%,#ffc229 66%) }
+#cub-paint.black-trim #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#15171b 46% 64%,#ffc229 66%) }
 :is(#cub-paint,#extra-paint,#f16-paint) button[aria-pressed=true] { color:var(--mint); border-color:var(--mint) }
 #f16-paint #paint-display::before,
 #extra-paint #paint-sunburst::before { background:linear-gradient(150deg,#f2f4f6 36%,#d3262e 37% 62%,#173f96 63%) }
@@ -2136,5 +2137,52 @@ body:has(#flight-menu:not([hidden])) #banner {
   #look-done {
     min-height: 44px;
     margin-top: 8px;
+  }
+}
+
+/* The gear's switch stays in sight on every screen: it also says where the legs are. */
+#gear {
+  position: fixed;
+  right: 22px;
+  bottom: 26px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--glass);
+  color: white;
+  font: 700 13px var(--ui);
+  cursor: pointer;
+}
+#gear[hidden] {
+  display: none;
+}
+#gear i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+#gear[aria-pressed=true] i {
+  background: #ffcf5c;
+}
+/* With the touch sticks on, over the flap button and out of the thumb's way. */
+#sticks:not([hidden]) ~ #gear {
+  bottom: calc(76px + var(--size));
+}
+/* Whole decorations take two colours each. */
+.paint[data-kind=liveries]:not([hidden]) {
+  grid-template-columns: repeat(5, 1fr);
+}
+#garage-colour .paint[data-kind=liveries]:not([hidden]) {
+  grid-template-columns: auto repeat(5, 44px);
+}
+@media (max-width: 960px) {
+  #garage-colour .paint[data-kind=liveries]:not([hidden]) {
+    grid-template-columns: repeat(auto-fill, 44px);
   }
 }

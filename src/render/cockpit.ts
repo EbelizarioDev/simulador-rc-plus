@@ -171,7 +171,7 @@ export class Cockpit {
 
   set night(on: boolean) { this.lamp.value = on ? .3 : 1; }
 
-  place(camera: PerspectiveCamera, r: Indicators, cub: boolean, showGauges: boolean, classic = false, jet = false): void {
+  place(camera: PerspectiveCamera, r: Indicators, cub: boolean, showGauges: boolean, classic = false, cowl?: number, jet = false): void {
     this.group.visible = true;
     this.group.position.copy(camera.position);
     this.group.quaternion.copy(camera.quaternion);
@@ -181,7 +181,7 @@ export class Cockpit {
     this.gauges.visible = showGauges;
     this.gauges.scale.x = this.gauges.scale.y = Math.min(1, camera.aspect / .93);
     this.gauges.position.y = -.426 * (1 - this.gauges.scale.y);
-    this.cowl.color.setHex(jet ? (classic ? 0xe9ebee : 0x8f9aa3) : cub ? (classic ? 0xf7b618 : 0xeceef0) : classic ? 0x1636a8 : 0xbb1120);
+    this.cowl.color.setHex(jet ? (classic ? 0xe9ebee : 0x8f9aa3) : cowl !== undefined ? cowl : cub ? (classic ? 0xf7b618 : 0xeceef0) : classic ? 0x1636a8 : 0xbb1120);
     this.dials[0]!.bank.value = r.bank;
     this.dials[0]!.pitch.value = r.pitch;
     this.dials[1]!.reading.value = r.airspeed * 3.6;

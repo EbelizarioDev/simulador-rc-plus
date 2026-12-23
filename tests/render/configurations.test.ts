@@ -141,9 +141,9 @@ describe('the selector state', () => {
       state = withPart(state, part, option);
     }
     expect(withVersion(state, RANGER_850_ID).parts)
-      .toEqual({ structure: 'balsa', power: 'electric', gear: 'conventional', flaps: 'kit' });
+      .toEqual({ structure: 'balsa', power: 'electric', gear: 'conventional', flaps: 'kit', tanks: 'none' });
     expect(withVersion(state, RANGER_1800_ID).parts)
-      .toEqual({ structure: 'balsa', power: 'nitro', gear: 'conventional', flaps: 'factory' });
+      .toEqual({ structure: 'balsa', power: 'nitro', gear: 'conventional', flaps: 'factory', tanks: 'none' });
     expect(withVersion(withVersion(state, RANGER_1800_ID), RANGER_ID).parts.flaps).toBe('none');
   });
 
@@ -153,7 +153,7 @@ describe('the selector state', () => {
     expect(stateFor(aircraftById(PA18_ID).aircraft, before)).toEqual(withAircraft(PA18_ID));
     for (const { aircraft, configuration } of CONFIGURATION_ENTRIES) {
       expect(stateFor(aircraft, before)).toEqual({
-        aircraftId: RANGER_ID, parts: { ...configuration.selection, flaps: 'none' },
+        aircraftId: RANGER_ID, parts: { ...configuration.selection, flaps: 'none', tanks: 'none' },
       });
     }
     // Built on the 850, the 1800 or the Cub: the composed entry says on which.

@@ -8,7 +8,8 @@ import type { Pilot } from './input';
 import type { Checkpoint, FlightHistory } from './history';
 import { appliedThrottle, faultLabel } from './emergencies';
 import { EngineAlert, engineGauge, engineStatus, motorReading } from './engine-status';
-import { brakeReading, flapReading } from './surface-readings';
+import { brakeReading, flapReading, forgottenGear, gearReading } from './surface-readings';
+import { hasRetracts } from '../core/gear';
 import { TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
@@ -155,7 +156,7 @@ export class FlightDeck {
     const warning = this.engine(flight, r);
     const banner = flight.obstacle ? 'Impacto · '+flight.obstacle
       : flight.collision ? 'Colisión entre aviones' : flight.crashed ? 'Impacto · Z para retroceder'
-      : this.notice?.text ?? (paused ? 'En pausa' : warning);
+      : this.notice?.text ?? (paused ? 'En pausa' : warning || (forgottenGear(r) ? 'Tren arriba · Bájalo con la coma o el botón' : ''));
     element('banner').hidden = !banner;
     write('state-text', banner);
     button('respawn').hidden = lesson || !flight.crashed;
@@ -178,6 +179,11 @@ export class FlightDeck {
     pressed('brake', pilot.brakesOn);
     pressed('flap', pilot.flap > 0);
     button('flap').hidden = !hasFlaps(flight.aircraft);
+    button('gear').hidden = !hasRetracts(flight.aircraft) || flight.crashed;
+    if (!button('gear').hidden) {
+      write('gear-state', gearReading(r.gear, pilot.gearUp));
+      pressed('gear', pilot.gearUp);
+    }
     button('touch-toggle').disabled = pilot.gamepadActive;
     this.sticks.draw(pilot.throttle, this.touch && !pilot.gamepadActive && !flight.crashed);
     for (const id of ['camera','slow','precision','wind','ground-effect','cruise','final','guided-final','runway']) {

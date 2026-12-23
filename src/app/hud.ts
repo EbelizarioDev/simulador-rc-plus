@@ -44,6 +44,7 @@
  */
 
 import type { CameraMode } from '../render/cameras';
+import { hasRetracts } from '../core/gear';
 import { shapeProfileFor } from '../render/geometry';
 import {
   FLAP_SETTINGS,
@@ -332,6 +333,12 @@ export function hudRows(
     });
   }
   rows.push({ label: 'Gear', value: gearState(readings, aircraft) });
+  if (hasRetracts(aircraft)) {
+    rows.push({
+      label: 'Retracts',
+      value: readings.gear >= 1 ? 'down and locked' : readings.gear <= 0 ? 'up' : `moving ${fixed(readings.gear * 100, 0)} %`,
+    });
+  }
   rows.push({
     label: 'Brakes',
     value:
@@ -491,7 +498,7 @@ export class HudOverlay {
 const SPANISH_LABELS: Record<string, string> = {
   Airspeed: 'Vel. del aire', Altitude: 'Altura', 'Vertical speed': 'Vel. vertical',
   Attitude: 'Actitud', Heading: 'Rumbo', 'Angle of attack': 'Ángulo ataque',
-  Throttle: 'Motor', Sticks: 'Palancas', Gear: 'Tren', Brakes: 'Frenos', Wind: 'Viento',
+  Throttle: 'Motor', Sticks: 'Palancas', Gear: 'Tren', Retracts: 'Tren retráctil', Brakes: 'Frenos', Wind: 'Viento',
   Camera: 'Cámara', Aircraft: 'Avión', Mesh: 'Modelo', Derived: 'Datos', Config: 'Configuración',
   Flight: 'Vuelo', INPUT: 'Dispositivo', STALL: 'Pérdida',
   'Frame test': 'Rendimiento', 'Frame size': 'Resolución', 'Frame time': 'Fotograma',
@@ -515,12 +522,13 @@ function displayValue(row: HudRow): string {
   if (row.label === 'Altitude') return row.value.replace(/^-0\.00 /, '0.00 ').replace('(lowest wheel)', '(rueda más baja)');
   if (row.label === 'Flaps') return row.value.replace('clean', 'retraídos').replace('takeoff', 'despegue')
     .replace('landing', 'aterrizaje').replace('lever', 'palanca').replace('moving', 'en movimiento');
+  if (row.label === 'Retracts') return row.value.replace('down and locked', 'Abajo y asegurado').replace(/^up$/, 'Recogido').replace('moving', 'En movimiento ·');
   if (row.label === 'Sticks') return row.value.replace('ail', 'aler').replace('rud', 'tim');
   if (row.label === 'Wind' && row.value === 'off') return 'En calma';
   if (row.label === 'Brakes' && row.value === 'off') return 'Libres';
   if (row.label === 'Config') return row.value.split('   [')[0]!
     .replace('Foam', 'Espuma EPO').replace('Electric', 'Eléctrico')
-    .replace('Tricycle', 'Triciclo').replace('Conventional', 'Rueda de cola').replace('Flap kit', 'Kit de flaps');
+    .replace('Tricycle', 'Triciclo').replace('Conventional', 'Rueda de cola').replace('Flap kit', 'Kit de flaps').replace('Drop tanks', 'Depósitos');
   if (row.flag || row.label.startsWith('Frame ')) return row.value;
   return row.value.replace('pitch', 'cabeceo')
     .replace('bank', 'alabeo').replace('thrust', 'empuje').replace('next aircraft', 'taller')

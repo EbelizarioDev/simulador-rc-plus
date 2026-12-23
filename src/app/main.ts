@@ -22,7 +22,7 @@
  *
  * Keys are the terminal demo's (`W`/`S` throttle, arrows for elevator and aileron,
  * `A`/`D` rudder and nose wheel, `F` flaps, `B` brakes, `G` wind, `R` reset) plus
- * `C` for the camera cycle, `M` for the garage and `P` for the frame-time
+ * `,` for the gear of an aircraft that folds it, `C` for the camera cycle, `M` for the garage and `P` for the frame-time
  * sampler. `F` steps the flap lever one
  * declared setting per press, and on the Ranger — which has no flaps — it does
  * nothing at all. `M` opens the garage (`src/app/hangar.ts`), the one place that changes
@@ -177,7 +177,7 @@ import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
-import { EXTRA_ID, F16_ID, T28_ID, J3_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, F16_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -203,7 +203,8 @@ import { OnboardingOverlay, OnboardingScreen, answered } from './onboarding';
 import { cycleDialogFocus } from './dialog-focus';
 import { activityById, requiresRanger, type ActivityId } from './activities';
 import { FlightMenu, RingsChoice, StartScreen, leaveFlight } from './home';
-import { AIRCRAFT_KEY, CAMERA_KEY, KEY_ACTIONS, LIGHTS_KEY, Pilot } from './input';
+import { canRetract, hasRetracts } from '../core/gear';
+import { AIRCRAFT_KEY, CAMERA_KEY, GEAR_KEY, KEY_ACTIONS, LIGHTS_KEY, Pilot } from './input';
 import { FixedStepClock } from './loop';
 import { FrameSampler, PERF_KEY, perfRows } from './perf';
 import { diagnose } from '../diagnosis/engine';
@@ -513,6 +514,9 @@ export function startViewer(host: FrameHost): void {
       menuElement('#preview-name').textContent = selected.id === PA18_ID
         ? 'Super Cub · 1700 mm'
         : selected.id === EXTRA_ID ? 'Extra 300 · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
+      const kitCub = selected.id === PA18_V2_ID;
+      menuElement('#paint-classic').textContent = kitCub ? 'Amarillo y negro' : 'Amarillo y azul';
+      menuElement('#cub-paint').classList.toggle('black-trim', kitCub);
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -911,10 +915,13 @@ export function startViewer(host: FrameHost): void {
     [RANGER_850_ID]: 12.4,
     [RANGER_1800_ID]: 16.1,
     [PA18_ID]: 16.1,
+    [PA18_V2_ID]: 16.1,
     [J3_ID]: 10.9,
     [T28_ID]: 19.4,
     [EXTRA_ID]: 23.3,
     [F16_ID]: 24.3,
+    [MUSTANG_1450_ID]: 19.8,
+    [MUSTANG_800_ID]: 13.6,
   };
   const missionStart = <T extends { airspeedMs: number }>(start: T): T =>
     missionPlacement(start, flight.aircraft, missionSpeeds[selected.id]);
@@ -1154,6 +1161,16 @@ export function startViewer(host: FrameHost): void {
     lastDraw = lastHud = -Infinity;
   };
   deck.bind('lights', switchLights);
+  const switchGear = (): void => {
+    if (flight.crashed) return;
+    const { aircraft, state } = flight;
+    if (!hasRetracts(aircraft)) return deck.notify('El tren de este avión es fijo', host.now());
+    // Down is always allowed. Up waits for the wheels to be off the ground.
+    if (!pilot.gearUp && !canRetract(aircraft, state)) return deck.notify('En tierra el tren no se recoge', host.now());
+    pilot.gearUp = !pilot.gearUp;
+    lastHud = -Infinity;
+  };
+  deck.bind('gear', switchGear);
   const keyboardLocked = (): boolean => lesson.active || pilot.gamepadActive || deck.touch;
   let muted = false;
   let economy = false;
@@ -1632,6 +1649,7 @@ export function startViewer(host: FrameHost): void {
       return;
     }
     if (event.code === LIGHTS_KEY) return switchLights();
+    if (event.code === GEAR_KEY) return switchGear();
     if (event.code === BAG_KEY && bag.release()) return;
     if (event.code === CAMERA_KEY) {
       viewer.cycleCamera();
@@ -2036,7 +2054,7 @@ export function startViewer(host: FrameHost): void {
       if (now - lastHud >= HUD_PERIOD_MS) {
         lastHud = now;
         menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
-        menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
+        menuElement('#cub-paint').hidden = (selected.id !== PA18_ID && selected.id !== PA18_V2_ID) || lesson.active;
         menuElement('#f16-paint').hidden = selected.id !== F16_ID || lesson.active;
         menuElement('#extra-paint').hidden = selected.id !== EXTRA_ID || lesson.active;
         syncFlooding();

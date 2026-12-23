@@ -1,6 +1,6 @@
 import { inertiaTensor, wheelIds, type Aircraft } from './aircraft';
 import {
-  createDamageState, degradedAircraft, hasCriticalDamage, hasLostPropeller, nudge, recordImpact, shed, wingOf,
+  createDamageState, groundedAircraft, hasCriticalDamage, hasLostPropeller, nudge, onLegs, recordImpact, shed, wingOf,
   type DamageState, type DamageStep, type DamageZone, type ImpactEvent, type LostPart,
 } from './damage';
 import { add, cross, dot, magnitude, rotateBodyToWorld, rotateWorldToBody, scale as times, sub, vec3, type Vec3 } from './frames';
@@ -55,7 +55,7 @@ export function groundDamage(
   const mass = aircraft.mass.allUpMass;
   const fatal = FATAL_SINK_ENERGY * scale;
   // The belly breaks no zone of its own: without a wheel, judge it by the sink it stopped.
-  const slammed = previous.lost !== undefined && before.velocity.z > 0 && state.position.z > -aircraft.geometry.wingspan / 2 &&
+  const slammed = (previous.lost !== undefined || !onLegs(aircraft, state)) && before.velocity.z > 0 && state.position.z > -aircraft.geometry.wingspan / 2 &&
     .5 * mass * (before.velocity.z ** 2 - state.velocity.z ** 2) >= fatal;
   if (!impacts.length && !slammed) return step.damage;
   const verticalEnergy = .5 * mass * Math.max(0, before.velocity.z) ** 2;
@@ -223,7 +223,7 @@ function push(
   if (magnitude(velocity) < HELD_SPEED && magnitude(rates) < HELD_SPEED) velocity = rates = vec3(0, 0, 0);
   const moved = nudge(state, rotateBodyToWorld(state.attitude, sub(velocity, initial)), sub(rates, state.rates));
   // The turn just added must not bury a wheel: deep under the plane the ground solver lets go of it.
-  const offsets = Object.values(contactOffsets(degradedAircraft(aircraft, damage))).filter(({ x }) => Number.isFinite(x));
+  const offsets = Object.values(contactOffsets(groundedAircraft(aircraft, damage, state))).filter(({ x }) => Number.isFinite(x));
   const tail = tailContactOffset(aircraft);
   if (tail) offsets.push(tail);
   const depth = ({ position, attitude }: FlightState) =>

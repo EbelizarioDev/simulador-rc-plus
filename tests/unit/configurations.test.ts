@@ -307,20 +307,25 @@ describe('the default configuration is the base trainer, bit for bit', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toEqual([
       'ranger-v2-1220',
       'pa18-super-cub-1700',
+      'pa18-super-cub-v2-1700',
       'extra-300-2000',
       'j3-1300',
       't28-1400',
       'f16-64',
       'ranger-850',
       'ranger-1800',
+      'p51d-1450',
+      'p51d-800',
     ]);
-    const [ranger, pa18, extra] = AIRCRAFT_REGISTRY;
+    const [ranger, pa18] = AIRCRAFT_REGISTRY;
+    const entry = (id: string) => AIRCRAFT_REGISTRY.find((one) => one.id === id);
+    const extra = entry('extra-300-2000');
     expect(ranger?.aircraft).toEqual(validateAircraft(JSON.parse(BASE_RAW)));
     expect(pa18?.aircraft).toEqual(validateAircraft(JSON.parse(PA18_RAW)));
     const j3 = readFileSync(new URL('../../src/data/aircraft/j3-1300.json', import.meta.url), 'utf8');
-    expect(AIRCRAFT_REGISTRY[3]?.aircraft).toEqual(validateAircraft(JSON.parse(j3)));
+    expect(entry('j3-1300')?.aircraft).toEqual(validateAircraft(JSON.parse(j3)));
     const trojan = readFileSync(new URL('../../src/data/aircraft/t28-1400.json', import.meta.url), 'utf8');
-    expect(AIRCRAFT_REGISTRY[4]?.aircraft).toEqual(validateAircraft(JSON.parse(trojan)));
+    expect(entry('t28-1400')?.aircraft).toEqual(validateAircraft(JSON.parse(trojan)));
     // The aerobat comes with its nitro engine; its file is the electric build.
     expect(extra?.aircraft).toEqual(
       validateAircraft(applyPowerplant('extra-300-2000', JSON.parse(EXTRA_RAW), 'nitro')),

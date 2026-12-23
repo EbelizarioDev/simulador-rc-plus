@@ -8,7 +8,7 @@ import { NEUTRAL_CONTROLS, type ControlInputs } from '../../src/core/forces';
 import { rotateBodyToWorld, vec3, type Vec3 } from '../../src/core/frames';
 import { initialState, step, type FlightState } from '../../src/core/simulation';
 import { trimPoint } from '../../src/core/trim';
-import { AIRCRAFT_REGISTRY, aircraftById, EXTRA_ID, T28_ID } from '../../src/data/aircraft/registry';
+import { AIRCRAFT_REGISTRY, aircraftById, EXTRA_ID, MUSTANG_1450_ID, MUSTANG_800_ID, T28_ID } from '../../src/data/aircraft/registry';
 import { airframeDimensions } from '../../src/render/geometry';
 import { FieldObstacles } from '../../src/render/obstacles';
 
@@ -182,7 +182,7 @@ describe('pieces come off one by one', () => {
         const east = side * dims.wing.span * .35;
         const flight = among([post(dims.wing.leadingEdgeX + .1, east)], flying(11), aircraft);
         run(flight, .06);
-        expect(flight.damage.lost, id).toEqual(id === T28_ID ? [wing, wheel] : [wing]);
+        expect(flight.damage.lost, id).toEqual([T28_ID, MUSTANG_1450_ID, MUSTANG_800_ID].includes(id) ? [wing, wheel] : [wing]);
         expect(flight.crashed, id).toBe(false);
       }
     }

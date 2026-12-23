@@ -11,7 +11,7 @@ const extra = aircraftById('extra-300-2000').aircraft;
 
 describe('free practice placements', () => {
   it('uses each aircraft’s trim in calm cruise, including all eight Ranger configurations', () => {
-    for (const aircraft of [cub, extra, aircraftById('f16-64').aircraft, aircraftById('t28-1400').aircraft, aircraftById('j3-1300').aircraft, ...CONFIGURATION_ENTRIES.map(e => e.aircraft)]) {
+    for (const aircraft of [cub, extra, aircraftById('f16-64').aircraft, aircraftById('t28-1400').aircraft, aircraftById('j3-1300').aircraft, aircraftById('p51d-1450').aircraft, aircraftById('p51d-800').aircraft, ...CONFIGURATION_ENTRIES.map(e => e.aircraft)]) {
       const flight = new AppFlight(false, aircraft);
       flight.startPractice('cruise', cruise.start);
       const speed = flight.readings().airspeed;

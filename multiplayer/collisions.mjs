@@ -10,6 +10,8 @@ export const AIRCRAFT_SHAPES = {
   'ranger-v2-1220': {span:1.22},
   'pa18-super-cub-1700': {span:1.7, wing:{x:[-.04],y:.13,rise:0,radius:.095}, hull:{from:.21,to:-.72,radius:.08},
     tail:{x:-.67,y:0,span:.457,radius:.08}, fin:{x:-.7,y:.16,radius:.07}},
+  'pa18-super-cub-v2-1700': {span:1.7, wing:{x:[-.045],y:.106,rise:.036,radius:.095}, hull:{from:.26,to:-.73,radius:.08},
+    tail:{x:-.645,y:.055,span:.536,radius:.09}, fin:{x:-.7,y:.17,radius:.085}},
   'extra-300-2000': {span:2, wing:{x:[0,-.2],y:0,rise:0,radius:.115}, hull:{from:.47,to:-1.1,radius:.1},
     tail:{x:-1.03,y:.039,span:.74,radius:.11}, fin:{x:-1.15,y:.17,radius:.12}},
   'j3-1300': {span:1.3, wing:{x:[-.038],y:.101,rise:0,radius:.075}, hull:{from:.17,to:-.53,radius:.07},
@@ -21,7 +23,11 @@ export const AIRCRAFT_SHAPES = {
   'ranger-850': {span:.85, wing:{x:[-.033],y:.057,rise:.005,radius:.058}, hull:{from:.12,to:-.4,radius:.055},
     tail:{x:-.355,y:0,span:.322,radius:.05}, fin:{x:-.39,y:.07,radius:.055}},
   'ranger-1800': {span:1.8, wing:{x:[-.055],y:.128,rise:.026,radius:.1}, hull:{from:.27,to:-.7,radius:.09},
-    tail:{x:-.715,y:.04,span:.68,radius:.09}, fin:{x:-.77,y:.17,radius:.1}}
+    tail:{x:-.715,y:.04,span:.68,radius:.09}, fin:{x:-.77,y:.17,radius:.1}},
+  'p51d-1450': {span:1.45, wing:{x:[.0,-.12],y:-.071,rise:.0875,radius:.09}, hull:{from:.33,to:-.70,radius:.085},
+    tail:{x:-.655,y:.04,span:.505,radius:.08}, fin:{x:-.71,y:.13,radius:.09}},
+  'p51d-800': {span:.8, wing:{x:[.004,-.063],y:-.039,rise:.0875,radius:.05}, hull:{from:.186,to:-.386,radius:.048},
+    tail:{x:-.361,y:.022,span:.279,radius:.045}, fin:{x:-.392,y:.072,radius:.05}}
 };
 export const DEFAULT_AIRCRAFT = 'ranger-v2-1220';
 // An aircraft sheds a tip past this share of the half span, as TIP_BREAK_FRACTION in src/core/damage.ts.

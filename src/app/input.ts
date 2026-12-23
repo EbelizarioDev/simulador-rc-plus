@@ -115,6 +115,12 @@ export const AIRCRAFT_KEY = 'KeyM';
 export const LIGHTS_KEY = 'KeyQ';
 
 /**
+ * The gear switch, on the aircraft whose gear folds. Every letter was taken, and this key is in the same
+ * place on Spanish and English keyboards. The page handles it, because the switch asks the flight first.
+ */
+export const GEAR_KEY = 'Comma';
+
+/**
  * How close two lever positions have to be to be the same stop. The stops are
  * computed from the same airframe data every time, so this is a guard against a
  * caller's own arithmetic, not a tolerance in the flight model.
@@ -241,6 +247,9 @@ export class Pilot {
 
   flap = 0;
 
+  /** The gear switch. Only an aircraft with retracts reads it, and every flight starts with it down. */
+  gearUp = false;
+
   brakes = 0;
 
   windOn = false;
@@ -338,6 +347,7 @@ export class Pilot {
     this.aircraft = aircraft;
     this.flapStops = flapStops(aircraft);
     this.flap = 0;
+    this.gearUp = false;
     this.flapKeyHeld = undefined;
     // The previous aircraft's disconnect is not this flight's news, and `M` is one
     // of the two ordinary handlings that clears the announcement.
@@ -574,6 +584,7 @@ export class Pilot {
       aileron: this.aileron,
       rudder: this.rudder,
       flap: this.flap,
+      ...(this.gearUp ? { gearUp: true } : {}),
     };
     if (this.gamepadActive) return controls;
     if (this.keyboard) return this.keyboard.output(controls);
@@ -602,6 +613,7 @@ export class Pilot {
     this.centre();
     this.setThrottle(sample.commanded.throttle);
     this.flap = sample.controls.flap ?? 0;
+    this.gearUp = sample.controls.gearUp ?? false;
     this.brakes = sample.brakes;
     this.brakeTarget = sample.brakesOn ? 1 : 0;
     this.windOn = sample.windOn;
@@ -621,6 +633,7 @@ export class Pilot {
     this.brakeTarget = 0;
     this.resetRequested = false;
     this.flap = 0;
+    this.gearUp = false;
     this.flapKeyHeld = undefined;
     for (const axis of STICK_AXES) {
       this.absolute[axis] = 0;

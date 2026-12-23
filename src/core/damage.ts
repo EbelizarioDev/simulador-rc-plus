@@ -3,6 +3,7 @@ import { flownDeflectionRad, inertiaTensor, maxStaticThrust, meanChord, tailHard
 import { STILL_AIR, type Atmosphere } from './atmosphere';
 import type { ControlInputs } from './forces';
 import { add, angleOfAttack, cross, dot, magnitude, normalize, quatMultiply, quatNormalize, rotateBodyToWorld, rotateWorldToBody, scale, sub, vec3, type Vec3 } from './frames';
+import { gearAt, hasRetracts, restPoints, standingAirframe } from './gear';
 import { CONTACT_ENVELOPE_M, contactOffsets, GROUND_PLANE_Z, type GroundMotion } from './ground';
 import { weighed, type EngineSwitches } from './powerplant';
 import { solveInertia } from './rigid-body';
@@ -115,6 +116,16 @@ function bellyDrop(aircraft: Aircraft): number {
   return (named?.[1] ?? belly.toWingspan) * aircraft.geometry.wingspan;
 }
 
+/** The airframe the ground meets: with what the flight broke, and with its legs where they are. */
+export function groundedAircraft(aircraft: Aircraft, damage: DamageState, state: { readonly gear?: number }): Aircraft {
+  return standingAirframe(degradedAircraft(aircraft, damage), gearAt(state));
+}
+
+/** Whether the legs are down and locked, or fixed. */
+export function onLegs(aircraft: Aircraft, state: { readonly gear?: number }): boolean {
+  return !hasRetracts(aircraft) || gearAt(state) >= 1;
+}
+
 // Stable derived instances let the core's trim memo survive subsequent steps with the same damage.
 const degraded = new WeakMap<Aircraft, WeakMap<DamageState, Aircraft>>();
 
@@ -216,10 +227,6 @@ function capThrust(aircraft: Aircraft, damage: DamageState, state: FlightState):
 const UP = vec3(0, 0, -1);
 const DOWN = vec3(0, 0, 1);
 const NEW_CONTACT_CLEARANCE_M = 1e-6;
-// Provisional collision proxies: use a rear tip station (CG behind LE), a swept prop
-// disc, and a spinner tip a third of a radius ahead of it. Not a render mesh.
-const TIP_CHORD_FRACTION = 0.75;
-const SPINNER_LENGTH_PER_RADIUS = 0.33;
 // The wheel solver lands using a linearized clearance, so its integrated pose can retain
 // small second-order clearance errors. This tolerance is for recording wheel hits only.
 const WHEEL_CLEARANCE_TOLERANCE_M = 0.001;
@@ -357,14 +364,12 @@ interface Station {
 
 /** The stations that do not depend on the attitude: the end of each wing, wherever it is now, and the spinner. */
 function fixedStations(aircraft: Aircraft, damage: DamageState): readonly Station[] {
-  const motor = thrustAxisOffset(aircraft);
-  const tipX = aircraft.mass.cgFromLeadingEdge.nominal - TIP_CHORD_FRACTION * meanChord(aircraft);
-  const halfSpan = aircraft.geometry.wingspan / 2;
   const [left, right] = missing(damage).wings;
+  const [leftTip, rightTip, spinner] = restPoints(aircraft, left?.from, right?.from);
   return [
-    { zone: 'wing', offset: vec3(tipX, -halfSpan * (left?.from ?? 1), 0) },
-    { zone: 'wing', offset: vec3(tipX, halfSpan * (right?.from ?? 1), 0) },
-    { zone: 'motorMount', offset: aircraft.prop.fan?.nose ?? add(motor, vec3(SPINNER_LENGTH_PER_RADIUS * aircraft.prop.diameter / 2, 0, 0)) },
+    { zone: 'wing', offset: leftTip },
+    { zone: 'wing', offset: rightTip },
+    { zone: 'motorMount', offset: aircraft.prop.fan?.nose ?? spinner },
   ];
 }
 
@@ -417,7 +422,9 @@ export function stepWithDamage(
   const reach = Math.max(aircraft.geometry.wingspan / 2 + meanChord(aircraft), magnitude(aircraft.prop.fan?.nose ?? motor) + aircraft.prop.diameter / 2);
   // Only the wheels this layout has and still carries: a belly skid is not a wheel to break.
   const offsets = contactOffsets(aircraft);
-  const wheels = wheelIds(aircraft).filter((id) => !damage.lost?.includes(id)).map((id) => offsets[id]);
+  // Legs that are not locked down carry none either.
+  const legs = onLegs(aircraft, next);
+  const wheels = legs ? wheelIds(aircraft).filter((id) => !damage.lost?.includes(id)).map((id) => offsets[id]) : [];
   const wheelReach = Math.max(...wheels.map(magnitude));
   // The tail hard point, when the airframe declares one: it reaches far enough aft that the wheels'
   // own reach is not what decides whether this step is near the strip.
@@ -478,7 +485,7 @@ export function stepWithDamage(
     const changed = recordImpact(accumulated, zone, energyJ, thresholdScale);
     // A resting contact still supports the model but is not a new impact on each tick. Sliding on a torn
     // end rocks it off the plane by micrometres, so there only a hit that could hurt an intact zone counts.
-    const fresh = damage.lost === undefined
+    const fresh = damage.lost === undefined && legs
       ? pointAt(state, offset).z < GROUND_PLANE_Z - NEW_CONTACT_CLEARANCE_M
       : energyJ > zones[zone].thresholdJ * thresholdScale;
     if (fresh || changed !== accumulated) {

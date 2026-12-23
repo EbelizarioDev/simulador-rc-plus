@@ -63,6 +63,12 @@ interface Engines {
   readonly nitro?: NitroSet;
 }
 
+const SUPER_CUB: Engines = {
+  factory: 'electric',
+  nitro: nitro('a .52 class four-stroke; the Ranger 1220\'s gain, 1.15 over 0.93, on this file\'s own ratio.',
+    1.11, 10020, 0.3, 0.18, 0.2, 0.03, 'four-stroke'),
+};
+
 const ENGINES: Readonly<Record<string, Engines>> = {
   'ranger-v2-1220': { factory: 'electric', nitro: RANGER_NITRO },
   'ranger-1800': {
@@ -70,11 +76,8 @@ const ENGINES: Readonly<Record<string, Engines>> = {
     nitro: nitro('a .46 class two-stroke; the 1220\'s gain, 1.15 over 0.93, on this file\'s own ratio.',
       1.07, 10040, 0.25, 0.12, 0.28, 0.024, 'two-stroke'),
   },
-  'pa18-super-cub-1700': {
-    factory: 'electric',
-    nitro: nitro('a .52 class four-stroke; the Ranger 1220\'s gain, 1.15 over 0.93, on this file\'s own ratio.',
-      1.11, 10020, 0.3, 0.18, 0.2, 0.03, 'four-stroke'),
-  },
+  'pa18-super-cub-1700': SUPER_CUB,
+  'pa18-super-cub-v2-1700': SUPER_CUB,
   'j3-1300': {
     factory: 'electric',
     nitro: nitro('a .20 class four-stroke; the Ranger 1220\'s gain, 1.15 over 0.93, on this file\'s own ratio.',
@@ -89,6 +92,8 @@ const ENGINES: Readonly<Record<string, Engines>> = {
   'ranger-850': { factory: 'electric' },
   't28-1400': { factory: 'electric' },
   'f16-64': { factory: 'electric' },
+  'p51d-1450': { factory: 'electric' },
+  'p51d-800': { factory: 'electric' },
 };
 
 function enginesOf(aircraftId: string): Engines {

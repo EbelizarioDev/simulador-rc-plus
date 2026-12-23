@@ -62,6 +62,7 @@ import {
   type Vec3,
 } from './frames';
 import { advanceFlaps } from './flaps';
+import { advanceGear, standingAirframe } from './gear';
 import { groundEffectFactor } from './ground-effect';
 import { resolveGround, restHeight } from './ground';
 import { runEngine, weighed, type EngineState, type EngineSwitches } from './powerplant';
@@ -94,6 +95,8 @@ export interface FlightState {
    * position is state (`flaps.ts`). Absent on an airframe without flaps and before the first step.
    */
   readonly flap?: number;
+  /** Where a retractable gear is, 1 locked down and 0 up (`gear.ts`). Absent on a fixed one, and down. */
+  readonly gear?: number;
   /** Fuel or charge used, on an airframe with a powerplant. Absent: full. */
   readonly engine?: EngineState;
 }
@@ -107,6 +110,7 @@ export interface InitialConditions {
   readonly rates?: Vec3;
   readonly thrust?: number;
   readonly flap?: number;
+  readonly gear?: number;
   readonly engine?: EngineState;
 }
 
@@ -120,6 +124,7 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
     rates: conditions.rates ?? vec3(0, 0, 0),
     thrust: conditions.thrust ?? 0,
     ...(conditions.flap === undefined ? {} : { flap: conditions.flap }),
+    ...(conditions.gear === undefined ? {} : { gear: conditions.gear }),
     ...(conditions.engine === undefined ? {} : { engine: conditions.engine }),
   };
 }
@@ -139,6 +144,9 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
  * (`flaps.ts`), and the position they are at reaches both the force (lift and drag) and
  * the moment (the tail in the flap's downwash). An airframe that declares no flaps refuses
  * anything but 0 instead of ignoring it.
+ *
+ * `controls.gearUp` is the gear switch, which only an airframe with retracts reads: legs that are not
+ * locked down hold nothing on the ground, and the part of the drag that is theirs goes as they fold.
  */
 export function step(
   aircraft: Aircraft,
@@ -151,6 +159,7 @@ export function step(
   const dt = FIXED_STEP_SECONDS;
   const { attitude } = state;
   const flap = advanceFlaps(aircraft, state.flap, controls.flap, dt);
+  const gear = advanceGear(aircraft, state, controls.gearUp, dt);
 
   // Airspeed, not ground speed: everything aerodynamic sees the air mass, and
   // that air carries gusts that are a function of the instant only.
@@ -180,11 +189,15 @@ export function step(
   const mass = loaded.mass.allUpMass;
 
   // Forces: aerodynamics plus thrust, all in the body frame, then gravity in world.
-  const forceBody = add(
+  const flown = add(
     aerodynamicForce(aircraft, airspeedBody, atmosphere.density, flap,
       groundEffectFactor(aircraft, state, wingAboveCg)),
     vec3(thrust, 0, 0),
   );
+  // Given back as a force: the trim is solved with the wheels out and stays what it was.
+  const folded = (1 - (gear ?? 1)) * (aircraft.gear.retract?.cd0Share ?? 0) * aircraft.drag.cd0;
+  const forceBody = folded === 0 ? flown : add(flown,
+    scale(airspeedBody, 0.5 * atmosphere.density * speed * aircraft.geometry.wingArea * folded));
   const forceWorld = add(
     rotateBodyToWorld(attitude, forceBody),
     vec3(0, 0, mass * G),
@@ -228,7 +241,7 @@ export function step(
   // position. Airborne it returns exactly what it was handed; on the wheels it
   // returns the velocities and rates the contacts leave behind.
   const contact = resolveGround(
-    loaded,
+    standingAirframe(loaded, gear ?? 1),
     { position: state.position, velocity: movedVelocity, attitude, rates: movedRates },
     { rudder: controls.rudder, brakes },
     dt,
@@ -254,6 +267,7 @@ export function step(
     rates,
     thrust,
     ...(aircraft.control.flaps === undefined ? {} : { flap }),
+    ...(gear === undefined ? {} : { gear }),
   };
   return engine === undefined ? next : { ...next, engine };
 }

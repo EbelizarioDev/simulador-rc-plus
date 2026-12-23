@@ -12,7 +12,7 @@ import { FUEL_LABEL, engineCondition, weighed, type EngineSwitches } from '../..
 import { FIXED_STEP_SECONDS, initialState, step, type FlightState } from '../../src/core/simulation';
 import { trimPoint } from '../../src/core/trim';
 import {
-  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, T28_ID, aircraftById,
+  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, T28_ID, aircraftById,
 } from '../../src/data/aircraft/registry';
 import { aircraftForConfiguration } from '../../src/data/config';
 import { applyPowerplant, availablePowerplants, factoryPowerplant } from '../../src/data/config/powerplants';
@@ -21,7 +21,7 @@ function payload(id: string): Record<string, unknown> {
   return JSON.parse(readFileSync(new URL(`../../src/data/aircraft/${id}.json`, import.meta.url), 'utf8')) as Record<string, unknown>;
 }
 const built = (id: string, power: 'electric' | 'nitro') => validateAircraft(applyPowerplant(id, payload(id), power));
-const NITRO_IDS = [RANGER_ID, RANGER_1800_ID, PA18_ID, J3_ID, EXTRA_ID];
+const NITRO_IDS = [RANGER_ID, RANGER_1800_ID, PA18_ID, PA18_V2_ID, J3_ID, EXTRA_ID];
 const stick = (throttle: number, more: EngineSwitches = {}) => ({ ...NEUTRAL_CONTROLS, throttle, ...more });
 
 /** Level at the trim speed, 400 m up, with the thrust its lever gives there. */
@@ -43,7 +43,7 @@ const strip = (plane: Aircraft) => initialState({
 
 describe('which powerplants an aircraft offers', () => {
   it('offers both on the approved airframes and one on the rest', () => {
-    for (const id of [RANGER_ID, RANGER_1800_ID, PA18_ID, J3_ID]) {
+    for (const id of [RANGER_ID, RANGER_1800_ID, PA18_ID, PA18_V2_ID, J3_ID]) {
       expect(availablePowerplants(id)).toEqual(['electric', 'nitro']);
       expect(factoryPowerplant(id)).toBe('electric');
     }
@@ -83,6 +83,7 @@ describe('which powerplants an aircraft offers', () => {
     expect(voice(RANGER_ID, 'nitro')).toBe('two-stroke');
     expect(voice(RANGER_1800_ID, 'nitro')).toBe('two-stroke');
     expect(voice(PA18_ID, 'nitro')).toBe('four-stroke');
+    expect(voice(PA18_V2_ID, 'nitro')).toBe('four-stroke');
     expect(voice(J3_ID, 'nitro')).toBe('four-stroke');
     expect(voice(EXTRA_ID, 'nitro')).toBe('aerobatic');
     expect(voice(T28_ID, 'electric')).toBe('radial');
@@ -307,7 +308,7 @@ describe('battery', () => {
   const flown = (state: FlightState) => { const { engine: _used, ...rest } = state; return rest; };
 
   it('flies bit for bit as without a battery until its last fifth', () => {
-    for (const id of [RANGER_ID, RANGER_850_ID, RANGER_1800_ID, PA18_ID, J3_ID, T28_ID, EXTRA_ID]) {
+    for (const id of [RANGER_ID, RANGER_850_ID, RANGER_1800_ID, PA18_ID, PA18_V2_ID, J3_ID, T28_ID, EXTRA_ID]) {
       const model = built(id, 'electric');
       const old = bare(id);
       for (const used of [undefined, 0.75]) {

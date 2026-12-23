@@ -86,7 +86,7 @@ export function rod(start: Point, end: Point, radius: number, top = radius, face
 
 export function rotor(model: AirframeModel): void {
   const { propeller, parts, dimensions: { propeller: p } } = model;
-  const cub = model.dimensions.profile.textureStem === 'cub';
+  const cub = model.dimensions.profile.textureStem.startsWith('cub');
   const length = cub ? model.dimensions.noseX - p.stationX : p.hubLength * 2;
   const radius = cub ? .023 : p.hubRadius * 1.53;
   const rotor = propeller.getObjectByName('propellerBlades') as Mesh;

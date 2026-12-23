@@ -1139,12 +1139,15 @@ describe('the aircraft registry', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toEqual([
       'ranger-v2-1220',
       'pa18-super-cub-1700',
+      'pa18-super-cub-v2-1700',
       'extra-300-2000',
       'j3-1300',
       't28-1400',
       'f16-64',
       'ranger-850',
       'ranger-1800',
+      'p51d-1450',
+      'p51d-800',
     ]);
     // Each entry is the validated, frozen object the loader produces from that
     // file: the registry carries no second copy of any number.
@@ -1173,7 +1176,7 @@ describe('the aircraft registry', () => {
       /unknown aircraft id "pa18-super-cub-1800"/,
     );
     expect(() => aircraftById('pa18-super-cub-1800')).toThrow(
-      /ranger-v2-1220, pa18-super-cub-1700, extra-300-2000, j3-1300, t28-1400/,
+      /ranger-v2-1220, pa18-super-cub-1700, pa18-super-cub-v2-1700, extra-300-2000, j3-1300, t28-1400/,
     );
   });
 
@@ -1187,7 +1190,10 @@ describe('the aircraft registry', () => {
     const ranger = aircraftById('ranger-v2-1220');
     const pa18 = nextAircraft(ranger);
     expect(pa18.id).toBe('pa18-super-cub-1700');
-    const extra = nextAircraft(pa18);
+    const kit = nextAircraft(pa18);
+    expect(kit.id).toBe('pa18-super-cub-v2-1700');
+    expect(aircraftLabel(kit.aircraft)).toBe('Super Cub V2');
+    const extra = nextAircraft(kit);
     expect(extra.id).toBe('extra-300-2000');
     const j3 = nextAircraft(extra);
     expect(j3.id).toBe('j3-1300');
@@ -1204,7 +1210,10 @@ describe('the aircraft registry', () => {
     const large = nextAircraft(small);
     expect(large.id).toBe('ranger-1800');
     expect(aircraftLabel(large.aircraft)).toBe('Ranger · 1800 mm');
-    expect(nextAircraft(large).id).toBe('ranger-v2-1220');
+    const mustang = nextAircraft(large);
+    expect(aircraftLabel(mustang.aircraft)).toBe('Mustang P-51D · 1450 mm');
+    expect(nextAircraft(mustang).id).toBe('p51d-800');
+    expect(nextAircraft(nextAircraft(mustang)).id).toBe('ranger-v2-1220');
   });
 
   it('names the airframe in words, and falls back to its own name when it is not one of ours', () => {

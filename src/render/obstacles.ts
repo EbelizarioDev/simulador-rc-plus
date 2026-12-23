@@ -6,6 +6,7 @@ import { OBB } from 'three/addons/math/OBB.js';
 import type { ObstacleContact } from '../core/contact-damage';
 import { TIP_BREAK_FRACTION, type DamageZone, type LostPart } from '../core/damage';
 import { add, cross, dot, rotateBodyToWorld, rotateWorldToBody, sub, vec3, type Vec3 } from '../core/frames';
+import { gearAt } from '../core/gear';
 import type { FlightState } from '../core/simulation';
 import type { AirframeDimensions } from './geometry';
 import { attitudeToThree } from './frame';
@@ -75,7 +76,7 @@ function readMesh(mesh: Mesh, label:string, emit:(solid:Solid)=>void): void {
 /** Local axes are forward, up and right. Keep the space between the wheels,
  * below the tips and above the tail empty, even in a bank. */
 type Part = { zone:DamageZone; box:Box3; part?:LostPart|undefined; /** The whole remaining panel it belongs to. */ panel:Box3 };
-function airframeBoxes(d:AirframeDimensions, lost:readonly LostPart[] = []): Part[] {
+function airframeBoxes(d:AirframeDimensions, lost:readonly LostPart[] = [], legs = true): Part[] {
   const boxes: Part[] = [];
   const add = (zone:DamageZone,x:number,y:number,z:number,w:number,h:number,span:number,part?:LostPart) => {
     if (part && lost.includes(part)) return;
@@ -105,6 +106,8 @@ function airframeBoxes(d:AirframeDimensions, lost:readonly LostPart[] = []): Par
   // Approximate the swept propeller disc with two overlapping rectangles.
   if (propeller.intake) add('propeller',propeller.intake.x,propeller.intake.y*.75,0,.03,.045,.09);
   else for (const scale of [.62,1]) add('propeller',propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
+  // A folded wheel is inside the wing.
+  if (!legs) return boxes;
   for (const side of [-1,1]) {
     add('gear',gear.mainStationX,gear.axleY,side*gear.halfTrack,2*gear.wheelRadius,2*gear.wheelRadius,gear.wheelWidth,
       side<0?'mainLeft':'mainRight');
@@ -127,6 +130,7 @@ export class FieldObstacles {
   private readonly moving: {root:Object3D;label:string;reach:number}[] = [];
   private dimensions?:AirframeDimensions;
   private lost: readonly LostPart[] | undefined;
+  private legs = true;
   private boxes: readonly Part[] = [];
   private readonly candidates: Solid[] = [];
   private readonly from = new Vector3();
@@ -192,8 +196,10 @@ export class FieldObstacles {
       part.root.traverseVisible(node=>{if (node instanceof Mesh) readMesh(node,part.label,this.consider);});
     }
     if (!this.candidates.length) return none;
-    if (d!==this.dimensions || lost!==this.lost) {
-      this.boxes = airframeBoxes(d,lost);
+    const legs = gearAt(after) > .5;
+    if (d!==this.dimensions || lost!==this.lost || legs!==this.legs) {
+      this.boxes = airframeBoxes(d,lost,legs);
+      this.legs = legs;
       this.dimensions = d;
       this.lost = lost;
     }

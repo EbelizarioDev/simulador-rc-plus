@@ -25,9 +25,11 @@ Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha der
 
 El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
 
+Una flecha más adelante está el **Super Cub V2**, el mismo avión con las proporciones medidas en el kit: fuselaje delgado de costados planos, morro largo y estabilizador grande. Compáralos en **Inspeccionar → Perfil**. Su segunda pintura es amarilla con el rayo negro. Despega y aterriza como el primero, en unos 20 m con el primer punto de flaps. En tierra descansa con el morro más alto, unos 14°, porque su tren es más largo.
+
 ## Una vuelta con el Extra 300
 
-En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Extra 300**, de 2000 mm. Es un acrobático de ala media con puntas cuadradas, cabina larga, deriva alta y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Junto a las piezas eliges su pintura: **Blanco, rojo y azul** o **Azul y naranja**. En **Práctica → Misiones** usa su propia velocidad de salida; la escuela usa siempre el Ranger de serie.
+En el **Taller**, avanza tres flechas desde el Ranger para pasar por las dos Super Cub y llegar al **Extra 300**, de 2000 mm. Es un acrobático de ala media con puntas cuadradas, cabina larga, deriva alta y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Junto a las piezas eliges su pintura: **Blanco, rojo y azul** o **Azul y naranja**. En **Práctica → Misiones** usa su propia velocidad de salida; la escuela usa siempre el Ranger de serie.
 
 Los mandos tienen todo el recorrido de vuelo 3D y responden muy rápido. Para volarlo tranquilo con el teclado, activa **Teclado suave** con **V**: limita el recorrido al 40 %. Con radio o mando, usa movimientos cortos cerca del centro.
 
@@ -50,6 +52,8 @@ En el **Taller**, el Ranger tiene tres versiones: 850, 1220 y 1800 mm. La peque�
 | Flaps | El **Kit de flaps** se pone en el de 850 y el de 1220 mm. Los flaps se extienden poco a poco, levantan el morro y frenan el avión. |
 | Estructura | La **Balsa** es más ligera y ágil, pero aguanta menos golpes que la espuma. |
 | Motor | El **Eléctrico** responde al instante. El **Nitro** tiene más fuerza y pesa más; no está en el de 850 mm. |
+
+El Mustang tiene además **Depósitos**: un par bajo las alas, sin combustible, que pesan y frenan un poco.
 
 La Super Cub y el Cub clásico vienen con motor eléctrico y también admiten nitro. El Extra 300 viene con nitro. El T-28 tiene un solo motor, eléctrico con sonido radial.
 
@@ -106,3 +110,19 @@ Desde el T-28, pulsa una vez más la flecha derecha del **Taller**. Elige **Gris
 Empieza en la pista, con viento en calma. Da gas a fondo, mantén el eje y espera unos 45 km/h antes de levantar suavemente el morro. Reserva al menos 30 m para la carrera. En crucero prueba un 55 % de gas (unos 88 km/h). El ventilador entubado de 64 mm tarda en subir de vueltas y no sopla sobre la cola. Evita quedarte lento: la pérdida en vuelo recto ronda los 39 km/h.
 
 Para aterrizar, entra a unos 50 km/h con un cuarto de gas y corrige la senda con tiempo. Recoge suavemente al llegar al suelo. Si vas a dar otra vuelta, abre gas antes de tirar. La batería dura unos 2 min 20 s a fondo en la simulación; no esperes al aviso para volver. Si se daña la toma de aire y pierdes el empuje, baja el morro y planea.
+
+## El Mustang y su tren retráctil
+
+La última flecha del **Taller** elige el **Mustang P-51D**, en 1450 y 800 mm. En **Decoración** hay cinco, las mismas en los dos tamaños: **Duchess Arlene**, la de fábrica, **Big Beautiful Doll**, **Petie 2nd**, **Old Crow** y **Kimberly Kaye**. Cambiarla no reinicia el vuelo.
+
+El de 1450 mm es rápido y pesado, con flaps y tren retráctil. El de 800 mm es ligero, de tren fijo y sin flaps.
+
+1. Alinea el avión con la pista y acelera a fondo. Corrige con **A** y **D**: es de rueda de cola.
+2. A unos 45 km/h tira con suavidad y deja que suba.
+3. Pulsa **,** (coma) o el botón **Tren abajo**. Las ruedas se pliegan hacia dentro en 4 segundos y el avión gana velocidad. En tierra el tren no se recoge.
+4. Antes de la final pulsa otra vez y espera a leer **Tren abajo**. Si bajas despacio y cerca del suelo con el tren arriba, un aviso te lo recuerda.
+5. Pon los flaps, entra a unos 45–50 km/h y toca con las ruedas principales.
+
+Si olvidas el tren, el avión se arrastra sobre la panza: se rompe la hélice y el resto suele aguantar. Con el avión en la panza el tren no puede levantarlo; pulsa **R** para volver a la pista con las ruedas abajo.
+
+El de 800 mm no lleva luces, porque su ficha no las menciona. El de 1450 mm tiene luces de navegación y un faro en el ala izquierda.

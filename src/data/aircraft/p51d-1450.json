@@ -1,0 +1,229 @@
+{
+  "name": "P-51D 1450 mm",
+  "notes": "See docs/calibration/p51d.md for sources and uncertainty.",
+  "geometry": {
+    "provenance": "estimated",
+    "wingspan": 1.45,
+    "wingArea": 0.354,
+    "overallLength": 1.24,
+    "horizontalTailSpan": 0.505,
+    "horizontalTailArea": 0.062,
+    "verticalTailArea": 0.026,
+    "assumption": "PUBLISHED span, length and wing area (35.4 dm2). ESTIMATED tail: planform read off the manual's three-view (figures 76 and 77), scaled to the model, within 10 percent. See docs/calibration/p51d.md."
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "Arms from the CG to the tail quarter chords, read off the manual's three-view, within 5 percent. See docs/calibration/p51d.md for the values, uncertainties and verification method.",
+    "horizontalTailMomentArm": 0.61,
+    "verticalTailMomentArm": 0.66
+  },
+  "mass": {
+    "provenance": "published",
+    "assumption": "V8 manual, page 29: about 2350 g, CG 110 mm behind the leading edge where it meets the fuselage. The range of 5 mm each way is an estimate.",
+    "allUpMass": 2.35,
+    "cgFromLeadingEdge": {
+      "min": 0.105,
+      "nominal": 0.11,
+      "max": 0.115
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "Seven stations: the motor and the battery at their class weight, each wing with the leg and the wheel it carries, the rest shared like the T-28's and balanced on the published CG. Inertia within 30 percent. See docs/calibration/p51d.md for the values, uncertainties and verification method.",
+    "items": [
+      {
+        "label": "wingLeft",
+        "mass": 0.27,
+        "offset": {
+          "x": 0,
+          "y": -0.36,
+          "z": 0
+        }
+      },
+      {
+        "label": "wingRight",
+        "mass": 0.27,
+        "offset": {
+          "x": 0,
+          "y": 0.36,
+          "z": 0
+        }
+      },
+      {
+        "label": "fuselage",
+        "mass": 0.56,
+        "offset": {
+          "x": -0.02,
+          "y": 0.0,
+          "z": 0
+        }
+      },
+      {
+        "label": "tail",
+        "mass": 0.135,
+        "offset": {
+          "x": -0.58,
+          "y": 0.0,
+          "z": 0
+        }
+      },
+      {
+        "label": "motor",
+        "mass": 0.2,
+        "offset": {
+          "x": 0.33,
+          "y": 0.0,
+          "z": -0.005
+        }
+      },
+      {
+        "label": "battery",
+        "mass": 0.28,
+        "offset": {
+          "x": 0.08,
+          "y": 0.0,
+          "z": 0.02
+        }
+      },
+      {
+        "label": "systems",
+        "mass": 0.635,
+        "offset": {
+          "x": 0,
+          "y": 0.0,
+          "z": 0.03
+        }
+      }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Aspect ratio 5.9 gives the slope. The thin, laminar-looking section stops earlier and lets go faster than the T-28's thick one. Within 15 percent. See docs/calibration/p51d.md for the values, uncertainties and verification method.",
+    "cl0": 0.16,
+    "clAlphaPerRad": 4.4,
+    "clMax": 1.15,
+    "alphaStall": 0.225,
+    "postStallSlopePerRad": -1.5
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "With the gear down, like the fixed-gear aircraft: a slim nose and thin wing against the T-28's radial cowl. gear.retract gives the share that goes with the wheels. Within 30 percent, settled by a timed glide. See docs/calibration/p51d.md for the values, uncertainties and verification method.",
+    "cd0": 0.04,
+    "oswaldEfficiency": 0.78
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Class estimate from t28-1400, with less dihedral effect for 5 degrees against its 8. See docs/calibration/p51d.md for the values, uncertainties and verification method.",
+    "clBetaPerRad": -0.07,
+    "cnBetaPerRad": 0.09,
+    "rollDampingPerRad": -0.46,
+    "pitchDampingPerRad": -6.5,
+    "yawDampingPerRad": -0.11
+  },
+  "control": {
+    "provenance": "estimated",
+    "assumption": "PUBLISHED throws, manual pages 19 and 20: aileron 17 and 28 mm, elevator 24 and 40, rudder 21 and 25, flaps 22 and 45. The chords that turn them into angles are estimated. Ailerons and elevator are flown on the low rate the manual gives for normal flying.",
+    "maxDeflectionMm": {
+      "aileron": {
+        "low": 17,
+        "high": 28
+      },
+      "elevator": {
+        "low": 24,
+        "high": 40
+      },
+      "rudder": {
+        "low": 21,
+        "high": 25
+      }
+    },
+    "flownRate": {
+      "aileron": "low",
+      "elevator": "low",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Widest point of each surface, where the manual says to measure the throw, read off its three-view within 10 percent. Verify hinge to trailing edge with a ruler.",
+      "aileron": 0.05,
+      "elevator": 0.061,
+      "rudder": 0.087
+    },
+    "flaps": {
+      "provenance": "estimated",
+      "assumption": "PUBLISHED throws, 22 mm at mid and 45 mm at full, measured at the fuselage side. ESTIMATED chord and span from the three-view, within 10 percent. PITCH, provisional: the same rule as every other aircraft (NET_FLAP_DOWNWASH in src/core/aero.ts).",
+      "controlSurfaceChordM": 0.079,
+      "spanwiseFraction": 0.57,
+      "settingsMm": {
+        "takeoff": 22,
+        "landing": 45
+      }
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "Published 4250-KV540 on 4S. ESTIMATED pull of 1.05 times the weight, within 20 percent. designRpm sets where the thrust ends: 6560 loaded rpm (82 percent of KV times 14.8 V, the T-28's share) times 1.3, because the blades keep pulling past their geometric pitch and the motor unloads in flight. Settled by a pull test and a timed pass.",
+    "thrustToWeightRatio": 1.05,
+    "responseTimeConstantSeconds": 0.05,
+    "designRpm": 8530,
+    "cruiseThrottleFraction": 0.5
+  },
+  "prop": {
+    "provenance": "published",
+    "diameter": 0.3556,
+    "pitch": 0.2032,
+    "blades": 4,
+    "assumption": "V8 manual, page 29: 14 x 8 inches, four blades."
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "Actuator disc like the other aircraft. See docs/calibration/p51d.md for the values, uncertainties and verification method."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Wheel stations, track and heights read off the manual's three-view, within 10 percent. Retracts, a steerable retractable tail wheel and inner doors are PUBLISHED equipment. Rolling and grip like the trainer's.",
+    "layout": "taildragger",
+    "mainWheelArmAheadOfCg": 0.062,
+    "tailWheelArmBehindCg": 0.552,
+    "halfTrack": 0.235,
+    "wheelRadius": 0.041,
+    "tailWheelRadius": 0.0165,
+    "axleHeightBelowCg": 0.186,
+    "tailWheelAxleHeightBelowCg": 0.093,
+    "tyreFrictionCoefficient": 0.6,
+    "rollingResistanceCoefficient": 0.03,
+    "brakeTorquePerWheelNm": 0.12,
+    "steeringLimitRad": 0.35,
+    "retract": {
+      "provenance": "estimated",
+      "assumption": "PUBLISHED equipment: electric mains that fold inward, retractable tail wheel and inner doors, driven by a sequencer the parts list calls 6 sec. ESTIMATED: 4 s for the legs and the doors, a quarter of the gear-down CD0 for the wheels and legs, and the belly 115 mm below the CG at the wing. Settled with a stopwatch, a timed glide each way and a ruler.",
+      "travelSeconds": 4,
+      "cd0Share": 0.25,
+      "bellyDropM": 0.115
+    }
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "aerodynamicCentreFraction is counted from the published CG datum, the leading edge where it meets the fuselage. The root kink reaches so far forward that the quarter of the mean aerodynamic chord lies 114 mm behind it on the 1450, 0.467 of the mean chord; the long nose and the propeller take 0.047 off. Derived from the three-view. The remaining factors are class estimates. See docs/calibration/p51d.md for the values, uncertainties and verification method. The aileron one is held a quarter under the T-28's, so that the low rate rolls it at about 190 degrees a second and not faster than the aerobatic model.",
+    "tailLiftSlopePerRad": 3.5,
+    "downwashReduction": 0.6,
+    "aerodynamicCentreFraction": 0.42,
+    "elevatorEffectiveness": 0.5,
+    "aileronEffectiveness": 0.42,
+    "rudderEffectiveness": 0.45,
+    "aileronSpanFraction": 0.42,
+    "sideForcePerRad": -0.35
+  },
+  "powerplant": {
+    "provenance": "estimated",
+    "assumption": "Provisional. 2600 mAh over about 50 A gives three minutes at full throttle; the published flight is about 8 minutes of mixed flying. The kit is electric and is heard as its motor and four-blade propeller. Settled by a timed flight and the charger's reading.",
+    "kind": "electric",
+    "voice": "outrunner",
+    "fullThrottleSeconds": 180,
+    "addedDryMassKg": 0,
+    "fuelMassKg": 0,
+    "idleThrustFraction": 0,
+    "idleLagFactor": 1,
+    "lateThrustLoss": 0.2
+  }
+}

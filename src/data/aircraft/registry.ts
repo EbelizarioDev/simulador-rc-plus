@@ -33,15 +33,20 @@ import trojanParameters from './t28-1400.json' with { type: 'json' };
 import extraParameters from './extra-300-2000.json' with { type: 'json' };
 import pa18Parameters from './pa18-super-cub-1700.json' with { type: 'json' };
 import f16Parameters from './f16-64.json' with { type: 'json' };
+import pa18V2Parameters from './pa18-super-cub-v2-1700.json' with { type: 'json' };
 import rangerParameters from './ranger-v2-1220.json' with { type: 'json' };
 import ranger850Parameters from './ranger-850.json' with { type: 'json' };
 import ranger1800Parameters from './ranger-1800.json' with { type: 'json' };
+import mustang1450Parameters from './p51d-1450.json' with { type: 'json' };
+import mustang800Parameters from './p51d-800.json' with { type: 'json' };
 
 /** The id of the owner's Ranger, the airframe the project started with. */
 export const RANGER_ID = 'ranger-v2-1220';
 
 /** The id of the owner's second aircraft, the taildragger with flaps. */
 export const PA18_ID = 'pa18-super-cub-1700';
+/** The same kit redrawn from its own manual and photographs. */
+export const PA18_V2_ID = 'pa18-super-cub-v2-1700';
 
 /** The id of the third aircraft, the 2 m Extra 300. */
 export const EXTRA_ID = 'extra-300-2000';
@@ -53,6 +58,10 @@ export const F16_ID = 'f16-64';
 /** The Ranger's other two sizes. Only the 1800 has flaps. */
 export const RANGER_850_ID = 'ranger-850';
 export const RANGER_1800_ID = 'ranger-1800';
+
+/** The Mustang's two sizes. Only the 1450 folds its gear and has flaps. */
+export const MUSTANG_1450_ID = 'p51d-1450';
+export const MUSTANG_800_ID = 'p51d-800';
 
 /** One model sold in several sizes, which a menu can offer as a single choice. */
 export interface FamilyRef {
@@ -85,6 +94,7 @@ export interface AircraftEntry {
 }
 
 const RANGER_FAMILY: FamilyRef = { id: 'ranger', label: 'Ranger' };
+const MUSTANG_FAMILY: FamilyRef = { id: 'p51d', label: 'Mustang P-51D' };
 
 /**
  * The airframes this project flies, in the order the selector cycles them.
@@ -95,12 +105,15 @@ const RANGER_FAMILY: FamilyRef = { id: 'ranger', label: 'Ranger' };
 const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters, family: RANGER_FAMILY, version: '1220 mm' },
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
+  { id: PA18_V2_ID, label: 'Super Cub V2', payload: pa18V2Parameters },
   { id: EXTRA_ID, label: 'Extra 300', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
   { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },
   { id: F16_ID, label: 'F-16', payload: f16Parameters },
   { id: RANGER_850_ID, label: 'Ranger · 850 mm', payload: ranger850Parameters, family: RANGER_FAMILY, version: '850 mm' },
   { id: RANGER_1800_ID, label: 'Ranger · 1800 mm', payload: ranger1800Parameters, family: RANGER_FAMILY, version: '1800 mm' },
+  { id: MUSTANG_1450_ID, label: 'Mustang P-51D · 1450 mm', payload: mustang1450Parameters, family: MUSTANG_FAMILY, version: '1450 mm' },
+  { id: MUSTANG_800_ID, label: 'Mustang P-51D · 800 mm', payload: mustang800Parameters, family: MUSTANG_FAMILY, version: '800 mm' },
 ];
 
 /**

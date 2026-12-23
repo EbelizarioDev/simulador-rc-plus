@@ -88,7 +88,7 @@ describe('the aircraft of a pilot', () => {
   });
 
   it('is named shortly, with its size, and never twice the same', () => {
-    expect(AIRCRAFT_REGISTRY.map(aircraftName)).toEqual(['Ranger V2 1220', 'PA-18 Super Cub 1700', 'Extra 300',
-      'Cub clásico 1300', 'Warbird T-28 1400', 'F-16', 'Ranger 850', 'Ranger 1800']);
+    expect(AIRCRAFT_REGISTRY.map(aircraftName)).toEqual(['Ranger V2 1220', 'PA-18 Super Cub 1700', 'Super Cub V2', 'Extra 300',
+      'Cub clásico 1300', 'Warbird T-28 1400', 'F-16', 'Ranger 850', 'Ranger 1800', 'Mustang P-51D 1450', 'Mustang P-51D 800']);
   });
 });
