@@ -13,7 +13,7 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 
 ## Tasks
 
-- [ ] T1. Super Cub (S1, S6)
+- [ ] T1. Super Cub (S1, S6). Referencias: fotos `build/diseno/pa18/ref-*` y `recortes.png`; visor `build/revision/modelos/visor.mjs`; estado anterior en `cub-antes-cerca.png`
 - [ ] T2. P-51 (S2, S6)
 - [ ] T3. F-16 (S3, S6)
 - [ ] T4. Twin Otter (S4, S6)
@@ -23,3 +23,4 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 
 L1. «Hoy vamos a trabajar exclusivamente en los modelos y el nuevo escenario, además de hacerle un revamp al supercub que se vea como el original. De ahí trabajaremos con los issues, y por último todos los demás. En resumen, vamos a hacer el punto 6, 7, 8, 9 y 12. Toma el orden que quieras pero cada vez que acabemos un punto necesito que ya que esté probado subirlo directamente a sites y github.» Autoriza publicar cada punto (Sites, `plus` y `main`). Después: issues #3, #4 y #5, y luego el resto.
 L2. Orden elegido: Super Cub, P-51, F-16, Twin Otter, presa. La primera publicación incluye la hora del día y el volumen (`80b596e`).
+L3. T1, comparación con las fotos del modelo de FMS (el «original» de la decoración N3817Z). Diferencias a corregir en `src/render/cub*.ts`, sin tocar física ni datos: (a) capó gris mate y liso, con el límite gris/blanco curvo que llega al parabrisas por arriba, sin caras ni ranuras; tomas ovaladas más grandes a los lados del cono; flecha negra lateral sobre el límite; (b) parabrisas negro continuo hasta el borde del ala, sin la esquina blanca, separado de la primera ventana por un pilar blanco inclinado y paralelo; tres ventanas y la trasera en D; (c) borde de ataque negro más ancho, cerca de 36 mm, con un filete gris detrás y las puntas negras solo por delante; (d) cuervo lateral y de la deriva más grandes y limpios: pico grueso, ojo blanco con ceja y plumas afiladas hacia atrás; (e) montañas en facetas grises claras y definidas sobre un campo gris claro, panza blanca; la franja negra termina nítida en la cola; (f) matrícula N3817Z condensada y gruesa, negra con contorno blanco; (g) quitar los tornillos que sobresalen del ala y poner blancas las abrazaderas de los montantes. La segunda pintura amarilla se conserva. Fin plano y proporciones contra `build/diseno/pa18/plano.png`.
