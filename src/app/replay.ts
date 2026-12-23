@@ -103,6 +103,7 @@ export class ReplayTimeline {
       velocity: vector(a.velocity, b.velocity, t), attitude: attitude(a.attitude, b.attitude, t),
       rates: vector(a.rates, b.rates, t), thrust: mix(a.thrust, b.thrust, t),
       ...(b.flap === undefined ? {} : { flap: mix(a.flap ?? b.flap, b.flap, t) }),
+      ...(b.gear === undefined ? {} : { gear: mix(a.gear ?? 1, b.gear, t) }),
       ...(a.engine === undefined ? {} : { engine: a.engine }) };
   }
 }

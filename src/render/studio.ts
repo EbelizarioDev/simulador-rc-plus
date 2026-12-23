@@ -10,7 +10,7 @@ import { ContactShade } from './contact-shade';
 import type { AirframeModel } from './airframe';
 
 export type Viewpoint = 'three' | 'side' | 'front' | 'top' | 'nose' | 'gear' | 'rear' | 'below';
-type Axis = Exclude<keyof ControlInputs, 'flap'>;
+type Axis = Exclude<keyof ControlInputs, 'flap' | 'gearUp'>;
 type Area = { left: number; top: number; width: number; height: number };
 // View angles and projected envelope in spans. Viewed from behind, positive
 // right stick movement and the starboard wing are on the right of the screen.

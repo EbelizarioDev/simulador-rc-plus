@@ -34,6 +34,7 @@ import {
 } from '../core/frames';
 import { clearances, type WheelId } from '../core/ground';
 import { flapsAt } from '../core/flaps';
+import { gearAt, standingAirframe } from '../core/gear';
 import type { FlightState } from '../core/simulation';
 
 /**
@@ -76,6 +77,8 @@ export interface Readings {
   readonly controls: ControlInputs;
   /** Where the flaps are, 0..1. They run after the lever in `controls`. */
   readonly flap: number;
+  /** Where a retractable gear is, 1 down and 0 up. Always 1 on a fixed one. */
+  readonly gear: number;
   /** Wheel brake, 0 = rolling free, 1 = full pedal. */
   readonly brakes: number;
   /** Motor thrust actually produced, newtons. */
@@ -105,7 +108,8 @@ export function readingsFrom(
   const wind = air.windAt(state.time);
   const airRelative = sub(state.velocity, wind);
   const alpha = angleOfAttack(rotateWorldToBody(state.attitude, airRelative));
-  const heights = clearances(aircraft, state);
+  // Without its legs down the lowest thing is the belly.
+  const heights = clearances(standingAirframe(aircraft, gearAt(state)), state);
   const wheels = {} as Record<WheelId, boolean>;
   const ids = wheelIds(aircraft);
   let lowest = Number.POSITIVE_INFINITY;
@@ -137,6 +141,7 @@ export function readingsFrom(
     stallSpeedMs,
     controls,
     flap: flapsAt(state, controls),
+    gear: gearAt(state),
     brakes,
     thrust: state.thrust,
     wind,

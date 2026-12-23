@@ -72,6 +72,8 @@ export interface ControlInputs {
   readonly throttle: number;
   /** Flap lever, 0 = clean and 1 = the group's longest declared setting. */
   readonly flap?: number;
+  /** The gear switch: true asks for the legs up. Ignored by an airframe whose gear is fixed. */
+  readonly gearUp?: boolean;
 }
 
 /** Sticks centred, throttle closed, flaps up. */

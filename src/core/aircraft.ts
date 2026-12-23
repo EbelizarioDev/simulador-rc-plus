@@ -267,11 +267,23 @@ export interface GearParams extends Sourced {
   readonly brakeTorquePerWheelNm: number;
   /** Stop-to-stop steer angle of the wheel the pedal turns, radians. */
   readonly steeringLimitRad: number;
+  /** Legs that fold away in flight. Absent on a fixed gear. */
+  readonly retract?: RetractParams;
   /**
    * Never in a data file: the wheels this flight has lost, how far the belly hangs below the CG, and
    * the other points it may now come to rest on (a wing, the spinner).
    */
   readonly torn?: { readonly wheels: readonly WheelId[]; readonly bellyDrop: number; readonly rests: readonly Vec3[] };
+}
+
+/** An electric retractable gear. `src/core/gear.ts` moves it. */
+export interface RetractParams extends Sourced {
+  /** From locked down to up, or back, doors included. */
+  readonly travelSeconds: number;
+  /** Share of the airframe's CD0, which is written with the wheels out, that goes with them. */
+  readonly cd0Share: number;
+  /** The belly below the CG, where it lands without wheels. */
+  readonly bellyDropM: number;
 }
 
 /**
@@ -824,6 +836,8 @@ function normaliseGear(raw: Record<string, unknown>): GearParams {
     tailWheelAxleHeightBelowCg = drop;
   }
 
+  if (gear.retract !== undefined) validateRetract(gear.retract, axleHeightBelowCg);
+
   // The raw group is carried through (it holds the provenance, the assumption and
   // any documented extra sub-group such as the Ranger's own `noseGearBox`), with
   // the layout's arms stated and the other layout's arms `NaN`.
@@ -843,6 +857,20 @@ function normaliseGear(raw: Record<string, unknown>): GearParams {
     brakeTorquePerWheelNm,
     steeringLimitRad,
   });
+}
+
+function validateRetract(raw: unknown, axleHeightBelowCg: number): void {
+  if (raw === null || typeof raw !== 'object') fail('gear retract must be a group');
+  const retract = raw as Partial<RetractParams>;
+  if (!PROVENANCES.includes(retract.provenance as Provenance)) fail('gear retract has an invalid or missing provenance');
+  if (retract.provenance === 'estimated' && !retract.assumption) fail('gear retract is estimated but states no assumption');
+  if (!isPositive(retract.travelSeconds)) fail('gear retract travelSeconds must be positive');
+  if (!(typeof retract.cd0Share === 'number' && retract.cd0Share >= 0 && retract.cd0Share < 1)) {
+    fail('gear retract cd0Share must be inside 0..1');
+  }
+  if (!isPositive(retract.bellyDropM) || retract.bellyDropM >= axleHeightBelowCg) {
+    fail('gear retract bellyDropM must be positive and above the axles');
+  }
 }
 
 /**
