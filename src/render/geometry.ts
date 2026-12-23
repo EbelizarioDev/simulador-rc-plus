@@ -109,6 +109,7 @@ import { engineOffsets } from '../core/twin';
 import { gearStations,
   thrustAxisOffset, meanChord, type Aircraft } from '../core/aircraft';
 import { restHeight } from '../core/ground';
+import { TWIN_OTTER_PROFILE } from './otter-shape';
 import { CUB_V2_PROFILE } from './super-cub-v2-shape';
 
 /* -------------------------------------------------------------------------- */
@@ -2702,14 +2703,7 @@ export const MUSTANG_800_PROFILE: ShapeProfile = {
 
 /** Profiles that reuse another airframe's generated images instead of owning a set. */
 const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [
-  RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE, CUB_V2_PROFILE, F16_PROFILE,
-  {
-    ...RANGER_PROFILE, aircraftNamePrefix: 'Twin Otter', textureStem: 'twinOtter', label: 'Twin Otter · 1450 mm',
-    fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: .09, heightToWingspan: .093 },
-    wing: { ...RANGER_PROFILE.wing, chordToSpan: .1, taperRatio: 1, dihedralRad: .023, midPlaneToLength: .057 },
-    cabin: { ...RANGER_PROFILE.cabin, layout: { ...RANGER_PROFILE.cabin.layout,
-      wingLeadingEdge: .484 / 1.457, roofFront: .332, frontRamp: .22, rearRamp: .54 } },
-  },
+  RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE, CUB_V2_PROFILE, F16_PROFILE, TWIN_OTTER_PROFILE,
 ];
 
 export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];

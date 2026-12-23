@@ -1,6 +1,6 @@
 {
   "toWingspan": 0.033,
-  "byName": { "Extra 300": 0.063, "T-28": 0.083, "P-51D": 0.079, "F-16": 0.095, "Twin Otter": 0.074 },
+  "byName": { "Extra 300": 0.063, "T-28": 0.083, "P-51D": 0.079, "F-16": 0.095, "Twin Otter": 0.08 },
   "legsOnWing": ["T-28", "P-51D"],
   "assumption": "`legsOnWing` names the aircraft whose main legs hang from the wing and leave with it; the others carry them on the fuselage. Belly below the CG over the wingspan, for an airframe that has lost a wheel. Read off the drawn fuselage of every model: the five high wings sit within 0.002 of the first number, the low wings hang their CG higher over the belly and are matched by the start of their name."
 }
