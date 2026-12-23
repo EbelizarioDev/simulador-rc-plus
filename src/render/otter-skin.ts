@@ -77,9 +77,9 @@ if (isle) {
   paint = mix(paint,scarlet,edge(cheat-h));
   paint = mix(paint,navy,edge(cheat-7.5-h));
   paint = mix(paint,navy,edge(s-836.-.25*(h-70.))*edge(h-cheat-1.));
-  paint = mix(paint,gold,line(h-wave,1.6)*edge(s-50.));
+  paint = mix(paint,gold,line(h-wave,2.)*edge(s-50.));
   paint = mix(paint,gold,art(vec4(0.,1.,0.,0.))*edge(s-280.)*edge(380.-s));
-  paint = mix(paint,night,art(vec4(0.,0.,1.,0.))*edge(s-690.)*edge(760.-s));
+  paint = mix(paint,night,art(vec4(0.,0.,1.,0.))*edge(s-660.)*edge(775.-s));
 } else {
   paint = foam;
   paint = mix(paint,mist,edge(h-${ramp('s',BAND)})*edge(s-72.));
@@ -152,7 +152,7 @@ if (isle) {
   paint = mix(paint,scarlet,line(s-hinge,5.6)*edge(h-44.));
   float cheat = ${ramp('s',CHEAT)}, wave = ${ramp('s',WAVE)};
   paint = mix(paint,scarlet,line(h-cheat+3.8,3.7)*edge(hinge+5.-s));
-  paint = mix(paint,gold,line(h-wave,s > 960. ? 2.4 : 1.6));
+  paint = mix(paint,gold,line(h-wave,s > 960. ? 2.7 : 2.));
   paint = mix(paint,gold,art(vec4(0.,1.,0.,0.))*edge(h-120.));
 } else {
   paint = foam;

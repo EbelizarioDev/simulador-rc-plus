@@ -42,12 +42,12 @@ export function otterMarks(): DataTexture {
   return sheet ??= letteringSheet('Twin Otter',(side) => {
     emblem(side,252,3,57);
     emblem(side,951,211,78);
-    name(side,957,178,27);
+    name(side,960,176,37);
     name(side,330,-8,24);
-    const text = 14, x = atS(724), y = atH(62);
-    side.write('PJ',x-side.reads*.0165,y,text/1000,{ ink: 2, weight: .2 });
-    side.write('WIL',x+side.reads*.0185,y,text/1000,{ ink: 2, weight: .2 });
-    side.mark([x-side.reads*.0035,y],[x+side.reads*.0015,y],.0014,2,true);
+    const text = 18, x = atS(716), y = atH(62);
+    side.write('PJ',x-side.reads*.0212,y,text/1000,{ ink: 2, weight: .2 });
+    side.write('WIL',x+side.reads*.0238,y,text/1000,{ ink: 2, weight: .2 });
+    side.mark([x-side.reads*.0048,y],[x+side.reads*.0022,y],.0018,2,true);
     side.write('CLOSED',atS(612),atH(33),.0024,{ ink: 3, weight: .2 });
     side.write('OPEN',atS(612),atH(21),.0024,{ ink: 3, weight: .2 });
   });

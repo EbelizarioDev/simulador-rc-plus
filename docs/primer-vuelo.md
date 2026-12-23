@@ -126,3 +126,13 @@ El de 1450 mm es rápido y pesado, con flaps y tren retráctil. El de 800 mm es 
 Si olvidas el tren, el avión se arrastra sobre la panza: se rompe la hélice y el resto suele aguantar. Con el avión en la panza el tren no puede levantarlo; pulsa **R** para volver a la pista con las ruedas abajo.
 
 El de 800 mm no lleva luces, porque su ficha no las menciona. El de 1450 mm tiene luces de navegación y un faro en el ala izquierda.
+
+## El bimotor: Twin Otter
+
+La flecha después del Mustang en el **Taller** elige el **Twin Otter**, de 1450 mm. En **Decoración** hay dos: **Rojo y blanco**, la de fábrica, y **Azul del Caribe**. Tiene tren triciclo fijo y flaps. Las dos hélices giran en sentidos opuestos, así que con ambos motores no se desvía al dar gas.
+
+1. Pon el primer punto de flaps con **F** y acelera a fondo. A unos 50 km/h tira con decisión: el empuje va alto y carga la rueda de nariz. Despega en unos 15 m.
+2. Recoge los flaps y baja a medio gas. Vuela solo a unos 72 km/h.
+3. Para aterrizar, pon todos los flaps, entra a unos 45 km/h con un cuarto de gas y toca con las ruedas principales.
+
+Para practicar con un motor parado, usa **Emergencias**. El avión se va hacia el lado del motor muerto: pisa el timón contrario, nivela las alas y baja el gas si hace falta. A medio gas basta cerca de un tercio del timón. Por debajo de unos 46 km/h con el otro motor a fondo, el timón no alcanza: baja el morro y gana velocidad.

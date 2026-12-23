@@ -149,7 +149,7 @@ it('loses engine, propeller and cowl with a wing, all in the piece that falls', 
 });
 
 it('replays a stopped engine: its propeller stays still while the other turns', () => {
-  const frame = (time: number, leftShare: number) => ({ state: { ...trimmedState(aircraft), time, leftShare } });
+  const frame = (time: number, leftShare: number) => ({ state: { ...trimmedState(aircraft), time, leftShare }, damage: createDamageState(), controls: controls(), instruments: {} });
   const timeline = new ReplayTimeline([frame(0, 0), frame(1, 0)] as never);
   timeline.seek(.5);
   const pose = timeline.pose(), model = buildFlightModel(aircraft), right = model.group.getObjectByName('rightPropeller')!;
