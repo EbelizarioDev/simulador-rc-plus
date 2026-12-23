@@ -10,7 +10,7 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 - Ocho lugares de salida por campo, en el inicio y en Práctica → Campo; R vuelve al elegido (`95fb9aa`). En las salas, zona elegida y lugar propio según el número de piloto, sin cambios en el servidor. La carrera, las lecciones y las misiones conservan su salida.
 - TypeScript, 2141 pruebas aprobadas y 3 omitidas, 11 de servidor. Dos navegadores en una sala local. Revisión independiente sin bloqueos.
 - Prototipo en `dist/Simulador-RC-Plus.html`, copia anterior en `build/revision/pre-aparicion-zX3B/dist`. Pendiente del piloto: volarlo, mapa pequeño para elegir el punto, actualizar Sites. Pidió recordar el punto al cerrar (hecho) y subir `plus` a GitHub.
-- Después: silenciador del Ranger de 1220 al costado del capó, salida con poco combustible (Práctica → Ajustes) y casillas de flaps y frenos. **Siguiente sesión: nuevo modelo de daños por piezas**, primero de la sección 5 de `docs/plan-plus.md`; confirmar antes la lámina con el piloto. Luego, sonido de motores. Su reloj va una hora por detrás del de esta máquina.
+- Después: silenciador del Ranger de 1220 al costado del capó, salida con poco combustible (Práctica → Ajustes) y casillas de flaps y frenos. **Siguiente sesión: nuevo modelo de daños por piezas**, primero de la sección 5 de `docs/plan-plus.md`; el piloto ya confirmó la lámina, con el control de profundidad solo parcial tras un golpe de cola. Luego, sonido de motores. Su reloj va una hora por detrás del de esta máquina.
 
 **22 de diciembre de 2026 · Daños progresivos y silenciador nitro.** Rama `plus`, solo en local: la versión 4 de Sites es anterior. Detalle y pruebas en [danos-progresivos](tasks/danos-progresivos.md).
 
