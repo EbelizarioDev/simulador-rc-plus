@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Aircraft } from '../../src/core/aircraft';
 import {
-  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, T28_ID, aircraftById,
+  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, T28_ID, aircraftById,
 } from '../../src/data/aircraft/registry';
 import { composeAircraft, factoryParts, partOptions } from '../../src/data/config/parts';
 import {
@@ -164,6 +164,7 @@ describe('the garage panel', () => {
     [T28_ID, 'Warbird T-28', '2,45 kg', /Ala baja.*Triciclo.*Flaps de 3 posiciones/],
     [EXTRA_ID, 'Extra 300', '6,00 kg', /Ala media.*Rueda de cola.*Sin flaps/],
     [PA18_ID, 'PA-18 Super Cub', '2,10 kg', /Ala alta.*Rueda de cola.*Flaps de 3 posiciones/],
+    [PA18_V2_ID, 'Super Cub V2', '2,10 kg', /Ala alta.*Rueda de cola.*Flaps de 3 posiciones/],
   ])('shows %s with its own figures and features, and only its engine as a part', (id, name, mass, features) => {
     const { selector, content, labels } = panel();
     selector.chooseAircraft(id);
@@ -176,7 +177,7 @@ describe('the garage panel', () => {
   });
 
   it.each([
-    [PA18_ID, 'Eléctrico', 'Nitro'], [J3_ID, 'Eléctrico', 'Nitro'], [EXTRA_ID, 'Nitro', 'Eléctrico'],
+    [PA18_ID, 'Eléctrico', 'Nitro'], [PA18_V2_ID, 'Eléctrico', 'Nitro'], [J3_ID, 'Eléctrico', 'Nitro'], [EXTRA_ID, 'Nitro', 'Eléctrico'],
   ])('%s comes with %s and can be given the other engine', (id, factory, other) => {
     const { root, selector, options, pick, changes } = panel();
     selector.chooseAircraft(id);
@@ -228,14 +229,14 @@ describe('the garage panel', () => {
 describe('walking the garage', () => {
   it('stops once per family, says where it is and wraps both ways', () => {
     const { selector } = panel();
-    expect(selector.heading).toMatchObject({ name: 'Ranger', position: 1, total: 6 });
+    expect(selector.heading).toMatchObject({ name: 'Ranger', position: 1, total: 7 });
     expect(selector.heading.role).toBe('Entrenador · ala alta');
     selector.step(-1);
-    expect(selector.heading).toMatchObject({ name: 'Mustang P-51D', position: 6 });
+    expect(selector.heading).toMatchObject({ name: 'Mustang P-51D', position: 7 });
     selector.step(1);
     expect(selector.heading.position).toBe(1);
-    const seen = [1, 2, 3, 4, 5, 6].map(() => { selector.step(1); return selector.heading.name; });
-    expect(new Set(seen).size).toBe(6);
+    const seen = [1, 2, 3, 4, 5, 6, 7].map(() => { selector.step(1); return selector.heading.name; });
+    expect(new Set(seen).size).toBe(7);
     expect(seen.at(-1)).toBe('Ranger');
   });
 

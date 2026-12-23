@@ -99,8 +99,85 @@ Solo cambia lo visible en `src/render/cub*.ts`; ala, cola, bisagras, tren y fís
 
 - **La cabina del kit está unos 60 mm más atrás respecto al capó**, y el morro es más largo. Corregirlo exige mover el ala y el CG respecto al morro, o acortar la cola. Eso cambia brazos físicos, así que no se hizo. Consultar con el piloto si el morro le sigue pareciendo corto.
 - El parabrisas sube a 38° y el del kit a unos 32°, por la misma razón.
-- El ancho real de la llanta y del fuselaje no están publicados.
+- El ancho real de la llanta y del fuselaje no están publicados. La planta del manual sí los dibuja: están en la sección del V2.
 - No se pudieron descargar las fotos del producto en Horizon: el permiso fue denegado en la sesión.
+
+## Super Cub V2: medidas del kit (23 de diciembre de 2026)
+
+El piloto vio el modelo alto y ancho frente a las fotos y pidió otro desde cero. El actual mezcla un plano del avión real con el kit. El V2 (`pa18-super-cub-v2-1700`) usa solo el kit.
+
+### Cómo se midió
+
+1. **Dibujos del manual**, en píxeles: el costado (p. 4, las dos mitades del fuselaje unidas) y la planta (p. 12). La planta da los anchos, que antes se creían sin publicar. La cuerda del ala dibujada, 256–258 mm, encierra los 42 dm² publicados.
+2. **Escala.** En el costado, los 1136 mm publicados van de la cara del capó al timón, sin el cono. Con otra lectura la cuerda no coincide. Con el cono mide 1181 mm.
+3. **Cámaras recuperadas de seis fotos** (`ref-06`, `ref-10`, `ref-18` y tres de la reseña de JLC Aviation: costado, vista desde abajo y tres cuartos de frente). El ajuste conjunto usa puntas, cono, ruedas, cola y esquinas de las ventanas, y deja libres las medidas dudosas. Error medio: 1,8 px. La escala del costado sale 1,710 ± 0,013 px/mm; la usada es 1,719.
+
+El error estimado es de ±2 mm en altos y largos del fuselaje, ±4 mm en anchos y ±6 mm en el tren.
+
+### Medidas
+
+En milímetros. Las estaciones se cuentan desde el borde de ataque del ala: negativas hacia el morro.
+
+| Medida | Kit (dibujo y fotos) | Super Cub actual | V2 |
+| --- | ---: | ---: | ---: |
+| Ancho del capó (−200) | 137 | 99 | 136 |
+| Ancho de la cabina (+84) | 103 | 138 | 103 |
+| Ancho en el borde de salida (+258) | 89 | 120 | 89 |
+| Ancho a media cola (+512) | 65 | 72 | 65 |
+| Alto en el cortafuego (−113) | 115 | 119 | 114 |
+| Alto en la base del parabrisas (−97) | 114 | 123 | 115 |
+| Alto en la cabina, con el ala (+84) | 214 | 218 | 214 |
+| Alto en el borde de salida (+258) | 169 | 186 | 168 |
+| Alto a media cola (+512) | 112 | 110 | 112 |
+| Alto en el poste de cola (+783) | 67 | — | 67 |
+| Morro: del borde de ataque a la punta del cono | 296 (fotos: 303 ± 5) | 264 | 296 |
+| Del borde de ataque al final del timón | 884 | 872 | 884 |
+| Ventanas, alto | 70 | 94 | 70 |
+| Ventanas, largo en el alféizar (tres paneles y la «D») | 272 | 256 | 272 |
+| Ancho de la llanta | 48 en fotos, 57 en la planta | 51 | 48 |
+| Vía | 303 (fotos: 295 ± 12) | 350 | 300 |
+| Eje principal bajo la línea de empuje | 171 ± 4 | 120 | 168 |
+| Deriva: tope sobre la línea de empuje | 266 | 232 | 265 |
+| Deriva y timón, cuerda en la base | 279 | 237 | 279 |
+| Estabilizador: envergadura × cuerda | 536 ± 9 × 219 | 457 × 175 | 536 × 216 |
+| Estabilizador sobre la línea de empuje | 55 ± 7 | 0 | 55 |
+
+La diferencia mayor es el ancho: la cabina actual mide un tercio más que la del kit y sigue ancha detrás del ala. También es más alta en el parabrisas y detrás del ala, tiene el morro 32 mm más corto y las dos superficies de cola más pequeñas.
+
+### Comprobación sobre las fotos
+
+El V2 se dibuja desde cada cámara y su contorno se compara con el borde más cercano de la foto.
+
+| Foto | Mediana, % de la envergadura | 90 % del contorno por debajo de |
+| --- | ---: | ---: |
+| Costado (JLC 374) | 0,22 | 0,77 |
+| `ref-10`, tres cuartos | 0,22 | 0,54 |
+| `ref-18`, desde arriba | 0,25 | 0,65 |
+| `ref-06`, desde atrás | 0,23 | 0,52 |
+| Desde abajo (JLC 411) | 0,23 | 1,13 |
+| De frente (JLC 417) | 0,24 | 0,67 |
+
+La vista desde abajo tiene los flaps extendidos, y de ahí viene su valor mayor. Los bordes blancos sobre fondo blanco que la foto no distingue quedan fuera: cerca de un 36 % del contorno en `ref-18` y `ref-06`.
+
+Láminas en `build/revision/modelos/`: `cub-v2-calco.png` (contorno y mezcla) y `cub-v2-comparacion.png` (foto, actual y V2). Los guiones `ajuste.mjs`, `calco.mjs` y `tabla.mjs` están en la misma carpeta, fuera de Git. Las medidas viven en `src/render/super-cub-v2-shape.ts`, en píxeles del dibujo.
+
+### Vuelo
+
+Peso, ala, CG, motor y recorridos son los publicados, iguales a los del actual. Cambian los brazos, las áreas de cola y el tren. La cola medida es mayor, así que su pendiente de sustentación (3,0 en vez de 3,5) y la eficacia del timón (0,35 en vez de 0,45) se ajustaron para que responda como el actual.
+
+| Dato | Actual | V2 |
+| --- | ---: | ---: |
+| Pérdida / crucero | 7,56 / 16,1 m/s | 7,56 / 16,1 m/s |
+| Despegue sin flaps / con el primer punto | 24,0 / 18,2 m | 24,5 / 19,7 m |
+| Alabeo en 0,5 s a fondo | 34° | 34° |
+| Cabeceo en 0,5 s a fondo | 41° | 39° |
+| Actitud en reposo | 10,5° | 13,9° |
+
+### Pendiente
+
+- Los recorridos de los flaps no están publicados. Se usan 18 y 35 mm.
+- El diedro, 2°, sale de las fotos con ±1°.
+- El kit lleva el faro doble solo en el ala izquierda, y así está dibujado.
 
 ## Plan original
 

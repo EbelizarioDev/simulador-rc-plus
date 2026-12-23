@@ -107,6 +107,7 @@ import {
 
 import { gearStations, meanChord, type Aircraft } from '../core/aircraft';
 import { restHeight } from '../core/ground';
+import { CUB_V2_PROFILE } from './super-cub-v2-shape';
 
 /* -------------------------------------------------------------------------- */
 /* Shape ratios the data file does not carry                                   */
@@ -702,7 +703,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
 export type AirframeTextureStem =
-  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'extra' | 'mustang';
+  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'cubV2' | 'extra' | 'mustang';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -773,6 +774,19 @@ export interface LiveryScheme {
   readonly checkers: boolean;
 }
 
+/** The Super Cub's scheme, which its two drawings share together with its generated images. */
+const CUB_SCHEME: LiveryScheme = {
+  textureStem: 'cub',
+  registration: 'N5188C',
+  registrationAxialFrom: 0.64,
+  registrationCircumferential: 0.32,
+  letterWidthPx: 4,
+  letterHeightPx: 20,
+  // 0.68 L is just aft of the Cub's cabin, where its 13 mm cheat line is full height.
+  accentBandAxial: 0.68,
+  checkers: false,
+};
+
 /** The Ranger's scheme, which its three sizes share together with its generated images. */
 const RANGER_SCHEME: LiveryScheme = {
   textureStem: 'ranger',
@@ -803,17 +817,8 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
   ranger1800: RANGER_SCHEME,
   // Its live paint is its own (`mustang-paint.ts`); only the reference renderer would read this.
   mustang: RANGER_SCHEME,
-  cub: {
-    textureStem: 'cub',
-    registration: 'N5188C',
-    registrationAxialFrom: 0.64,
-    registrationCircumferential: 0.32,
-    letterWidthPx: 4,
-    letterHeightPx: 20,
-    // 0.68 L is just aft of the Cub's cabin, where its 13 mm cheat line is full height.
-    accentBandAxial: 0.68,
-    checkers: false,
-  },
+  cub: CUB_SCHEME,
+  cubV2: CUB_SCHEME,
   j3: {
     textureStem: 'j3',
     registration: 'RC1300',
@@ -1863,6 +1868,8 @@ export interface ShapeProfile {
      * is): a drawing whose stabiliser stops short of the rudder's trailing edge declares it.
      */
     readonly trailingEdgeToLength?: number;
+    /** The stabiliser's height over the thrust line, as a share of the length. Omitted: on it. */
+    readonly midPlaneToLength?: number;
     /**
      * The corner radius over the tip chord, for the **cornered** family.
      *
@@ -2632,7 +2639,7 @@ export const MUSTANG_800_PROFILE: ShapeProfile = {
 
 /** Profiles that reuse another airframe's generated images instead of owning a set. */
 const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [
-  RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE,
+  RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE, CUB_V2_PROFILE,
 ];
 
 export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
@@ -3428,7 +3435,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
     thickness: tailplaneMeanChord * TAILPLANE_THICKNESS_TO_CHORD,
     // The trailing edge at the root: the tail tip, or the drawn station the Cub's stabiliser ends on.
     leadingEdgeX: tailplaneTrailingEdgeX + tailplaneRootChord,
-    midPlaneY: 0,
+    midPlaneY: (profile.tailplane.midPlaneToLength ?? 0) * geometry.overallLength,
   };
 
   const finHeight = geometry.horizontalTailSpan * profile.fin.heightToTailplaneSpan;

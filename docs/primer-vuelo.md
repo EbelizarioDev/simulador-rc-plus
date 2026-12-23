@@ -25,9 +25,11 @@ Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha der
 
 El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
 
+Una flecha más adelante está el **Super Cub V2**, el mismo avión con las proporciones medidas en el kit: fuselaje delgado de costados planos, morro largo y estabilizador grande. Compáralos en **Inspeccionar → Perfil**. Su segunda pintura es amarilla con el rayo negro. Despega y aterriza como el primero, en unos 20 m con el primer punto de flaps. En tierra descansa con el morro más alto, unos 14°, porque su tren es más largo.
+
 ## Una vuelta con el Extra 300
 
-En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Extra 300**, de 2000 mm. Es un acrobático de ala media con puntas cuadradas, cabina larga, deriva alta y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Junto a las piezas eliges su pintura: **Blanco, rojo y azul** o **Azul y naranja**. En **Práctica → Misiones** usa su propia velocidad de salida; la escuela usa siempre el Ranger de serie.
+En el **Taller**, avanza tres flechas desde el Ranger para pasar por las dos Super Cub y llegar al **Extra 300**, de 2000 mm. Es un acrobático de ala media con puntas cuadradas, cabina larga, deriva alta y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Junto a las piezas eliges su pintura: **Blanco, rojo y azul** o **Azul y naranja**. En **Práctica → Misiones** usa su propia velocidad de salida; la escuela usa siempre el Ranger de serie.
 
 Los mandos tienen todo el recorrido de vuelo 3D y responden muy rápido. Para volarlo tranquilo con el teclado, activa **Teclado suave** con **V**: limita el recorrido al 40 %. Con radio o mando, usa movimientos cortos cerca del centro.
 

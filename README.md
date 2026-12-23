@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Super Cub V2, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -29,6 +29,8 @@ Si es tu primera vez, pulsa **Actividades → Aprende los controles** o **E** en
 4. Un mando de Xbox (o cualquiera que el navegador reconozca con el mapeo estándar) vuela al conectarlo, en Mode 2: stick izquierdo para motor y timón, derecho para alerones y profundidad. Para otra radio o mando, abre **Dispositivos**, mueve una palanca y busca el eje que cambia. Asigna los cuatro canales, captura los recorridos y revisa los valores antes de aplicarlos. La calibración dura la sesión salvo que decidas guardar el perfil local. Al volver, revísalo y aplícalo. Si el navegador limita los mandos o el almacenamiento en archivos locales, usa el servidor de desarrollo.
 
 ## Recorrido de la demo
+
+El **Super Cub V2** es el mismo kit dibujado de nuevo desde su manual y sus fotos: fuselaje de 103 mm de ancho en la cabina, 35 menos que el primero, morro más largo y cola mayor. Está a su lado en el **Taller**, en blanco y gris o en amarillo y negro, y vuela casi igual ([medidas](docs/supercub-referencias.md)).
 
 Para ver la **Super Cub** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se elige en el mismo **Taller**. Con otra flecha llegas al **Extra 300**: acrobático de ala media y puntas cuadradas, cabina larga, deriva alta y cubrerruedas. Se pinta de blanco, rojo y azul o de azul y naranja. Vuela en 3D: sostiene el estacionario colgado de la hélice y el vuelo a cuchillo ([cómo hacerlo](docs/primer-vuelo.md#una-vuelta-con-el-extra-300)). La escuela sigue en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
@@ -168,7 +170,7 @@ npm run dev        # then open http://localhost:5193
 A ground plane with a 180 m runway strip running north from the origin, a horizon in fog, a sun
 with a shadow, and the owner's aircraft built from the dimensions in its own data file — the Ranger
 from `src/data/aircraft/ranger-v2-1220.json`, the PA-18 Super Cub from
-`src/data/aircraft/pa18-super-cub-1700.json` or the Extra 300 from
+`src/data/aircraft/pa18-super-cub-1700.json`, its V2 from `pa18-super-cub-v2-1700.json` or the Extra 300 from
 `src/data/aircraft/extra-300-2000.json`, whichever he selected: tapered fuselage, high or low wing with
 the published span and area, tailplane, fin, propeller disc at the published diameter, three wheels
 on the published stations and a canopy. The Extra 300 is a mid-wing aerobatic monoplane with a

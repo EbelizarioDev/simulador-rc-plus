@@ -8,7 +8,7 @@ import type { LostPart } from '../../src/core/damage';
 import { NEUTRAL_CONTROLS } from '../../src/core/forces';
 import { initialState } from '../../src/core/simulation';
 import {
-  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, T28_ID, aircraftById,
+  AIRCRAFT_REGISTRY, EXTRA_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID, T28_ID, aircraftById,
 } from '../../src/data/aircraft/registry';
 import { disposeAirframe } from '../../src/render/airframe';
 import { AircraftLights, LampPool } from '../../src/render/lamps';
@@ -41,7 +41,7 @@ const rig = (id: string) => {
 
 describe('the lights each model carries', () => {
   it.each([
-    [RANGER_850_ID, 1, 2], [RANGER_ID, 0, 0], [RANGER_1800_ID, 1, 6], [PA18_ID, 2, 5], [EXTRA_ID, 0, 3], [T28_ID, 0, 3], [J3_ID, 0, 3],
+    [RANGER_850_ID, 1, 2], [RANGER_ID, 0, 0], [RANGER_1800_ID, 1, 6], [PA18_ID, 2, 5], [PA18_V2_ID, 1, 4], [EXTRA_ID, 0, 3], [T28_ID, 0, 3], [J3_ID, 0, 3],
   ])('%s: %i lamps that light the ground and %i lights in all', (id, lamps, all) => {
     const { model, lights, pool, show, beams, glow } = rig(id);
     show('lit', 0);
@@ -57,7 +57,7 @@ describe('the lights each model carries', () => {
   });
 
   it('covers every aircraft in the garage', () => {
-    expect(AIRCRAFT_REGISTRY.map(({ id }) => id).sort()).toEqual([RANGER_850_ID, RANGER_ID, RANGER_1800_ID, PA18_ID, EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID].sort());
+    expect(AIRCRAFT_REGISTRY.map(({ id }) => id).sort()).toEqual([RANGER_850_ID, RANGER_ID, RANGER_1800_ID, PA18_ID, PA18_V2_ID, EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID].sort());
   });
 
   it('keeps the model as it was drawn until the pilot or the night switches the lights', () => {

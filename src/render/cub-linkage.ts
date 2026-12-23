@@ -10,13 +10,21 @@ import { cubBays } from './cub-wing';
 const gray = 0x5d666c, nylon = 0x272d34, steel = 0xc3c9ce;
 const segments = 9;
 
+/** One control run: the hinge it turns, its horn's and its servo's roots, the arm both share, and what takes it away. */
+export interface ControlRun {
+  readonly surface: Mesh;
+  readonly anchor: Point;
+  readonly servo: Point;
+  readonly arm: Point;
+  readonly taken: readonly LostPart[];
+}
+
 /** A parallelogram per channel. The two equal arms turn with the hinge, so the
  * pushrod translates without stretching. Everything lives in body coordinates,
- * including the angled rudder post. One instanced draw for all six assemblies. */
-export function cubLinkage(model: AirframeModel): () => void {
-  const flap = model.flaps!;
+ * including the angled rudder post. One instanced draw for all the assemblies. */
+export function controlLinkage(model: AirframeModel, runs: readonly ControlRun[]): () => void {
   const bars = new InstancedMesh(
-    new CylinderGeometry(.001,.001,.1,8), standard(0xffffff,.44,.28), segments*6,
+    new CylinderGeometry(.001,.001,.1,8), standard(0xffffff,.44,.28), segments*runs.length,
   );
   bars.name = 'cub-control-linkages';
   bars.castShadow = bars.receiveShadow = true;
@@ -30,7 +38,7 @@ export function cubLinkage(model: AirframeModel): () => void {
   // The pieces each bar comes off with, read by `detach.ts`, which answers in `gone`.
   const takenBy: (readonly LostPart[])[] = bars.userData.takenBy = [];
   let count = 0;
-  const run = (surface: Mesh, anchor: Point, servo: Point, arm: Point, taken: readonly LostPart[]) => {
+  for (const { surface, anchor, servo, arm, taken } of runs) {
     const start = count;
     let seen: unknown;
     for (let i = 0; i < segments; i++) takenBy.push(taken);
@@ -74,8 +82,25 @@ export function cubLinkage(model: AirframeModel): () => void {
       segment(8,fixed,crank,.0032,steel,.895,1.08);
       return true;
     });
-  };
+  }
 
+  const sync = () => {
+    let moved = false;
+    for (const update of updates) moved = update() || moved;
+    if (moved) bars.instanceMatrix.needsUpdate = true;
+  };
+  sync();
+  bars.computeBoundingSphere();
+  bars.boundingSphere!.radius += .05;
+  return sync;
+}
+
+/** The six runs of the first Super Cub. */
+export function cubLinkage(model: AirframeModel): () => void {
+  const flap = model.flaps!;
+  const runs: ControlRun[] = [];
+  const run = (surface: Mesh, anchor: Point, servo: Point, arm: Point, taken: readonly LostPart[]) =>
+    runs.push({ surface, anchor, servo, arm, taken });
   const y = model.dimensions.wing.midPlaneY;
   for (const s of [-1,1]) {
     const aileron = s === -1 ? model.surfaces.aileronLeft : model.surfaces.aileronRight;
@@ -87,13 +112,5 @@ export function cubLinkage(model: AirframeModel): () => void {
   }
   run(model.surfaces.elevator,[-.69162,0,.052],[-.586,-.008,.018],[0,-.021,0],['rightStabilizer']);
   run(model.surfaces.rudder,[-.687,.103,0],[-.562,.052,-.024],[0,0,-.022],[]);
-  const sync = () => {
-    let moved = false;
-    for (const update of updates) moved = update() || moved;
-    if (moved) bars.instanceMatrix.needsUpdate = true;
-  };
-  sync();
-  bars.computeBoundingSphere();
-  bars.boundingSphere!.radius += .05;
-  return sync;
+  return controlLinkage(model,runs);
 }

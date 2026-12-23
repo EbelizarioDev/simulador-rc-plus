@@ -525,7 +525,7 @@ export class Viewer {
     if (inside) {
       const air = recordedWind ? constantWind(recordedWind) : this.air();
       this.cockpit.place(camera, readingsFrom(this.aircraft, state, controls, 0, air),
-        this.airframe.dimensions.profile.textureStem === 'cub',
+        this.airframe.dimensions.profile.textureStem.startsWith('cub'),
         this.renderer.domElement.clientHeight > 500 && this.renderer.domElement.clientWidth > 734,
         this.classicCub, this.airframe.livery?.().cowl);
     }

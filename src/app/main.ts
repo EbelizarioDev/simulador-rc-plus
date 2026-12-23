@@ -177,7 +177,7 @@ import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
-import { EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -514,6 +514,9 @@ export function startViewer(host: FrameHost): void {
       menuElement('#preview-name').textContent = selected.id === PA18_ID
         ? 'Super Cub · 1700 mm'
         : selected.id === EXTRA_ID ? 'Extra 300 · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
+      const kitCub = selected.id === PA18_V2_ID;
+      menuElement('#paint-classic').textContent = kitCub ? 'Amarillo y negro' : 'Amarillo y azul';
+      menuElement('#cub-paint').classList.toggle('black-trim', kitCub);
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -911,6 +914,7 @@ export function startViewer(host: FrameHost): void {
     [RANGER_850_ID]: 12.4,
     [RANGER_1800_ID]: 16.1,
     [PA18_ID]: 16.1,
+    [PA18_V2_ID]: 16.1,
     [J3_ID]: 10.9,
     [T28_ID]: 19.4,
     [EXTRA_ID]: 23.3,
@@ -2048,7 +2052,7 @@ export function startViewer(host: FrameHost): void {
       if (now - lastHud >= HUD_PERIOD_MS) {
         lastHud = now;
         menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
-        menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
+        menuElement('#cub-paint').hidden = (selected.id !== PA18_ID && selected.id !== PA18_V2_ID) || lesson.active;
         menuElement('#extra-paint').hidden = selected.id !== EXTRA_ID || lesson.active;
         syncFlooding();
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active, now);

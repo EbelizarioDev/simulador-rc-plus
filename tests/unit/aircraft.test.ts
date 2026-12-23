@@ -1139,6 +1139,7 @@ describe('the aircraft registry', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toEqual([
       'ranger-v2-1220',
       'pa18-super-cub-1700',
+      'pa18-super-cub-v2-1700',
       'extra-300-2000',
       'j3-1300',
       't28-1400',
@@ -1174,7 +1175,7 @@ describe('the aircraft registry', () => {
       /unknown aircraft id "pa18-super-cub-1800"/,
     );
     expect(() => aircraftById('pa18-super-cub-1800')).toThrow(
-      /ranger-v2-1220, pa18-super-cub-1700, extra-300-2000, j3-1300, t28-1400/,
+      /ranger-v2-1220, pa18-super-cub-1700, pa18-super-cub-v2-1700, extra-300-2000, j3-1300, t28-1400/,
     );
   });
 
@@ -1188,7 +1189,10 @@ describe('the aircraft registry', () => {
     const ranger = aircraftById('ranger-v2-1220');
     const pa18 = nextAircraft(ranger);
     expect(pa18.id).toBe('pa18-super-cub-1700');
-    const extra = nextAircraft(pa18);
+    const kit = nextAircraft(pa18);
+    expect(kit.id).toBe('pa18-super-cub-v2-1700');
+    expect(aircraftLabel(kit.aircraft)).toBe('Super Cub V2');
+    const extra = nextAircraft(kit);
     expect(extra.id).toBe('extra-300-2000');
     const j3 = nextAircraft(extra);
     expect(j3.id).toBe('j3-1300');

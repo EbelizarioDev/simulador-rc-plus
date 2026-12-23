@@ -14,7 +14,7 @@ import { CameraRig } from '../../src/render/cameras';
 import { buildFlightModel } from '../../src/render/ranger';
 import { initialState, step } from '../../src/core/simulation';
 import { FLAP_TRAVEL_SECONDS } from '../../src/core/flaps';
-import { PA18_ID, T28_ID } from '../../src/data/aircraft/registry';
+import { PA18_ID, PA18_V2_ID, T28_ID } from '../../src/data/aircraft/registry';
 
 const neutral = NEUTRAL_CONTROLS;
 const sizes = [RANGER_850_ID, RANGER_1800_ID].map((id) => aircraftById(id));
@@ -156,7 +156,7 @@ describe('what sets the sizes apart', () => {
     disposeAirframe(large);
   });
 
-  it.each([RANGER_1800_ID, PA18_ID, T28_ID])('draws the flaps of %s where the flight has them', (id) => {
+  it.each([RANGER_1800_ID, PA18_ID, PA18_V2_ID, T28_ID])('draws the flaps of %s where the flight has them', (id) => {
     const { aircraft } = aircraftById(id);
     const model = build(id);
     const flap = model.flaps!.left;
