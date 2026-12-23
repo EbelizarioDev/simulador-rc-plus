@@ -417,6 +417,18 @@ export interface Aircraft {
   readonly derivatives: DerivativeFactors;
   /** Tank or battery, and how the engine answers. Absent: constant mass and endless power. */
   readonly powerplant?: PowerplantParams;
+  /** A second engine. Absent: one propeller on the centreline. */
+  readonly twin?: TwinParams;
+}
+
+/** Two engines, one on each wing (`twin.ts`). Their thrust lines are the `motorLeft` and `motorRight` stations. */
+export interface TwinParams extends Sourced {
+  /** Share of a propeller's wash, 0..1, that lifts the strip of wing behind it. */
+  readonly wingWash: number;
+  /** The front of the fuselage from the CG, where a single has its spinner. */
+  readonly nose: { readonly x: number; readonly z: number };
+  /** Never in a data file: how much thrust this flight's propeller damage has cost each engine, left first. */
+  readonly propellerLoss?: readonly [number, number];
 }
 
 export interface InertiaTensor {
@@ -469,6 +481,7 @@ const GROUPS = [
   'tailHardPoint',
   'derivatives',
   'powerplant',
+  'twin',
 ] as const;
 
 const PROVENANCES: readonly Provenance[] = ['published', 'derived', 'estimated'];
@@ -499,6 +512,17 @@ function deepFreeze<T>(value: T): T {
     }
   }
   return value;
+}
+
+/** Two motors, one mirroring the other, and a nose ahead of the CG. */
+function validateTwin({ twin, pointMasses }: Aircraft): void {
+  const [left, right] = ['motorLeft', 'motorRight'].map((label) => pointMasses.items.find((item) => item.label === label));
+  if (!left || !right) fail('a twin needs the "motorLeft" and "motorRight" stations for its thrust lines');
+  const mirrored = left.offset.y === -right.offset.y && left.offset.x === right.offset.x && left.offset.z === right.offset.z;
+  if (!(right.offset.y > 0) || !mirrored) fail('twin motors must mirror each other, the left one at negative y');
+  if (!(twin!.wingWash >= 0 && twin!.wingWash <= 1)) fail('twin wingWash must be inside 0..1');
+  if (!twin!.nose || !(twin!.nose.x > 0) || !Number.isFinite(twin!.nose.z)) fail('twin nose must be ahead of the CG');
+  if (twin!.propellerLoss !== undefined) fail('twin propellerLoss belongs to a flight, not to a data file');
 }
 
 /** The two optional groups of an aeroplane made to fly past the stall. */
@@ -547,6 +571,7 @@ export function validateAircraft(raw: unknown): Aircraft {
     gear: normaliseGear(record),
     ...optionalTailHardPoint(record, geometry),
     derivatives: group<DerivativeFactors>(record, 'derivatives'),
+    ...(record.twin === undefined ? {} : { twin: group<TwinParams>(record, 'twin') }),
   }, record.powerplant);
 
   for (const key of Object.keys(record)) {
@@ -567,7 +592,8 @@ export function validateAircraft(raw: unknown): Aircraft {
   // The thrust acts at the powerplant's own station, so the distribution has to
   // name it: a file without a motor would put the thrust line on the CG and
   // silently drop the moment it makes.
-  if (!aircraft.pointMasses.items.some((item) => item.label === MOTOR_POINT_MASS_LABEL)) {
+  if (aircraft.twin !== undefined) validateTwin(aircraft);
+  else if (!aircraft.pointMasses.items.some((item) => item.label === MOTOR_POINT_MASS_LABEL)) {
     fail(`pointMasses must carry a "${MOTOR_POINT_MASS_LABEL}" station for the thrust line`);
   }
   if (!(aircraft.thrust.designRpm > 0)) {
@@ -1092,6 +1118,11 @@ const MOTOR_POINT_MASS_LABEL = 'motor';
  * distribution and the moment moves with it.
  */
 export function thrustAxisOffset(aircraft: Aircraft): Vec3 {
+  if (aircraft.twin !== undefined) {
+    // Both engines pull at one station and height, so together they pull from between them.
+    const { x, z } = aircraft.pointMasses.items.find((item) => item.label === 'motorRight')!.offset;
+    return vec3(x, 0, z);
+  }
   const motor = aircraft.pointMasses.items.find(
     (item) => item.label === MOTOR_POINT_MASS_LABEL,
   );
@@ -1187,6 +1218,7 @@ export function tailSlipstreamFactor(
   axialSpeedMs: number,
   density: number = SEA_LEVEL_DENSITY,
 ): number {
+  if (aircraft.twin !== undefined) return twinTailSlipstreamFactor(aircraft, thrustNewtons, axialSpeedMs, density);
   if (!(thrustNewtons > 0) || !(density > 0)) {
     return 1;
   }
@@ -1204,6 +1236,22 @@ export function tailSlipstreamFactor(
   );
   const wakeRatio = wakeSpeed / speed;
   return 1 - immersed + immersed * wakeRatio * wakeRatio;
+}
+
+/**
+ * The same factor behind two propellers off the centreline: each carries half the thrust and its tube
+ * crosses only the part of the tailplane that reaches it. The extra dynamic pressure is linear in the
+ * thrust, so one engine alone at the same total gives nearly the same mean.
+ */
+function twinTailSlipstreamFactor(aircraft: Aircraft, thrust: number, axialSpeedMs: number, density: number): number {
+  if (!(thrust > 0) || !(density > 0) || !(axialSpeedMs > 0)) return 1;
+  const induced = inducedVelocityMs(aircraft, thrust / 2, axialSpeedMs, density);
+  const wakeSpeed = axialSpeedMs + 2 * induced;
+  const radius = aircraft.prop.diameter / 2 * Math.sqrt((axialSpeedMs + induced) / wakeSpeed);
+  const arm = aircraft.pointMasses.items.find((item) => item.label === 'motorRight')!.offset.y;
+  const halfTail = aircraft.geometry.horizontalTailSpan / 2;
+  const immersed = Math.max(0, Math.min(halfTail, arm + radius) - Math.max(0, arm - radius)) / halfTail;
+  return 1 - immersed + immersed * (wakeSpeed / axialSpeedMs) ** 2;
 }
 
 /**

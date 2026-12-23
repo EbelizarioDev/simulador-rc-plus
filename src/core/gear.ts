@@ -39,7 +39,7 @@ export function restPoints(aircraft: Aircraft, left = 1, right = 1): readonly [V
   return [
     vec3(x, -halfSpan * left, 0),
     vec3(x, halfSpan * right, 0),
-    add(thrustAxisOffset(aircraft), vec3(SPINNER_LENGTH_PER_RADIUS * aircraft.prop.diameter / 2, 0, 0)),
+    aircraft.twin ? vec3(aircraft.twin.nose.x, 0, aircraft.twin.nose.z) : add(thrustAxisOffset(aircraft), vec3(SPINNER_LENGTH_PER_RADIUS * aircraft.prop.diameter / 2, 0, 0)),
   ];
 }
 

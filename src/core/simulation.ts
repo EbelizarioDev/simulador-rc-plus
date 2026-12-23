@@ -68,6 +68,7 @@ import { resolveGround, restHeight } from './ground';
 import { runEngine, weighed, type EngineState, type EngineSwitches } from './powerplant';
 import { propellerTorque } from './propwash';
 import { angularAcceleration } from './rigid-body';
+import { engineHealth, enginePulls, unevenThrustMoment } from './twin';
 import { G } from './units';
 
 /** The one physics timestep: 1/250 s, four milliseconds. */
@@ -90,6 +91,8 @@ export interface FlightState {
   readonly rates: Vec3;
   /** The motor thrust actually being produced right now, newtons. */
   readonly thrust: number;
+  /** The left engine's share of it, 0..1, on a twin (`twin.ts`). Absent: both pull alike. */
+  readonly leftShare?: number;
   /**
    * Where the flaps are, 0 = clean and 1 = the longest setting. The lever is a control, the
    * position is state (`flaps.ts`). Absent on an airframe without flaps and before the first step.
@@ -109,6 +112,7 @@ export interface InitialConditions {
   readonly attitude?: Quat;
   readonly rates?: Vec3;
   readonly thrust?: number;
+  readonly leftShare?: number;
   readonly flap?: number;
   readonly gear?: number;
   readonly engine?: EngineState;
@@ -123,6 +127,7 @@ export function initialState(conditions: InitialConditions = {}): FlightState {
     attitude: conditions.attitude ?? { w: 1, x: 0, y: 0, z: 0 },
     rates: conditions.rates ?? vec3(0, 0, 0),
     thrust: conditions.thrust ?? 0,
+    ...(conditions.leftShare === undefined ? {} : { leftShare: conditions.leftShare }),
     ...(conditions.flap === undefined ? {} : { flap: conditions.flap }),
     ...(conditions.gear === undefined ? {} : { gear: conditions.gear }),
     ...(conditions.engine === undefined ? {} : { engine: conditions.engine }),
@@ -179,8 +184,10 @@ export function step(
       -state.position.z < restHeight(aircraft) + 0.05,
     thrust: state.thrust,
     fullThrust: thrustForce(aircraft, 1, speed),
-  }, dt);
-  const thrust = Math.max(
+  }, aircraft.twin && controls.engineOut ? dt / 2 : dt);
+  const pulls = aircraft.twin && enginePulls(state).map((pull, side) => Math.max(0, pull + thrustResponseRate(
+    aircraft, pull, commandedThrust / 2 * output * engineHealth(aircraft, controls.engineOut)[side]!) / lag * dt)) as [number, number];
+  const thrust = pulls ? pulls[0] + pulls[1] : Math.max(
     0,
     state.thrust + thrustResponseRate(aircraft, state.thrust, commandedThrust * output) / lag * dt,
   );
@@ -224,7 +231,9 @@ export function step(
   );
   // Standing on its wheels, the gear carries the propeller's reaction; otherwise it would steer the takeoff.
   const standing = aircraft.slipstream.propwash !== undefined && -state.position.z < restHeight(aircraft) + 0.05;
-  const moment = standing
+  const moment = pulls
+    ? add(inTheAir, unevenThrustMoment(aircraft, airspeedBody, pulls, flap, atmosphere.density))
+    : standing
     ? sub(inTheAir, vec3(propellerTorque(aircraft, airspeedBody, thrust), 0, 0))
     : inTheAir;
   const angularAccelerationBody = angularAcceleration(
@@ -266,6 +275,7 @@ export function step(
     attitude: advanced,
     rates,
     thrust,
+    ...(pulls ? { leftShare: thrust > 0 ? pulls[0] / thrust : 0.5 } : {}),
     ...(aircraft.control.flaps === undefined ? {} : { flap }),
     ...(gear === undefined ? {} : { gear }),
   };
