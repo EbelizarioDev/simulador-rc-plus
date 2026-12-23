@@ -4,6 +4,15 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**23 de diciembre de 2026 · Entrega: salas con todos los aviones, noche y pilotos.** Rama `plus`, solo en local; código en `c7f8966`. Specs, pruebas y límites en [orden-23-dic](tasks/orden-23-dic.md).
+
+- Corregido el avión despedido al girar o rodar con viento cruzado (`0d272ba`). Salas con los siete aviones y piezas perdidas visibles (`795ba43`). «Noche» con focos reales, tecla Q (`9f33348`). Piloto propio, 8 estaciones y fila frente a las gradas de Guamúchil (`c7f8966`).
+- TypeScript limpio, 2391 pruebas aprobadas y 3 omitidas con `--testTimeout=90000`, servidor 18 de 18. Cuatro verificaciones independientes sin bloqueos. HTML en `dist/Simulador-RC-Plus.html`, copia anterior en `build/revision/pre-pilotos/dist`.
+- **Sites, pendiente y sin permiso de publicación todavía.** Copia lista en `build/sites/plus-c7f8966`, con las migraciones `0002_aircraft.sql` y `0003_look.sql`. Deben estar aplicadas en D1 antes de activar la versión nueva; el servidor de la versión 4 funciona con la base ya migrada. El piloto pidió los pasos y quiere hacerlo con Codex.
+- Subir `main` publica GitHub Pages; subir solo `plus` no.
+- Pendiente del piloto: volar de noche y en una sala con varios pilotos y mirar la fluidez; decir si los focos y luces de cada modelo son los reales.
+- Después: luces del taller y kit de LED, Mustang P-51 (referencias en `build/diseno/p51/`), jets con ducted fan (por elegir), issues #3 y #4. Todo en la sección 5 de `docs/plan-plus.md`.
+
 **23 de diciembre de 2026 · Daño por piezas.** Hecho en el fork `FastaRequiem` (PR #2) desde `0fb84f0` y unido a `plus` el 23 de diciembre. Detalle, decisiones y pruebas en [dano-por-piezas](tasks/dano-por-piezas.md).
 
 - Los choques empujan el avión y lo giran hacia el obstáculo (`443f503`). Según la velocidad se arranca la punta, el ala, medio estabilizador o una rueda, con su efecto en vuelo y apoyo en la panza. En el Ranger de 1220 mm, punta desde unos 5 m/s, ala desde 8 y destrucción desde unos 7 si pega el morro de lleno (como antes) o 15 si solo pega un ala; los demás aviones aguantan más, hasta 18–20 en el ala. Umbrales provisionales.
