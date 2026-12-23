@@ -12,6 +12,12 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 - Pendiente del piloto: volarlo, ajustar las velocidades de rotura y el giro a 3–4 m/s, que aún puede ser de media vuelta, y autorizar push y PR hacia `EbelizarioDev`. Después, el efecto de los flaps.
 - Esta máquina no tiene identidad de Git configurada: los commits usan la misma del historial, `EbelizarioDev`.
 
+**23 de diciembre de 2026 · Fork unido y siguiente sesión.** PR #2 unido en `37f244d`, solo en local: falta el permiso del piloto para subir `plus` y `main` (publica Pages y cierra el PR).
+
+- Comprobado aquí: TypeScript, 2252 pruebas aprobadas y 3 omitidas, 11 de servidor, vuelo sin choques idéntico. En Chromium: choque lento contra la base de una estación sin daño, ala derecha arrancada en la portería a unos 7 m/s y destrucción total a 51 km/h. Capturas en `build/revision/piezas/`. HTML en `dist`, copia anterior en `build/revision/pre-piezas-MDvD/dist`.
+- Defecto visual visto: en pantallas estrechas el cartel «Impacto» tapa parte del aviso «Sin hélice» y su diagnóstico.
+- Orden propuesto: 1) Acrobático que sale despedido al girar muy rápido en el suelo; 2) multijugador con todos los aviones y piezas perdidas visibles para los demás; 3) vuelo nocturno. El sonido de motores, con el piloto escuchando.
+
 **22 de diciembre de 2026 · `plus` unida a `main` y publicada en GitHub Pages** con permiso del piloto, en `0fb84f0`. La página pública ya muestra la versión nueva. Sites sigue en la versión 4; el piloto la actualizará con Codex desde su casa. Se sigue trabajando en `plus`; todo lo que entra en `main` se publica.
 
 **22 de diciembre de 2026 · Puntos de salida y corte del motor.** Detalle en [puntos-aparicion](tasks/puntos-aparicion.md).
