@@ -1,11 +1,12 @@
 /**
  * Where the aircraft stands when a flight begins, on each field.
  *
- * Alone, the pilot picks one of eight points and `R` brings him back to it. In a room
+ * Alone, the pilot picks one of the field's points and `R` brings him back to it. In a room
  * he picks a zone and his seat owns one place in it: seats are unique, so two pilots
  * can never be given the same point, whatever order they arrive in.
  */
 import type { Field } from '../render/fields';
+import { stationSpot } from '../render/stations';
 
 /** Metres north and east of the field's origin; heading in degrees from north. */
 export interface StartPoint {
@@ -13,7 +14,11 @@ export interface StartPoint {
   readonly east: number;
   readonly headingDeg: number;
 }
-export interface NamedStart extends StartPoint { readonly label: string }
+export interface NamedStart extends StartPoint {
+  readonly label: string;
+  /** The pilot's station it belongs to, counted from 0, if it is beside one. */
+  readonly station?: number;
+}
 export type StartZone = 'runway' | 'stations';
 
 export const ORIGIN: StartPoint = Object.freeze({ north: 0, east: 0, headingDeg: 0 });
@@ -21,12 +26,15 @@ export const ORIGIN: StartPoint = Object.freeze({ north: 0, east: 0, headingDeg:
 // Beside each station's block and rail, nose to the runway, clear of the markers on its edge.
 const STATIONS = [-12, -4, 12, 24, 36, 48, 55, 66] as const;
 const station = (north: number): StartPoint => ({ north, east: -8.2, headingDeg: 90 });
+// In front of the pilot at the stands: far enough for the tail of the largest aircraft, and straight onto the pitch.
+const STANDS_EAST = -21.6;
+const stands = (index: number): StartPoint => ({ north: stationSpot('guamuchil', index).north, east: STANDS_EAST, headingDeg: 90 });
 
 const AIRFIELD: readonly NamedStart[] = [
   { ...ORIGIN, label: 'Pista · inicio' },
   { north: 60, east: 0, headingDeg: 0, label: 'Pista · mitad' },
   { north: 120, east: 0, headingDeg: 180, label: 'Pista · extremo opuesto' },
-  ...STATIONS.slice(0, 5).map((north, i) => ({ ...station(north), label: `Estación ${i + 1}` })),
+  ...STATIONS.slice(0, 5).map((north, i) => ({ ...station(north), label: `Estación ${i + 1}`, station: i })),
 ];
 
 const PITCH: readonly NamedStart[] = [
@@ -38,15 +46,22 @@ const PITCH: readonly NamedStart[] = [
   { north: 58, east: 30, headingDeg: 180, label: 'Esquina 4' },
   { north: 18, east: -18, headingDeg: 90, label: 'Banda oeste' },
   { north: 18, east: 32, headingDeg: 270, label: 'Banda este' },
+  // Added at the end: the browser remembers a start by its number.
+  ...[0, 2, 4, 6].map((index, i) => ({ ...stands(index), label: `Frente a las gradas ${i + 1}`, station: index })),
 ];
+/** Where the aircraft starts while the pilot has not chosen: on the pitch he stands at the stands and taxies out. */
+const FIRST: Readonly<Record<Field, number>> = { club: 0, mesa: 0, guamuchil: 8 };
 
 export function startPoints(field: Field): readonly NamedStart[] {
   return field === 'guamuchil' ? PITCH : AIRFIELD;
 }
 
 export function zoneNames(field: Field): Record<StartZone, string> {
-  return field === 'guamuchil' ? { runway: 'Cancha', stations: 'Banda' } : { runway: 'Pista', stations: 'Estaciones' };
+  return field === 'guamuchil' ? { runway: 'Cancha', stations: 'Gradas' } : { runway: 'Pista', stations: 'Estaciones' };
 }
+
+/** The zone a room starts in until the pilot picks the other. */
+export const defaultZone = (field: Field): StartZone => field === 'guamuchil' ? 'stations' : 'runway';
 
 /** Four lanes across the strip; the second four start far enough ahead to be overflown. */
 const LANES = [-1.6, 1.6, -4.8, 4.8] as const;
@@ -59,7 +74,7 @@ export function seatStart(field: Field, zone: StartZone, seat: number): StartPoi
     return zone === 'runway'
       // The whole pitch is open west of the goals: eight lanes in one row.
       ? { north: 0, east: -3 * i, headingDeg: 0 }
-      : { north: -20 + 10 * i, east: 32, headingDeg: 270 };
+      : stands(i);
   }
   if (zone === 'stations') return station(STATIONS[i]!);
   return { north: i < 4 ? 0 : SECOND_ROW_NORTH_M, east: LANES[i % 4]!, headingDeg: 0 };
@@ -117,7 +132,7 @@ export class StartChoice {
     } catch { /* Private browsing or an invalid preference: start where the aircraft always did. */ }
   }
 
-  index(field: Field): number { return this.picked[field] ?? 0; }
+  index(field: Field): number { return this.picked[field] ?? FIRST[field]; }
 
   pick(field: Field, index: number): void {
     if (!startPoints(field)[index]) return;

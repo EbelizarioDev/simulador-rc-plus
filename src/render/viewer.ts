@@ -56,6 +56,8 @@ import { AircraftLights, LampPool, type LampState } from './lamps';
 import { FieldSurface } from './surface';
 import { Fields } from './fields';
 import { RcPilot } from './rc-pilot';
+import { Crew } from './crew';
+import { PilotStage } from './pilot-stage';
 import type { Spot } from './pilot-position';
 import { frameObserver } from './observer-framing';
 export { observerZoom } from './observer-framing';
@@ -140,6 +142,23 @@ export class Viewer {
   autoFrame = false;
   keepGround = false;
   readonly pilot = new RcPilot();
+  /** The other pilots of the room, at their stations. */
+  readonly crew: Crew;
+  private stage: PilotStage | undefined;
+  /** The stage of the pilot's own figure while its editor is open. */
+  portrait: PilotStage | undefined;
+
+  /** Put a figure of its own on a stage; the field comes back with `closePortrait`. */
+  openPortrait(look: number): PilotStage {
+    this.portrait = this.stage ??= new PilotStage(this.environment);
+    this.portrait.wear(look);
+    return this.portrait;
+  }
+
+  closePortrait(): void {
+    this.portrait = undefined;
+  }
+
   studio?: Studio;
   inspecting = false;
 
@@ -288,6 +307,7 @@ export class Viewer {
     this.sky = new Sky(world);
     this.surface = new FieldSurface(world.scene);
     this.scene.add(this.cockpit.group, this.shade.mesh, this.pilot.group);
+    this.crew = new Crew(world.scene);
     this.aircraft = aircraft;
     this.fields = new Fields(world.scene, this.sky, this.surface);
     this.windSock = world.windSock;
@@ -389,6 +409,10 @@ export class Viewer {
     overview?: PerspectiveCamera,
     placement?: { spot: Spot; close: boolean; walk: {heading: number; phase: number} | undefined },
   ): void {
+    if (this.portrait) {
+      this.portrait.draw(this.renderer);
+      return;
+    }
     if (this.inspecting && this.studio) {
       this.studio.draw(this.renderer);
       return;
@@ -515,6 +539,7 @@ export class Viewer {
     this.pilot.group.visible = !this.preview && !this.fields.spots.lesson &&
       (distance > 1.1 || eye.y > 2.8) && distance < 500;
     if (this.pilot.group.visible) this.pilot.pose(spot,position,this.sky.offset,placement?.walk,placement?.close);
+    this.crew.draw(eye,this.sky.offset);
     this.shade.place(this.airframe);
     if (broken) this.shade.mesh.visible = false;
     this.renderer.render(this.scene, overview ?? camera);

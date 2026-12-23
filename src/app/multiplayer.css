@@ -19,6 +19,7 @@
   width:100%;color:white;font:inherit;line-height:1.4;background:#193346e0;border:1px solid #638092;
   border-radius:10px;padding:12px 14px;
 }
+#lobbies #lobby-pilot {margin-top:10px;width:100%}
 #room-code,#invite-code {letter-spacing:.15em;text-transform:uppercase;font-weight:750}
 #listed {accent-color:var(--mint);width:20px;height:20px;margin:0}
 #lobbies button:not(.paint button), #squad-panel button, #online-mode {

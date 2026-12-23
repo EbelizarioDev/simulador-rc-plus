@@ -675,6 +675,7 @@
           <h1>Multijugador</h1>
           <label for="pilot-name">Nombre de piloto</label>
           <input id="pilot-name" maxlength="16" autocomplete="nickname" placeholder="Tu nombre">
+          <button id="lobby-pilot" type="button">Aspecto de tu piloto</button>
           <label for="room-aircraft">Avión</label>
           <select id="room-aircraft"></select>
           <div id="ranger-paint" class="paint"></div>
@@ -732,6 +733,7 @@
           <div class="home-tools">
             <button id="preview-field" class="ghost" type="button" title="Cambiar campo"><small>Escenario</small> <span id="preview-site">Club del Valle</span></button>
             <label class="ghost home-start"><small>Salida</small><select data-start="home" aria-label="Punto de salida"></select></label>
+            <button id="home-pilot" class="ghost" type="button" title="Elige cómo se ve tu piloto">Piloto</button>
             <button id="home-control" class="ghost" type="button">Control: <span id="home-device">Teclado</span></button>
             <button id="online-mode" type="button" hidden>Multijugador</button>
           </div>
@@ -765,6 +767,20 @@
         </div>
       </div>
       <button type="button" id="learn-controls" hidden>Aprende los controles</button>
+    </section>
+    <section id="look-editor" class="screen" hidden aria-labelledby="look-title">
+      <header>
+        <h1 id="look-title" tabindex="-1">Tu piloto</h1>
+        <p>Así te ven los demás en una sala. Este navegador lo recuerda.</p>
+      </header>
+      <div id="look-stage" tabindex="0" role="img" aria-label="Vista previa de tu piloto. Arrastra o usa las flechas izquierda y derecha para girarlo"></div>
+      <div id="look-turn">
+        <button id="look-left" class="ghost" type="button" aria-label="Girar a la izquierda" title="Girar a la izquierda">↺</button>
+        <button id="look-near" class="ghost" type="button" aria-pressed="false">Ver de cerca</button>
+        <button id="look-right" class="ghost" type="button" aria-label="Girar a la derecha" title="Girar a la derecha">↻</button>
+      </div>
+      <form id="look-options" aria-label="Aspecto"></form>
+      <button id="look-done" class="cta" type="button">Listo</button>
     </section>
     <section id="activities" class="screen actividades" hidden aria-label="Actividades">
       <div class="wrap">

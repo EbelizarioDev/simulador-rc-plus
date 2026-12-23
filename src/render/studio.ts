@@ -25,6 +25,23 @@ const views: Record<Viewpoint, readonly [number, number, number]> = {
   below: [25, -32, 1.06],
 };
 
+/** The dark sweep behind whatever is on a stage. */
+export function backdrop(): Mesh {
+  const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+    depthWrite: false, depthTest: false,
+    vertexShader: 'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 st;
+      void main(){
+        float t = smoothstep(.0,.88,length((st-vec2(.54,.47))*vec2(.9,1.3)));
+        gl_FragColor = vec4(mix(vec3(.135,.205,.27),vec3(.008,.016,.026),t),1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  back.frustumCulled = false;
+  back.renderOrder = -10;
+  return back;
+}
+
 /** One inspection stage. The same aircraft is moved here while the simulation is paused. */
 export class Studio {
   readonly scene = new Scene();
@@ -45,18 +62,7 @@ export class Studio {
   constructor(environment: Texture) {
     this.scene.environment = environment;
     this.scene.background = new Color(0x243445);
-    const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-      depthWrite: false, depthTest: false,
-      vertexShader: 'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 st;
-        void main(){
-          float t = smoothstep(.0,.88,length((st-vec2(.54,.47))*vec2(.9,1.3)));
-          gl_FragColor = vec4(mix(vec3(.135,.205,.27),vec3(.008,.016,.026),t),1.);
-          #include <colorspace_fragment>
-        }`,
-    }));
-    back.frustumCulled = false;
-    back.renderOrder = -10;
+    const back = backdrop();
     const floor = new MeshStandardMaterial({ color: 0x405266, roughness: .82, metalness: .05 });
     floor.onBeforeCompile = shader => {
       shader.vertexShader = 'varying vec2 station;\n' + shader.vertexShader.replace(

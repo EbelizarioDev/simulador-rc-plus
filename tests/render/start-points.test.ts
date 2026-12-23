@@ -44,11 +44,12 @@ const standing = (id: string, start: StartPoint) => {
 
 describe('the start points of each field', () => {
   for (const field of FIELDS) {
-    it(`${field}: offers eight distinct places, all clear for every aircraft, with a way to the runway`, () => {
+    it(`${field}: offers its distinct places, all clear for every aircraft, with a way to the runway`, () => {
       fields.select(field);
       const points = startPoints(field);
-      expect(points).toHaveLength(8);
-      expect(new Set(points.map((p) => p.label)).size).toBe(8);
+      // Guamúchil has four more, in front of its stands.
+      expect(points).toHaveLength(field === 'guamuchil' ? 12 : 8);
+      expect(new Set(points.map((p) => p.label)).size).toBe(points.length);
       expect(points[0]).toMatchObject({ north: 0, east: 0, headingDeg: 0 });
       for (const [i, a] of points.entries()) {
         for (const b of points.slice(i + 1)) expect(Math.hypot(a.north - b.north, a.east - b.east)).toBeGreaterThan(5);
@@ -175,7 +176,7 @@ describe('the pilot’s choice', () => {
     expect(FIELDS.map((field) => next.index(field))).toEqual([4, 6, 0]);
     for (const text of ['{', 'null', '[]', '{"club":99,"mesa":"2","guamuchil":-1}']) {
       const odd = new StartChoice({ getItem: () => text, setItem: () => {} });
-      expect(FIELDS.map((field) => odd.index(field)), text).toEqual([0, 0, 0]);
+      expect(FIELDS.map((field) => odd.index(field)), text).toEqual([0, 8, 0]);
     }
     const blocked = () => { throw new Error('blocked'); };
     const private_ = new StartChoice({ getItem: blocked, setItem: blocked });

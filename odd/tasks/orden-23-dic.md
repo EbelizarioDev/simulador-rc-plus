@@ -14,7 +14,7 @@ S7. Guamúchil, sin estaciones: «en guamúchil podría ser en las gradas cada p
 T1 S1 · agente principal · hecho · la estela se acota siempre, como ya se hacía en aviones golpeados
 T2 S2-S3 · worker · hecho · avión de fábrica elegido en la sala, máscara de piezas perdidas, esferas de choque por avión, parrilla escalonada
 T3 S4 · worker · hecho · cuarta luz «Noche», dos focos reales, resplandor de navegación y estrobos, balizas de pista, tecla Q
-T4 S5-S7 · worker · en curso
+T4 S5-S7 · worker · hecho · editor de piloto, 8 estaciones, fila frente a las gradas, pilotos visibles en las salas
 T5 · corregir restos duplicados de un avión ajeno ya destruido (L7) · agente principal · hecho
 
 ## Log
@@ -41,3 +41,4 @@ L20. Verificación independiente de T3 sobre `9f33348`: S4 cumplido, sin bloqueo
 L21. Idea nueva, para después: P-51 Mustang según el de FMS, con tres decoraciones, y regla de que todo avión nuevo tenga al menos la decoración de fábrica y otra. Texto y descripción de las fotos en la sección 5 de `docs/plan-plus.md`.
 L22. Mustang: 1450 mm (el más cercano a los 1500 mm pedidos), cola roja de fábrica y depósitos como pieza opcional.
 L23. Mustang: «Uno era como azul creo, busca ese azul. Y ya los demás están confirmados. Deja 2 versiones en cuanto al tamaño, que compartan livery» y «Es el A, Petie 2nd». Lista final en la sección 5 de `docs/plan-plus.md`.
+L24. T4. RED 25 de 33 pruebas nuevas y las dos del servidor; GREEN. Repetido por el agente principal: `tsc` limpio, 2391 aprobadas y 3 omitidas, servidor 18 de 18. Capturas en `build/revision/pilotos/`, revisadas (fila de Guamúchil, atuendos, editor en teléfono, vista hacia arriba). El aspecto es un entero con campos ampliables. En Guamúchil la salida por defecto es ahora frente a las gradas. Límites: quien se mueve con K sigue apareciendo en su estación para los demás; rendimiento sin medir en una tarjeta gráfica real. **Sites necesita también `drizzle/0003_look.sql`.**

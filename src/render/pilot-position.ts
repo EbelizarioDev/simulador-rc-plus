@@ -2,6 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { Vec3 } from '../core/frames';
 import type { Field } from './fields';
 import { pitch } from './guamuchil-layout';
+import { BLOCK_NORTHS, stationSpot } from './stations';
 
 /** Flight coordinates, in metres. East is the core's Y and the scene's Z. */
 export interface Spot { readonly north: number; readonly east: number }
@@ -40,9 +41,9 @@ export function safeSpot(field: Field, point: Spot, plane?: Vec3): Spot {
     const clear = plane.y + 2 * direction;
     east = clear < bounds.west || clear > bounds.east ? plane.y - 2 * direction : clear;
   }
-  // The five low station blocks and the rail along their front edge.
+  // The eight low station blocks and the rail along their front edge.
   if (field !== 'guamuchil' && east > -10.85 && east < -9.12) {
-    for (const x of [-14,-2,10,22,34]) {
+    for (const x of BLOCK_NORTHS) {
       if (Math.abs(north-x) < 1.2) east = east < -10 ? -10.85 : -9.12;
     }
   }
@@ -51,12 +52,22 @@ export function safeSpot(field: Field, point: Spot, plane?: Vec3): Spot {
 
 /** A draft belongs to the position editor, never to a replay or an attempt. */
 export class PilotSpots {
-  private readonly saved: Partial<Record<Field, Spot>> = {};
+  private readonly alone: Partial<Record<Field, Spot>> = {};
+  private saved = this.alone;
   private readonly pitchStart = landmarks('guamuchil')[0]!;
   lesson = false;
+  /** The station the pilot has now, counted from 0: his seat's in a room, or the one his aircraft starts from. */
+  station: () => number | undefined = () => undefined;
   at(field: Field): Spot {
     if (this.lesson) return homeSpot;
-    return this.saved[field] ?? (field === 'guamuchil' ? this.pitchStart : homeSpot);
+    const saved = this.saved[field], index = this.station();
+    if (saved) return saved;
+    if (index !== undefined) return stationSpot(field, index);
+    return field === 'guamuchil' ? this.pitchStart : homeSpot;
+  }
+  /** Everybody begins a room at his own station. What he chose while flying alone waits for him outside. */
+  enterRoom(inside: boolean): void {
+    this.saved = inside ? {} : this.alone;
   }
   save(field: Field, spot: Spot): void {
     if (!this.lesson) this.saved[field] = safeSpot(field,spot);

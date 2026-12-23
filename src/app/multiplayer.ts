@@ -3,9 +3,11 @@ import type { Field } from '../render/fields';
 import type { AppFlight } from './flight';
 import { names } from './field-panel';
 import { PaintChoices, factoryColour, nearestPaint, paints, repaint, Traffic, type PilotInfo } from './traffic';
-import { roomStart, runwayPosition, zoneNames, type Place, type StartPoint, type StartZone } from './start-points';
+import { defaultZone, roomStart, runwayPosition, zoneNames, type Place, type StartPoint, type StartZone } from './start-points';
 import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './race-client';
 import { aircraftName, lostMask, modelName, roomAircraft, spanMm } from './room-aircraft';
+import { lookOf } from './pilot-look';
+import { stationSpot } from '../render/stations';
 import { AIRCRAFT_REGISTRY } from '../data/aircraft/registry';
 
 const el = (id:string) => document.getElementById(id)!;
@@ -21,6 +23,8 @@ interface Listing extends Room { total:number }
 interface RoomHost {
   /** The id of the aircraft on screen. */
   aircraft():string;
+  /** How the pilot's figure looks, as `looks.mjs` writes it. */
+  look():number;
   lend(aircraftId:string):void; giveBack():void; leave():void;
 }
 interface RaceHost { place(at:Place):void; hold():void; release():void }
@@ -61,6 +65,8 @@ export class Multiplayer {
   private radio: number | null = null;
   private peers = new Map<number, Traffic>();
   private roster = '';
+  /** The zone the pilot chose on each field. */
+  private readonly zones: Partial<Record<Field,StartZone>> = {};
   private expired = false;
   private failureSince: number | undefined;
   private readonly raceClient: RaceClient;
@@ -99,7 +105,11 @@ export class Multiplayer {
     }
     this.wear(this.choices.of(viewer.airframe));
     const raceButton = el('race-start') as HTMLButtonElement;
-    el('room-start').onchange = () => { el('room-start').blur(); if (!this.flying) this.flight.reset(); };
+    el('room-start').onchange = () => {
+      el('room-start').blur();
+      if (this.room) this.zones[this.room.field] = input('room-start').value as StartZone;
+      if (!this.flying) this.flight.reset();
+    };
     raceButton.onclick = () => { raceButton.blur(); void this.startRace(); };
     if (!this.enabled) {
       el('online-mode').hidden = false;
@@ -286,7 +296,7 @@ export class Multiplayer {
       const color = this.color ?? nearestPaint(this.viewer.airframe);
       const room = await api<Room & {token:string}>({
         action: code === undefined ? 'create' : 'join', room:code,
-        color, aircraft:this.host.aircraft(), name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
+        color, aircraft:this.host.aircraft(), look:this.host.look(), name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
         field:input('room-field').value, listed:input('listed').checked,
       });
       this.applyServerTime(room.serverNow, sentAt);
@@ -315,6 +325,9 @@ export class Multiplayer {
     finally { el('directory').inert = false; this.busy = false; }
   }
 
+  /** This pilot's own station in the room, counted from 0. */
+  get station(): number | undefined { return this.room && this.room.seat-1; }
+
   /** This pilot's place in the room, or nothing outside one. */
   startPoint(): StartPoint | undefined {
     const { room } = this;
@@ -327,6 +340,7 @@ export class Multiplayer {
   private zoneNames(field: Field): void {
     const names = zoneNames(field);
     for (const option of el('room-start').querySelectorAll('option')) option.textContent = names[option.value as StartZone];
+    input('room-start').value = this.zones[field] ?? defaultZone(field);
   }
 
   private leave(): void {
@@ -349,6 +363,7 @@ export class Multiplayer {
     this.flying = false;
     for (const peer of this.peers.values()) peer.dispose();
     this.peers.clear();
+    this.crowd([]);
     this.raceClient.receive(undefined, {seat:0,place:runwayPosition(1),pilots:[]}, this.now + this.serverOffset);
     document.body.append(el('squad-panel'));
     this.panel(false);
@@ -416,6 +431,7 @@ export class Multiplayer {
     if (!this.enabled || this.expired) return;
     this.flying = flying;
     for (const peer of this.peers.values()) peer.show(flying);
+    this.viewer.crew.on = flying && !!this.room;
     this.raceClient.tick(now, now + this.serverOffset);
     if (now < this.next || this.busy) return;
     if (this.room) void this.sync();
@@ -457,6 +473,7 @@ export class Multiplayer {
       if (this.expired || this.now-this.failureSince>2500) {
         for (const peer of this.peers.values()) peer.dispose();
         this.peers.clear();
+        this.crowd([]);
         el('roster').replaceChildren();
         el('transmission').hidden = true;
         if (this.expired) el('devices').hidden = el('invite').hidden = el('race-start').hidden = true;
@@ -464,8 +481,16 @@ export class Multiplayer {
     } finally { this.busy = false; }
   }
 
+  /** The others stand at their stations from the moment they are in the room, with or without an aircraft out. */
+  private crowd(pilots: readonly PilotInfo[]): void {
+    const { room } = this;
+    this.viewer.crew.gather(room ? pilots.filter(({seat}) => seat !== room.seat).map(({seat,look}) =>
+      ({seat, look:lookOf(look), spot:stationSpot(room.field,seat-1)})) : []);
+  }
+
   private receive(room: Room): void {
     this.room = room;
+    this.crowd(room.pilots);
     const raceButton = el('race-start') as HTMLButtonElement;
     raceButton.hidden = false;
     raceButton.disabled = room.race?.status==='countdown' || room.race?.status==='racing';
@@ -517,7 +542,12 @@ export class Multiplayer {
   draw(now:number): void {
     const dt = Math.min(.075,(now-this.lastDraw)/1000);
     this.lastDraw = now;
-    if (this.flying) for (const peer of this.peers.values()) peer.draw(now,dt);
+    if (!this.flying) return;
+    for (const {seat} of this.room?.pilots ?? []) {
+      const peer = this.peers.get(seat);
+      peer?.draw(now,dt);
+      this.viewer.crew.watch(seat,peer?.position);
+    }
   }
 
   labels(): void {

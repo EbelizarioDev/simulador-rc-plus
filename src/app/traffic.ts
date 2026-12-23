@@ -80,6 +80,8 @@ export interface PilotInfo {
   /** Absent from a server older than this page: the Ranger 1220, whole. */
   aircraft?: string;
   lost?: number;
+  /** Absent too: the look the figure always had. */
+  look?: number;
 }
 
 export class Traffic {
@@ -191,6 +193,9 @@ export class Traffic {
     }
   }
 
+  /** Where the aircraft is now, or what is left of it. */
+  get position(): Vector3 { return this.wreck?.center ?? this.model.group.position; }
+
   show(on: boolean): void {
     this.dot.style.display = on ? '' : 'none';
     this.model.group.visible = on && !this.wreck;
@@ -216,7 +221,7 @@ export class Traffic {
   }
 
   project(): void {
-    const position = this.wreck?.center ?? this.model.group.position;
+    const { position } = this;
     const map = document.getElementById('map-world') as unknown as SVGGElement;
     const transforms = map.transform.baseVal;
     if (transforms.numberOfItems===2) {

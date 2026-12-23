@@ -68,6 +68,7 @@ import {
 
 import { crown, leaves } from './foliage';
 import { hills as hillGeometry } from './hills';
+import { BLOCK_EAST, BLOCK_NORTHS } from './stations';
 import type { Vec3 } from '../core/frames';
 
 /** The strip: it runs north from the origin, as in `tools/demo/flight.ts`. */
@@ -985,21 +986,17 @@ function pitTables(): BufferGeometry {
   return boxes(list);
 }
 
-/** Where a flyer stands: a low block along the strip's west edge. */
-const PILOT_STATION_OFFSETS_M: readonly number[] = [16, 28, 40, 52, 64];
-
+/** Where a flyer stands: behind a low block along the strip's west edge. */
 function pilotStations(): { mesh: InstancedMesh } {
   const geometry = new BoxGeometry(1.8, 0.35, 0.9);
   const mesh = new InstancedMesh(
     geometry,
     new MeshStandardMaterial({ color: 0x9c8f74, roughness: 1, metalness: 0 }),
-    PILOT_STATION_OFFSETS_M.length,
+    BLOCK_NORTHS.length,
   );
   const matrix = new Matrix4();
-  for (let index = 0; index < PILOT_STATION_OFFSETS_M.length; index += 1) {
-    const x = STRIP_NEAR_X + (PILOT_STATION_OFFSETS_M[index] as number);
-    matrix.makeTranslation(x, 0.175, -(STRIP_WIDTH_M / 2 + 4));
-    mesh.setMatrixAt(index, matrix);
+  for (const [index, north] of BLOCK_NORTHS.entries()) {
+    mesh.setMatrixAt(index, matrix.makeTranslation(north, 0.175, BLOCK_EAST));
   }
   mesh.instanceMatrix.needsUpdate = true;
   mesh.name = 'pilotStations';

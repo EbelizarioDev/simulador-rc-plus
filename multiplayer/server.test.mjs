@@ -4,6 +4,7 @@ import { localDB } from './local-db.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { AIRCRAFT_SHAPES, LOST_PARTS } from './collisions.mjs';
+import { LOOK_FIELDS, packLook } from './looks.mjs';
 import { exchange } from './server.mjs';
 
 function setup() {
@@ -291,4 +292,30 @@ test('the migration keeps the pilots of a server that is already running', ()=>{
   db.exec("INSERT INTO pilots(token,room,title,field,listed,name,color,seat,seen) VALUES('t','r','P','club',1,'Ana',0,1,5)");
   run('0002_aircraft.sql');
   assert.deepEqual({...db.prepare('SELECT name,aircraft,lost FROM pilots').get()},{name:'Ana',aircraft:RANGER,lost:0});
+});
+
+test('each pilot brings his look, a page without one gets the default, and an impossible one stays out', async()=>{
+  const request = setup();
+  const look = packLook({sex:1,skin:4,hair:3,hairColour:2,outfit:5});
+  const a = await request({...create,look});
+  const b = await request(join(a.room));
+  assert.deepEqual(b.pilots.map(p=>p.look),[look,0]);
+  const bad = [-1,.5,null,'3',true,[1],{},2**40,LOOK_FIELDS.outfit.count<<LOOK_FIELDS.outfit.shift];
+  for (const other of bad) {
+    assert.equal((await request({...join(a.room),look:other},100010,400)).error,'Elige un aspecto de la lista.');
+    await request({...create,look:other},100010,400);
+  }
+  const after = await request(sync(b,null),100020);
+  assert.equal(after.pilots.length,2);
+  assert.deepEqual(after.pilots.map(p=>p.look),[look,0]);
+  assert.deepEqual((await request()).map(r=>r.total),[2]);
+});
+
+test('the look migration keeps the pilots of a room already open', () => {
+  const db = new DatabaseSync(':memory:');
+  const sql = name => readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8');
+  for (const name of ['0000_rangers.sql','0001_race.sql','0002_aircraft.sql']) db.exec(sql(name));
+  db.exec("INSERT INTO pilots(token,room,title,field,listed,name,color,seat,seen) VALUES('t','ROOM2345','Pista','club',1,'Ana',0,1,5)");
+  db.exec(sql('0003_look.sql'));
+  assert.deepEqual({...db.prepare('SELECT name,seat,look FROM pilots').get()},{name:'Ana',seat:1,look:0});
 });

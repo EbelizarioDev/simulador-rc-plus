@@ -1,4 +1,5 @@
 import { InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Scene } from 'three';
+import { BLOCK_NORTHS } from './stations';
 import { FieldProps } from './field-props';
 import { parkedCars, parkingShadows } from './parking';
 import type { Daylight } from './sky';
@@ -76,7 +77,7 @@ export class Club {
 
     this.props.obstacle = 'Cerca';
     // Painted blocks, short rails and a break in the fence at each pilot position.
-    for (const x of [-14, -2, 10, 22, 34]) {
+    for (const x of BLOCK_NORTHS) {
       for (const side of [-1, 1]) {
         const post = x + side * .83;
         piece(metal, post, .55, -9.62, .07, 1.1, .07);

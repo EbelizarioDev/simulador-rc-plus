@@ -1955,3 +1955,181 @@ body:has(#flight-menu:not([hidden])) #banner {
   min-height: 38px;
   padding: 0 8px;
 }
+
+/* -------------------------------------------------------------------------
+   El piloto: la figura en su plataforma y las opciones a un lado
+   ------------------------------------------------------------------------- */
+
+#look-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  grid-template: "stage title" auto "stage options" 1fr "turn done" auto / 1fr min(430px, 46vw);
+  gap: 0 24px;
+  padding: 22px 28px;
+  color: white;
+  font: 14px/1.45 var(--ui);
+}
+#look-editor[hidden] {
+  display: none !important;
+}
+#look-editor header {
+  grid-area: title;
+}
+#look-title {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  outline: 0;
+}
+#look-editor header p {
+  margin: 4px 0 14px;
+  color: var(--ice);
+}
+#look-stage {
+  grid-area: stage;
+  min-height: 0;
+  border-radius: 13px;
+  cursor: grab;
+  touch-action: none;
+}
+#look-stage:active {
+  cursor: grabbing;
+}
+#look-editor :is(button, #look-stage):focus-visible,
+#look-options label:has(:focus-visible) {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+#look-turn {
+  grid-area: turn;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+#look-turn button {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+#look-turn button[aria-pressed=true] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+#look-options {
+  grid-area: options;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-right: -10px;
+  padding-right: 10px;
+}
+#look-options fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 3px;
+  border: 0;
+}
+#look-options legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+#look-options legend span {
+  margin-left: 8px;
+  color: var(--ice);
+  font-weight: 500;
+}
+#look-options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #57707f;
+  border-radius: 9px;
+  background: #102635;
+  font-weight: 600;
+  cursor: pointer;
+}
+#look-options label:hover {
+  border-color: var(--mint);
+}
+#look-options label:has(:checked) {
+  border-color: var(--mint);
+  background: #21453f;
+  color: var(--mint);
+}
+#look-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#look-options label.dot {
+  width: 44px;
+  padding: 0;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  background: var(--dot) padding-box;
+  box-shadow: inset 0 0 0 5px #ffffff2e;
+}
+#look-options label.dot:has(:checked) {
+  box-shadow: 0 0 0 2px var(--mint);
+}
+#look-options .dot span {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+#look-done {
+  grid-area: done;
+  min-height: 52px;
+  margin-top: 12px;
+  font-size: 18px;
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #look-editor {
+    grid-template: "title" auto "stage" 42dvh "turn" auto "options" 1fr "done" auto / 1fr;
+    padding: 12px 14px 14px;
+  }
+  #look-editor header p {
+    margin-bottom: 4px;
+  }
+  #look-turn {
+    padding: 6px 0 8px;
+  }
+  #look-options {
+    margin: 0 -14px;
+    padding: 10px 14px 0;
+    border-top: var(--line);
+    background: #0b1b28d9;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #look-editor {
+    padding: 10px 14px;
+  }
+  #look-editor header p {
+    display: none;
+  }
+  #look-title {
+    margin-bottom: 6px;
+    font-size: 22px;
+  }
+  #look-done {
+    min-height: 44px;
+    margin-top: 8px;
+  }
+}

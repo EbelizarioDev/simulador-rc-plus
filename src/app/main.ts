@@ -146,6 +146,8 @@ import { flyExample, type Example } from './instructor';
 import { DEFAULT_CONFIGURATION_ID } from '../data/config';
 import { propellerLever } from './engine-status';
 import { StartPanel } from './start-panel';
+import { PilotEditor } from './pilot-editor';
+import { LookChoice } from './pilot-look';
 import { HudChoices } from './hud-choices';
 import { FloodingOption } from './flooding-option';
 import { missionPlacement } from './mission-start';
@@ -550,16 +552,20 @@ export function startViewer(host: FrameHost): void {
   charge.addEventListener('change', () => { charge.blur(); restartFree(); });
   const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; }, starts);
   flight.startPoint = () => multiplayer.startPoint() ?? starts.choice.at(fields.own);
+  viewer.fields.spots.station = () => multiplayer.station ?? starts.choice.at(viewer.fields.current).station;
+  const look = new LookChoice();
   const multiplayer: Multiplayer = new Multiplayer(viewer, flight, (field, aircraftId) => {
     flight.inRoom = true;
     loan.take(aircraftId);
     selector.setLocked(true);
     fields.join(field);
+    viewer.fields.spots.enterRoom(true);
     starts.setLocked(true);
     flight.reset();
     lastDraw = -Infinity;
   }, {
     aircraft: () => selected.id,
+    look: () => look.look,
     lend: (id) => loan.take(id),
     giveBack: () => loan.giveBack(),
     leave: () => leaveTo('home'),
@@ -596,10 +602,18 @@ export function startViewer(host: FrameHost): void {
     multiplayer.exit();
     flight.inRoom = false;
     fields.leave();
+    viewer.fields.spots.enterRoom(false);
     starts.setLocked(false);
     selector.setLocked(false);
     lastDraw = -Infinity;
   };
+  // The pilot's own figure is dressed from the start board, or from the lobby before a room.
+  const editor = new PilotEditor(viewer, look, () => { lastDraw = -Infinity; }, (origin) => {
+    menuElement(origin === 'home' ? '#home-pilot' : '#lobby-pilot').focus({ preventScroll: true });
+  });
+  for (const [id, origin] of [['#home-pilot', 'home'], ['#lobby-pilot', 'lobbies']] as const) {
+    menuElement(id).addEventListener('click', () => editor.open(origin));
+  }
   menuElement('#online-mode').addEventListener('click', () => {
     const lobby = menuElement('#lobbies');
     if (!lobby.hidden) {
@@ -1482,6 +1496,7 @@ export function startViewer(host: FrameHost): void {
     // Before the repeat check, because a held key is still a gesture and this is
     // idempotent: the graph is built once and only a suspended context resumes.
     audio.unlock();
+    if (editor.active) return editor.handleKey(event);
     if (multiplayer.handleKey(event)) return;
     if (multiplayer.raceCountdown) return;
     if (flightMenu?.isOpen) {
