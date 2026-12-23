@@ -188,7 +188,7 @@ describe('choosing the night', () => {
 
   it('is a fourth option after the other three, and reaches the scene unless a lesson holds the light', () => {
     const options = [.../<select id="daylight"[^]*?<\/select>/.exec(page)![0].matchAll(/value="(\w+)">([^<]+)/g)].map((m) => [m[1], m[2]]);
-    expect(options).toEqual([['day', 'Mediodía'], ['evening', 'Atardecer'], ['cloudy', 'Nublado'], ['night', 'Noche']]);
+    expect(options).toEqual([['day', 'Mañana'], ['evening', 'Atardecer / amanecer'], ['cloudy', 'Nublado'], ['night', 'Noche']]);
 
     const parts = new Map<string, { value: string; listeners: Record<string, () => void> }>();
     vi.stubGlobal('document', {
@@ -210,6 +210,38 @@ describe('choosing the night', () => {
     panel.lesson(true);
     pick('night');
     expect(chosen).toHaveLength(4);
+  });
+
+  it('is offered on the start board too, with the morning and the low sun, and both controls agree', () => {
+    const markup = /<select id="home-light"[^]*?<\/select>/.exec(page)![0];
+    const options = [...markup.matchAll(/<option value="(\w+)"( hidden)?>([^<]+)/g)].map((m) => [m[1], !!m[2], m[3]]);
+    // Cloudy is chosen in flight only, but the board still has to name it.
+    expect(options).toEqual([['day', false, 'Mañana'], ['evening', false, 'Atardecer / amanecer'], ['night', false, 'Noche'], ['cloudy', true, 'Nublado']]);
+
+    const parts = new Map<string, { value: string; listeners: Record<string, () => void> }>();
+    vi.stubGlobal('document', {
+      getElementById(id: string) {
+        if (!parts.has(id)) {
+          const listeners: Record<string, () => void> = {};
+          parts.set(id, Object.assign({ value: id === 'daylight' || id === 'home-light' ? 'day' : '', listeners }, {
+            addEventListener(kind: string, run: () => void) { listeners[kind] = run; }, blur() {}, textContent: '', hidden: false,
+          }));
+        }
+        return parts.get(id);
+      },
+    });
+    const chosen: string[] = [];
+    const panel = new FieldPanel(site().fields, (mode) => chosen.push(mode), () => {}, { sync() {} });
+    const home = parts.get('home-light')!, flight = parts.get('daylight')!;
+    const pick = (light: typeof home, value: string) => { light.value = value; light.listeners.change!(); };
+    pick(home, 'night');
+    expect([flight.value, chosen.at(-1)]).toEqual(['night', 'night']);
+    pick(flight, 'cloudy');
+    expect([home.value, chosen.at(-1)]).toEqual(['cloudy', 'cloudy']);
+    panel.lesson(true);
+    pick(home, 'evening');
+    expect(chosen).toEqual(['night', 'cloudy']);
+    expect([home.value, flight.value]).toEqual(['cloudy', 'cloudy']);
   });
 
   it('has a button for the lamps and tells the key', () => {

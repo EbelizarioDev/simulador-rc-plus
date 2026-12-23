@@ -1028,6 +1028,8 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #hud-more-panel legend { color: var(--mint); padding: 4px 8px; font-size: 16px }
 #hud-more-panel label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; min-height: 44px; cursor: pointer }
 #hud-more-panel input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--mint) }
+#hud-more-panel #volume { flex: 1; width: 0; min-width: 90px; height: 28px; cursor: pointer }
+#hud-more-panel #volume-value { min-width: 5ch; text-align: right }
 #hud-more-panel label:hover { background: #345161; border-radius: 8px }
 #hud-more-panel[hidden] {
   display: none !important;

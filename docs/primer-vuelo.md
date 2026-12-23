@@ -74,7 +74,7 @@ En **Práctica → Misiones** elige **Bombardeo de saquito**. Hay una diana fija
 
 ## Una visita al estacionamiento
 
-En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.
+En **Práctica → Campo** selecciona **Mesa Colorada** y **Atardecer / amanecer**. Pulsa **Ver estacionamiento** para ver juntos el Accord Coupé 1999 negro y el Vento 2016 blanco. Elige un vehículo o usa **←** y **→** para cambiar de vista. Arrastra sobre el escenario para recorrer el contorno. También están en el Club del Valle, fuera de la pista. Los coches son referencias visuales y carecen de colisiones.
 
 ![Accord Coupé negro a la izquierda y Vento blanco a la derecha, junto a los hangares de Mesa Colorada](estacionamiento.png)
 

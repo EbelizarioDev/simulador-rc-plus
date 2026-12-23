@@ -240,9 +240,17 @@ export class AudioRig {
 
   private readonly envelope: Envelope = { ...SILENCE };
 
+  private volume = 1;
+
   constructor(aircraft: Aircraft, environment: AudioEnvironment) {
     this.aircraft = aircraft;
     this.createContext = () => environment.createContext();
+  }
+
+  /** The pilot's own volume over the whole mix: 1 is the sound as designed, 0 is silence. */
+  setVolume(gain: number): void {
+    this.volume = gain;
+    if (this.voice) this.voice.master.gain.value = MASTER_GAIN * gain;
   }
 
   /** True once a real gesture has built the graph, which is when sound exists. */
@@ -366,7 +374,7 @@ export class AudioRig {
         return;
       }
       const master = context.createGain();
-      master.gain.value = MASTER_GAIN;
+      master.gain.value = MASTER_GAIN * this.volume;
       master.connect(context.destination);
 
       const motorGain = context.createGain();

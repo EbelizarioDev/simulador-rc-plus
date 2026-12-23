@@ -152,6 +152,7 @@ import { HudChoices } from './hud-choices';
 import { FloodingOption } from './flooding-option';
 import { missionPlacement } from './mission-start';
 import { StandardLoan } from './standard-loan';
+import { VolumeChoice } from './volume';
 import { Hangar } from './hangar';
 import { GaragePhoto } from './garage-photo';
 import { PilotPanel } from './pilot-panel';
@@ -1157,6 +1158,17 @@ export function startViewer(host: FrameHost): void {
     if (!keyboardLocked()) pilot.setPrecision(!pilot.precision);
   };
   deck.bind('mute', mute);
+  const volume = new VolumeChoice();
+  const volumeSlider = menuElement('#volume') as HTMLInputElement;
+  const showVolume = (): void => {
+    volumeSlider.value = String(volume.percent);
+    menuElement('#volume-value').textContent = `${volume.percent} %`;
+    audio.setVolume(volume.gain);
+  };
+  volumeSlider.addEventListener('input', () => { volume.set(Number(volumeSlider.value)); showVolume(); });
+  // Left focused, the slider would take the arrows from the elevator.
+  volumeSlider.addEventListener('change', () => volumeSlider.blur());
+  showVolume();
   deck.bind('precision', precision);
   deck.bind('economy', () => {
     economy = !economy;

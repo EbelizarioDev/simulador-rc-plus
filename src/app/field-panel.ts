@@ -33,10 +33,14 @@ export class FieldPanel {
       this.surface.blur();
       this.update();
     });
-    this.light.addEventListener('change', () => {
-      const mode = this.light.value;
-      if (!this.saved && (mode === 'day' || mode === 'evening' || mode === 'cloudy' || mode === 'night')) setLight(mode);
-      this.light.blur();
+    // The start board and the practice menu choose the same light, so each shows what the other set.
+    let light = this.light.value;
+    const lights = [this.light, select('home-light')];
+    for (const control of lights) control.addEventListener('change', () => {
+      const mode = control.value;
+      if (!this.saved && (mode === 'day' || mode === 'evening' || mode === 'cloudy' || mode === 'night')) setLight(light = mode);
+      for (const each of lights) each.value = light;
+      control.blur();
       this.redraw();
     });
     this.sync();
