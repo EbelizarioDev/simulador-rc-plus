@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { constantWind } from '../../src/core/atmosphere';
 import { quatFromAxisAngle, magnitude, vec3 } from '../../src/core/frames';
 import { restHeight, restingPitchRad } from '../../src/core/ground';
 import { initialState, step } from '../../src/core/simulation';
@@ -39,5 +40,21 @@ describe('spinning on the ground', () => {
       }
     },
     20_000,
+  );
+
+  it.each(AIRCRAFT_REGISTRY.map(({ id, aircraft }) => ({ id, aircraft })))(
+    '$id stays finite rolling from rest in a crosswind',
+    ({ aircraft }) => {
+      let state = initialState({
+        position: vec3(0, 0, -restHeight(aircraft)),
+        attitude: quatFromAxisAngle(vec3(0, 1, 0), restingPitchRad(aircraft)),
+      });
+      const wind = constantWind(vec3(0, 5, 0));
+      for (let index = 0; index < 960; index += 1) {
+        state = step(aircraft, state, { throttle: 0.3, elevator: 0, aileron: 0, rudder: 0 }, wind);
+        expect(magnitude(state.velocity), `step ${index}`).toBeLessThan(30);
+        expect(Number.isFinite(magnitude(state.position) + magnitude(state.rates)), `step ${index}`).toBe(true);
+      }
+    },
   );
 });
