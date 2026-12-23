@@ -28,8 +28,8 @@ export const AIRCRAFT_SHAPES = {
     tail:{x:-.655,y:.04,span:.505,radius:.08}, fin:{x:-.71,y:.13,radius:.09}},
   'p51d-800': {span:.8, wing:{x:[.004,-.063],y:-.039,rise:.0875,radius:.05}, hull:{from:.186,to:-.386,radius:.048},
     tail:{x:-.361,y:.022,span:.279,radius:.045}, fin:{x:-.392,y:.072,radius:.05}},
-  'twin-otter-1800': {span:1.8, wing:{x:[.015,-.075],y:.083,rise:.02,radius:.08}, hull:{from:.455,to:-.94,radius:.09},
-    tail:{x:-.69,y:.063,span:.59,radius:.075}, fin:{x:-.76,y:.2,radius:.1}}
+  'twin-otter-1450': {span:1.45, wing:{x:[.012,-.07],y:.035,rise:.0436,radius:.062}, hull:{from:.32,to:-.54,radius:.062},
+    tail:{x:-.548,y:.061,span:.518,radius:.063}, fin:{x:-.6,y:.16,radius:.07}}
 };
 export const DEFAULT_AIRCRAFT = 'ranger-v2-1220';
 // An aircraft sheds a tip past this share of the half span, as TIP_BREAK_FRACTION in src/core/damage.ts.

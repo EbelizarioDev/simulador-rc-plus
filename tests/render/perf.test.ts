@@ -215,7 +215,7 @@ describe('the documentation the close reconciles', () => {
     expect(README).toMatch(/drawing buffer/);
     expect(README).toMatch(/1920/);
     // Both aircraft, and the hardware the number is recorded against.
-    expect(README).toMatch(/Ranger V2 1220[\s\S]{0,800}PA-18 Super Cub 1700/);
+    expect(README).toMatch(/Ranger V2 1220[\s\S]{0,800}Super Cub V2/);
     expect(README).toMatch(/GPU/);
   });
 

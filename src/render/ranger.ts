@@ -27,7 +27,7 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   const model = buildRig(aircraft);
   const { parts: p, dimensions: { profile, wing } } = model;
   if (aircraft.powerplant?.kind === 'nitro' && profile.textureStem !== 'trojan') mountNitroMuffler(model);
-  if (aircraft.twin) return finishOtter(model);
+  if (profile.textureStem === 'twinOtter') return finishOtter(model);
   if (profile.textureStem === 'cub') return finishCub(model);
   if (profile.textureStem === 'cubV2') return finishCubV2(model);
   if (profile.textureStem === 'j3') return finishJ3(model);

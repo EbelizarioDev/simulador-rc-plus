@@ -184,9 +184,11 @@ export class Multiplayer {
   /** Offer what the present model can wear: whole decorations by name, or the palette's colours. */
   private fill(box: HTMLElement): void {
     const { liveries } = this.viewer.airframe;
-    const kind = liveries ? 'liveries' : 'colours';
-    if (box.dataset.kind === kind) return;
-    box.dataset.kind = kind;
+    // Named by what is on offer: two aircraft that both come in several decorations do not share them.
+    const offer = liveries?.map(({ name }) => name).join('|') ?? 'colours';
+    if (box.dataset.offer === offer) return;
+    box.dataset.offer = offer;
+    box.dataset.kind = liveries ? 'liveries' : 'colours';
     const caption = document.createElement('div');
     caption.textContent = liveries ? 'Decoración' : 'Color del Ranger';
     caption.append(document.createElement('strong'));

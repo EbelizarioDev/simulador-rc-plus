@@ -42,6 +42,7 @@ const rig = (id: string) => {
 describe('the lights each model carries', () => {
   it.each([
     [RANGER_850_ID, 1, 2], [RANGER_ID, 0, 0], [RANGER_1800_ID, 1, 6], [PA18_ID, 2, 5], [PA18_V2_ID, 1, 4], [EXTRA_ID, 0, 3], [F16_ID, 1, 4], [T28_ID, 0, 3], [J3_ID, 0, 3],
+    [TWIN_OTTER_ID, 2, 5],
   ])('%s: %i lamps that light the ground and %i lights in all', (id, lamps, all) => {
     const { model, lights, pool, show, beams, glow } = rig(id);
     show('lit', 0);

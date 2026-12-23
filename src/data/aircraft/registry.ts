@@ -39,7 +39,7 @@ import ranger850Parameters from './ranger-850.json' with { type: 'json' };
 import ranger1800Parameters from './ranger-1800.json' with { type: 'json' };
 import mustang1450Parameters from './p51d-1450.json' with { type: 'json' };
 import mustang800Parameters from './p51d-800.json' with { type: 'json' };
-import twinOtterParameters from './twin-otter-1800.json' with { type: 'json' };
+import twinOtterParameters from './twin-otter-1450.json' with { type: 'json' };
 
 /** The id of the owner's Ranger, the airframe the project started with. */
 export const RANGER_ID = 'ranger-v2-1220';
@@ -65,7 +65,7 @@ export const MUSTANG_1450_ID = 'p51d-1450';
 export const MUSTANG_800_ID = 'p51d-800';
 
 /** The DHC-6, the first with two engines. */
-export const TWIN_OTTER_ID = 'twin-otter-1800';
+export const TWIN_OTTER_ID = 'twin-otter-1450';
 
 /** One model sold in several sizes, which a menu can offer as a single choice. */
 export interface FamilyRef {

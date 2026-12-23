@@ -104,7 +104,7 @@ export interface Lettering {
 export class Side {
   readonly strokes: Stroke[] = [];
   /** `reads` is the way the text runs along x: back from the nose on the left side. */
-  constructor(private readonly reads: 1 | -1) {}
+  constructor(readonly reads: 1 | -1) {}
 
   mark(a: Pair, b: Pair, half: number, ink: Ink = 0, square: boolean | Pair = false): void {
     this.strokes.push({ a, b, half, ink, ...(square ? { over: square === true ? [half, half] : square } : {}) });

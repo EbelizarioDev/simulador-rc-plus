@@ -10,7 +10,7 @@ import { maxStaticThrust, stallSpeed, weight, type Aircraft } from '../core/airc
 import { NEUTRAL_CONTROLS, aerodynamicMoment } from '../core/forces';
 import { vec3 } from '../core/frames';
 import { trimPoint } from '../core/trim';
-import { AIRCRAFT_REGISTRY } from '../data/aircraft/registry';
+import { PLAYABLE_AIRCRAFT } from '../data/aircraft/registry';
 import { composeAircraft, partOptions } from '../data/config/parts';
 
 const STILL = vec3(0, 0, 0);
@@ -61,7 +61,7 @@ let largest: ReadonlyMap<Figure['id'], number> | undefined;
 
 function scale(): ReadonlyMap<Figure['id'], number> {
   if (largest === undefined) {
-    const fleet = AIRCRAFT_REGISTRY.flatMap(({ id }) => {
+    const fleet = PLAYABLE_AIRCRAFT.flatMap(({ id }) => {
       const { structure, power, gear, flaps, tanks } = partOptions(id);
       return structure.options.flatMap((s) => power.options.flatMap((p) => gear.options.flatMap((g) =>
         flaps.options.flatMap((f) => tanks.options.map((t) =>

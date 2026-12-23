@@ -7,7 +7,7 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Solo desarrollo y pruebas 
 - S1. «hacerle un revamp al supercub que se vea como el original».
 - S2. P-51 Mustang de 1450 y 800 mm con cinco decoraciones compartidas; tren retráctil en el de 1450 y depósitos opcionales. Detalle en la sección 5 de `docs/plan-plus.md`.
 - S3. F-16 con ducted fan (referencia FMS de 64 mm), con al menos dos decoraciones.
-- S4. Twin Otter DHC-6, bimotor, con al menos dos decoraciones.
+- S4. Twin Otter DHC-6, bimotor, con al menos dos decoraciones. «Twin otter de 1.4m de E-flite»: el kit de 1450 mm manda en todo.
 - S5. Presa Eustaquio Buelna (Guamúchil) como escenario nuevo con agua. El piloto confirma el lugar.
 - S7. Extra 300: «quiero ajustar el acrobático, vamos a hacerlo como un extra 300, le pones ese nombre también. Y vamos a tocar un poco la física del mismo, necesito que tenga un propwash muy marcado, para poder hacer las caracteríticas 3D».
 - S8. Super Cub V2: «Siento que el Supercub se mira demasiado alto y ancho, en las imágenes se mira como más delgado del fuselaje. Deja ese y empieza uno de 0, supercub v2.»
@@ -64,3 +64,6 @@ L29. T4 parcial en `plus-otter`, cortes `a5a1a41` (motor), `6eb4f8b` (integraci�
 L30. «¿Crees poder acabar el Twin Otter y juntarlo con el F16, y eliminar el SuperCubv1 para dejar solo el V2 antes de quedarnos sin uso?» «ok dale hata le 95». Solo esta ventana, sin publicación.
 
 L31. T4/T8 avance local: `b60550c` integra los modelos. V1 no seleccionable; se conserva para compatibilidad. HTML de prueba `build/flota/portable/Simulador-RC-Plus.html`. Chromium llegó al Twin Otter y abrió Volar. Revisar flaps y daños, repetir suite tras correcciones y verificar independientemente antes de darlo por terminado. No publicar.
+L32. «Twin otter de 1.4m de E-flite». Sustituye al XFly de 1800 y al plano del avión real; id `twin-otter-1450`, nunca publicado el anterior. S4 rehecho desde el kit: `src/render/otter*.ts`, dos decoraciones, hélices opuestas, datos y [calibración](../../docs/calibration/twin-otter-1450.md). Contornos: media de 0,10 % de la envergadura en planta y 0,22–0,26 % en lateral, frontal y trasera. Láminas `otter-calco.png`, `otter-comparacion.png` y `otter-app.png` en `build/revision/modelos/`.
+L33. Causas corregidas. Muestras del Mustang en el Twin Otter: el selector se guardaba por tipo y no por decoraciones. Flaps: el avión se compensaba al 42 % de gas y la flota a medio gas, con la línea de empuje sobre el CG; sus datos se rehicieron con el kit. Daños: se quitó el valor fijo de `detach.ts`; motor, hélice y góndola se van con su ala. S9: V1 fuera de textos y pinturas del taller; queda para salas antiguas.
+L34. Posible después, sin hacer: empuje diferencial con el timón y flotadores, que el kit admite.

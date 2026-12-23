@@ -330,8 +330,8 @@ export class Pieces {
     const widest = (mesh: Mesh, there: (p: Vector3) => boolean) =>
       pointsOf(mesh.geometry,placeOf(mesh,group)).reduce((most,p) => there(p) ? Math.max(most,Math.abs(p.z)) : most,0);
     // Beside the fuselage; either side of the fin, inside the stern; and the break the physics uses.
-    const root = d.engines ? .08 : widest(parts.fuselage,(p) => wing.under(p))+.003;
-    const middle = d.engines ? .01 : widest(parts.fin,() => true)+.001;
+    const root = widest(parts.fuselage,(p) => wing.under(p))+.003;
+    const middle = widest(parts.fin,() => true)+.001;
     const tip = TIP_BREAK_FRACTION*d.wing.span/2;
 
     const cutWing = (skin: BufferGeometry, to: Matrix4, chunks: Chunk[], faces?: Face[]) => {
@@ -413,6 +413,12 @@ export class Pieces {
     };
     const visit = (object: Object3D): void => {
       if (!object.visible) return;
+      // A model says it outright for what no shape tells: an engine's propeller leaves with its wing.
+      const goes = object.userData.goesWith as Lost | undefined;
+      if (goes) {
+        object.traverseVisible((mesh) => { if (mesh instanceof Mesh) whole(mesh,goes); });
+        return;
+      }
       if (object instanceof InstancedMesh) {
         const takers = object.userData.takenBy as Lost[] | undefined;
         if (takers) this.links.push({ bars: object, takers, rest: object.instanceMatrix.array.slice() });

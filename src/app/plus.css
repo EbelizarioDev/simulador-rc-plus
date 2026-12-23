@@ -66,8 +66,7 @@
 :is(#cub-paint,#extra-paint,#f16-paint) button::before { content:""; display:inline-block; width:14px; height:14px;
   background:linear-gradient(150deg,#eee 39%,#8595a2 40% 61%,#17232e 62%);
   vertical-align:middle; margin-right:8px; border:1px solid #fff6; border-radius:50% }
-#cub-paint #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#234589 46% 64%,#ffc229 66%) }
-#cub-paint.black-trim #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#15171b 46% 64%,#ffc229 66%) }
+#cub-paint #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#15171b 46% 64%,#ffc229 66%) }
 :is(#cub-paint,#extra-paint,#f16-paint) button[aria-pressed=true] { color:var(--mint); border-color:var(--mint) }
 #f16-paint #paint-display::before,
 #extra-paint #paint-sunburst::before { background:linear-gradient(150deg,#f2f4f6 36%,#d3262e 37% 62%,#173f96 63%) }

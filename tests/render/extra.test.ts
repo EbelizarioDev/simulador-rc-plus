@@ -226,7 +226,7 @@ describe('the school stays on the Ranger and a room on the aircraft the pilot ta
   it('gives the third aircraft its own mission start speed without touching the other two', () => {
     expect(MAIN).toContain('[EXTRA_ID]: 23.3');
     expect(MAIN).toContain('[RANGER_ID]: 13.5');
-    expect(MAIN).toContain('[PA18_ID]: 16.1');
+    expect(MAIN).toContain('[PA18_V2_ID]: 16.1');
     expect(MAIN.match(/flight.startAt\(missionStart\(/g)).toHaveLength(5);
     expect(MAIN).toMatch(/ringStart\(selected\.id === PA18_V2_ID\)/);
     expect(MAIN).toMatch(/limboStart\(selected\.id === PA18_V2_ID\)/);
