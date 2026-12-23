@@ -11,7 +11,7 @@ import { NEUTRAL_CONTROLS } from '../core/forces';
 import { vec3 } from '../core/frames';
 import { initialState, type FlightState } from '../core/simulation';
 import type { AircraftEntry } from '../data/aircraft/registry';
-import { lostParts, roomAircraft } from './room-aircraft';
+import { fittingsOf, lostParts, roomAircraft } from './room-aircraft';
 
 export const paints = [
   ['Rojo','#e61920'], ['Naranja','#ff791a'], ['Amarillo','#ffce18'], ['Verde','#69d629'],
@@ -55,12 +55,18 @@ export function repaint(model: AirframeModel, index: number | undefined): void {
   });
 }
 
-/** The colour the pilot chose for each version of the Ranger; `undefined` is the factory scheme. */
+/** The colour the pilot chose for each version of the Ranger, or the decoration of a model that has them; `undefined` is the factory's. */
 export class PaintChoices {
   private readonly chosen = new Map<string, number>();
 
   of(model: AirframeModel): number | undefined {
     return this.chosen.get(model.dimensions.profile.textureStem);
+  }
+
+  /** The decoration a model wears, for one that comes in several. Its sizes share the choice. */
+  livery(model: AirframeModel): number {
+    const index = this.of(model) ?? 0;
+    return model.liveries?.[index] ? index : 0;
   }
 
   choose(model: AirframeModel, index: number | undefined): void {
@@ -106,6 +112,9 @@ export class Traffic {
   private seen = 0;
   private start = 0;
   private delay = 0;
+  /** Where his legs were and where they are, on an aircraft that folds them. */
+  private gear: readonly [number, number] = [1, 1];
+  private livery = 0;
   private wreck: Breakup | undefined;
   private throttle = 0;
   private color = -1;
@@ -139,6 +148,8 @@ export class Traffic {
     this.viewer.scene.add(this.model.group);
     this.mask = 0;
     this.generation = -1;
+    this.livery = 0;
+    this.gear = [1, 1];
   }
 
   /** Draw what is left of the aircraft. The model's own update moves the linkages that go with a panel. */
@@ -173,6 +184,9 @@ export class Traffic {
       this.dot.style.fill=paints[info.color]![1];
       repaint(this.model,info.color);
     }
+    const { gear, livery } = fittingsOf(p);
+    if (livery !== this.livery) this.model.setLivery?.(this.livery = livery);
+    this.gear = [fresh ? gear : this.gear[1], gear];
     this.from.copy(group.position);
     this.attitude.copy(group.quaternion);
     this.destination.set(p[0]!, -p[2]!, p[1]!);
@@ -182,7 +196,8 @@ export class Traffic {
     this.start = now;
     this.seen = info.seen;
     this.generation = p[12]!;
-    this.state = initialState({ position: vec3(p[0]!,p[1]!,p[2]!), velocity: vec3(p[8]!,p[9]!,p[10]!) });
+    this.state = initialState({ position: vec3(p[0]!,p[1]!,p[2]!), velocity: vec3(p[8]!,p[9]!,p[10]!),
+      ...(this.model.setGear ? { gear } : {}) });
     // A wreck already has every piece: a loss told late would drop it twice.
     if (!this.wreck) this.damage(info.lost ?? 0);
     if (p[11] && !this.wreck) {
@@ -212,6 +227,7 @@ export class Traffic {
       this.model.group.position.lerpVectors(this.from,this.destination,t);
       this.model.group.quaternion.slerpQuaternions(this.attitude,this.target,t);
       this.model.propeller.rotation.x += dt*65*this.throttle;
+      this.model.setGear?.(this.gear[0] + (this.gear[1] - this.gear[0]) * t);
     }
     this.clock += dt;
     const lit = this.viewer.peerLights;

@@ -940,6 +940,7 @@ export function adoptedPilot(
   // otherwise. Only a pilot can be handed over here, never a notice's text.
   next.carryNoticeFrom(previous);
   next.flap = previous.flap;
+  next.gearUp = previous.gearUp;
   next.windOn = previous.windOn;
   if (previous.brakesOn) {
     // The toggle is the only public way to set the pedal's target; the travel it

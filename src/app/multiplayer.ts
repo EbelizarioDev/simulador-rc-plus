@@ -5,7 +5,7 @@ import { names } from './field-panel';
 import { PaintChoices, factoryColour, nearestPaint, paints, repaint, Traffic, type PilotInfo } from './traffic';
 import { defaultZone, roomStart, runwayPosition, zoneNames, type Place, type StartPoint, type StartZone } from './start-points';
 import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './race-client';
-import { aircraftName, lostMask, modelName, roomAircraft, spanMm } from './room-aircraft';
+import { aircraftName, fittings, lostMask, modelName, roomAircraft, spanMm } from './room-aircraft';
 import { lookOf } from './pilot-look';
 import { stationSpot } from '../render/stations';
 import { AIRCRAFT_REGISTRY } from '../data/aircraft/registry';
@@ -85,24 +85,7 @@ export class Multiplayer {
     };
     this.raceClient = new RaceClient(viewer.scene, flight, hooks,
       () => viewer.fields.invalidateObstacles());
-    for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
-      const caption = document.createElement('div');
-      caption.textContent = 'Color del Ranger';
-      caption.append(document.createElement('strong'));
-      box.append(caption);
-      const swatch = (name:string,index:number|undefined) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.title = name;
-        button.setAttribute('aria-label',name);
-        button.onclick = () => { this.choices.choose(this.viewer.airframe,index); this.wear(index); button.blur(); };
-        box.append(button);
-        return button;
-      };
-      // A room gives each pilot one of the palette's colours, so its picker has no factory scheme.
-      if (box.id !== 'ranger-paint') swatch(FACTORY,undefined).className = 'factory';
-      paints.forEach(([name,hex],i)=>swatch(name,i).style.setProperty('--paint',hex));
-    }
+    for (const box of document.querySelectorAll<HTMLElement>('.paint')) this.fill(box);
     this.wear(this.choices.of(viewer.airframe));
     const raceButton = el('race-start') as HTMLButtonElement;
     el('room-start').onchange = () => {
@@ -192,11 +175,40 @@ export class Multiplayer {
   }
 
   get connected(): boolean { return !!this.room; }
-  /** The colour the Ranger on screen wears, as an index of `paints`, or its own scheme. */
-  get paint(): number | undefined { return this.color; }
+  /** What the aircraft on screen wears, as an index of its picker, or its own scheme. */
+  get paint(): number | undefined { return this.viewer.airframe.liveries ? this.choices.livery(this.viewer.airframe) : this.color; }
   get raceActive(): boolean { return this.raceClient.active; }
   get rewindBlocked(): boolean { return this.raceClient.blocksRewind; }
   get raceCountdown(): boolean { return this.raceClient.countdown; }
+
+  /** Offer what the present model can wear: whole decorations by name, or the palette's colours. */
+  private fill(box: HTMLElement): void {
+    const { liveries } = this.viewer.airframe;
+    const kind = liveries ? 'liveries' : 'colours';
+    if (box.dataset.kind === kind) return;
+    box.dataset.kind = kind;
+    const caption = document.createElement('div');
+    caption.textContent = liveries ? 'Decoración' : 'Color del Ranger';
+    caption.append(document.createElement('strong'));
+    box.replaceChildren(caption);
+    const swatch = (name:string,index:number|undefined) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = name;
+      button.setAttribute('aria-label',name);
+      button.onclick = () => { this.choices.choose(this.viewer.airframe,index); this.wear(index); button.blur(); };
+      box.append(button);
+      return button;
+    };
+    if (liveries) {
+      liveries.forEach(({name,swatch:[first,second]},i) =>
+        swatch(name,i || undefined).style.setProperty('--paint',`linear-gradient(135deg,${first} 50%,${second} 50%)`));
+      return;
+    }
+    // A room gives each pilot one of the palette's colours, so its picker has no factory scheme.
+    if (box.id !== 'ranger-paint') swatch(FACTORY,undefined).className = 'factory';
+    paints.forEach(([name,hex],i)=>swatch(name,i).style.setProperty('--paint',hex));
+  }
 
   /** Called after each fixed physics step so the race sees every sample. */
   observeRace(): void { this.raceClient.observe(); }
@@ -242,13 +254,27 @@ export class Multiplayer {
   /** Paint the present model and mark the colour in every picker. A room can hand out another one. */
   private wear(color:number|undefined): void {
     this.color = color;
+    this.model = this.viewer.airframe;
+    const { liveries } = this.model;
+    if (liveries) {
+      // The room's colour is for the label and the map. The decoration is the pilot's own.
+      const livery = this.choices.livery(this.model);
+      this.model.setLivery?.(livery);
+      for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
+        this.fill(box);
+        box.hidden = this.connected && box.id !== 'ranger-paint';
+        box.querySelector('strong')!.textContent = liveries[livery]!.name;
+        box.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===livery)));
+      }
+      return;
+    }
     for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
+      this.fill(box);
       const lobby = box.id === 'ranger-paint';
       const name = color === undefined && !lobby ? FACTORY : paints[color ?? nearestPaint(this.viewer.airframe)]![0];
       box.querySelector('strong')!.textContent = name;
       box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.title===name)));
     }
-    this.model = this.viewer.airframe;
     const accent = factoryColour(this.model);
     document.querySelectorAll<HTMLElement>('.paint .factory').forEach(b=>b.style.setProperty('--paint',accent ?? ''));
     repaint(this.model,color);
@@ -442,7 +468,8 @@ export class Multiplayer {
     this.busy = true;
     const {position:p,attitude:q,velocity:v} = this.flight.state;
     const pose = this.flying ? [p.x,p.y,p.z,q.x,q.y,q.z,q.w,this.flight.controls.throttle,
-      v.x,v.y,v.z,Number(this.flight.crashed),this.flight.generation] : null;
+      v.x,v.y,v.z,Number(this.flight.crashed),this.flight.generation,
+      ...fittings(this.viewer.airframe,this.flight.state,this.choices.livery(this.viewer.airframe))] : null;
     const raceActive = this.room!.race?.status==='countdown' || this.room!.race?.status==='racing';
     this.next = this.now + (raceActive ? 250 : this.flying && this.room!.pilots.length>1 ? 160 : 900);
     const radio = this.radio;

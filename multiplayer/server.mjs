@@ -7,7 +7,10 @@ const codePattern = /^[A-Z2-9]{8}$/;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const code = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), n => alphabet[n % 32]).join('');
 const validName = (s, max) => typeof s === 'string' && s.trim() && s.length <= max && /^[\p{L}\p{N} ._\-]+$/u.test(s);
-const validPose = p => Array.isArray(p) && p.length === 13 && [0,1].includes(p[11]) && Number.isInteger(p[12]) && p.every(v => Number.isFinite(v) && Math.abs(v) < 100000)
+// Thirteen numbers, and two more for an aircraft with a gear that folds or several decorations: where the
+// legs are, 1 down and 0 up, and which decoration. They travel in the stored pose, so no column holds them.
+const validFittings = p => p.length === 13 || p.length === 15 && p[13] >= 0 && p[13] <= 1 && Number.isInteger(p[14]) && p[14] >= 0 && p[14] < 16;
+const validPose = p => Array.isArray(p) && validFittings(p) && [0,1].includes(p[11]) && Number.isInteger(p[12]) && p.every(v => Number.isFinite(v) && Math.abs(v) < 100000)
   && Math.abs(Math.hypot(...p.slice(3,7))-1) < .01 && p[7] >= 0 && p[7] <= 1;
 const validAircraft = id => typeof id === 'string' && Object.hasOwn(AIRCRAFT_SHAPES,id);
 const validLost = mask => Number.isInteger(mask) && mask >= 0 && mask < 1<<LOST_PARTS.length;

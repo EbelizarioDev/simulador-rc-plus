@@ -2135,3 +2135,50 @@ body:has(#flight-menu:not([hidden])) #banner {
     margin-top: 8px;
   }
 }
+
+/* The gear's switch stays in sight on every screen: it also says where the legs are. */
+#gear {
+  position: fixed;
+  right: 22px;
+  bottom: 26px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--glass);
+  color: white;
+  font: 700 13px var(--ui);
+  cursor: pointer;
+}
+#gear[hidden] {
+  display: none;
+}
+#gear i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+#gear[aria-pressed=true] i {
+  background: #ffcf5c;
+}
+/* With the touch sticks on, over the flap button and out of the thumb's way. */
+#sticks:not([hidden]) ~ #gear {
+  bottom: calc(76px + var(--size));
+}
+/* Whole decorations take two colours each. */
+.paint[data-kind=liveries]:not([hidden]) {
+  grid-template-columns: repeat(5, 1fr);
+}
+#garage-colour .paint[data-kind=liveries]:not([hidden]) {
+  grid-template-columns: auto repeat(5, 44px);
+}
+@media (max-width: 960px) {
+  #garage-colour .paint[data-kind=liveries]:not([hidden]) {
+    grid-template-columns: repeat(auto-fill, 44px);
+  }
+}

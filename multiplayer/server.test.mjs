@@ -225,11 +225,18 @@ const bit = part => 1 << LOST_PARTS.indexOf(part);
 test('every aircraft can fly in a room, each pilot sees the others\' and an older client is a Ranger', async()=>{
   const request = setup();
   const ids = Object.keys(AIRCRAFT_SHAPES);
+  // A room has eight seats, so the hangar takes more than one.
+  for (let i=7; i<ids.length; i+=7) {
+    const other = await request({...create,aircraft:ids[i]});
+    let seen = other;
+    for (const aircraft of ids.slice(i+1,i+7)) seen = await request({...join(other.room),aircraft});
+    assert.deepEqual(seen.pilots.map(p=>p.aircraft),ids.slice(i,i+7));
+  }
   const a = await request({...create,aircraft:ids[0]});
   let last;
-  for (const aircraft of ids.slice(1)) last = await request({...join(a.room),aircraft});
+  for (const aircraft of ids.slice(1,7)) last = await request({...join(a.room),aircraft});
   last = await request(join(a.room));
-  assert.deepEqual(last.pilots.map(p=>p.aircraft),[...ids,RANGER]);
+  assert.deepEqual(last.pilots.map(p=>p.aircraft),[...ids.slice(0,7),RANGER]);
   // It is fixed while in the room.
   const synced = await request({...sync(a,pose(0,0,-9)),aircraft:EXTRA},100100);
   assert.equal(synced.pilots[0].aircraft,ids[0]);
@@ -245,6 +252,25 @@ test('an unknown aircraft is refused and nothing is stored', async()=>{
   const a = await request(create);
   await request({...join(a.room),aircraft:'toString'},100000,400);
   assert.equal((await request(sync(a,null))).pilots.length,1);
+});
+
+test('the gear and the decoration travel inside the pose, with no column of their own', async()=>{
+  const request = setup();
+  const a = await request({...create,aircraft:'p51d-1450'});
+  const b = await request(join(a.room));
+  const flown = [...pose(0,0,-9),.4,3];
+  await request(sync(a,flown),100100);
+  const seen = (await request(sync(b,pose(9,9,-9)),100110)).pilots;
+  assert.deepEqual(seen[0].pose,flown);
+  assert.equal(seen[1].pose.length,13);
+  for (const wrong of [[.4],[-.1,0],[1.1,0],[1,-1],[1,.5],[1,16],[1,0,0],['1',0],[1,null]]) {
+    await request(sync(a,[...pose(0,0,-9),...wrong]),100120,400);
+  }
+  // Two aircraft that meet keep the numbers in the pose of the hit.
+  await request(sync(a,[...pose(9,9,-9),.4,3]),100200);
+  const hit = (await request(sync(b,pose(9,9,-9)),100210)).pilots;
+  assert.equal(hit[0].pose[11],1);
+  assert.deepEqual(hit[0].pose.slice(13),[.4,3]);
 });
 
 test('lost pieces travel with the pose, default to none and come back on reset', async()=>{
