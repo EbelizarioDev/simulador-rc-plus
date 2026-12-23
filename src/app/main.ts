@@ -174,7 +174,6 @@ import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
-import { restHeight } from '../core/ground';
 import { EXTRA_ID, T28_ID, J3_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
@@ -525,7 +524,8 @@ export function startViewer(host: FrameHost): void {
     },
   );
 
-  // The school, the rooms and the activities marked «Solo Ranger» are flown with the factory one.
+  // The school and the activities marked «Solo Ranger» are flown with the factory Ranger, and a room with the
+  // factory version of whichever aircraft the pilot takes there.
   const loan: StandardLoan = new StandardLoan(selector);
   const setWind = (on: boolean): void => {
     pilot.windOn = on;
@@ -550,20 +550,21 @@ export function startViewer(host: FrameHost): void {
   charge.addEventListener('change', () => { charge.blur(); restartFree(); });
   const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; }, starts);
   flight.startPoint = () => multiplayer.startPoint() ?? starts.choice.at(fields.own);
-  const multiplayer: Multiplayer = new Multiplayer(viewer, flight, (field) => {
+  const multiplayer: Multiplayer = new Multiplayer(viewer, flight, (field, aircraftId) => {
     flight.inRoom = true;
-    loan.take();
+    loan.take(aircraftId);
     selector.setLocked(true);
     fields.join(field);
     starts.setLocked(true);
     flight.reset();
     lastDraw = -Infinity;
   }, {
-    lend: () => loan.take(),
+    aircraft: () => selected.id,
+    lend: (id) => loan.take(id),
     giveBack: () => loan.giveBack(),
     leave: () => leaveTo('home'),
   }, {
-    place: (east: number) => {
+    place: ({ north, east }) => {
       clearCountdown();
       clearContestPause();
       clearLimboPause();
@@ -575,15 +576,7 @@ export function startViewer(host: FrameHost): void {
       pilot.centre();
       pilot.setThrottle(0);
       slow = false;
-      flight.startAt({
-        ...cruise.start,
-        northM: RACE_START_NORTH_M,
-        eastM: east,
-        heightM: restHeight(flight.aircraft),
-        headingDeg: 0,
-        airspeedMs: 0,
-        throttle: 0,
-      });
+      flight.restAt({ north: RACE_START_NORTH_M + north, east, headingDeg: 0 });
       pilot.setThrottle(flight.controls.throttle);
       viewer.cameras.setMode('chase');
       reposition();
@@ -1602,7 +1595,7 @@ export function startViewer(host: FrameHost): void {
       return;
     }
     if (event.code === AIRCRAFT_KEY) {
-      // The garage is the one place that changes the aircraft. A room flies the standard one.
+      // The garage is the one place that changes the aircraft. A room keeps the one the pilot came in with.
       if (!multiplayer.connected) hangar.open('flight');
       return;
     }

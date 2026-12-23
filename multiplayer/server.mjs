@@ -1,4 +1,4 @@
-import { collision } from './collisions.mjs';
+import { AIRCRAFT_SHAPES, DEFAULT_AIRCRAFT, LOST_PARTS, collision } from './collisions.mjs';
 // Both the Worker and the local server run these statements in one transaction per exchange.
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => reply({error}, status);
@@ -8,6 +8,8 @@ const code = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), n => al
 const validName = (s, max) => typeof s === 'string' && s.trim() && s.length <= max && /^[\p{L}\p{N} ._\-]+$/u.test(s);
 const validPose = p => Array.isArray(p) && p.length === 13 && [0,1].includes(p[11]) && Number.isInteger(p[12]) && p.every(v => Number.isFinite(v) && Math.abs(v) < 100000)
   && Math.abs(Math.hypot(...p.slice(3,7))-1) < .01 && p[7] >= 0 && p[7] <= 1;
+const validAircraft = id => typeof id === 'string' && Object.hasOwn(AIRCRAFT_SHAPES,id);
+const validLost = mask => Number.isInteger(mask) && mask >= 0 && mask < 1<<LOST_PARTS.length;
 const validReason = reason => typeof reason === 'string' && /^[\p{L} ]{1,24}$/u.test(reason);
 
 export const RACE_LAPS = 3;
@@ -45,6 +47,8 @@ export async function exchange(req, db, now = Date.now()) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object') return fail('Faltan datos');
   const { action, token, title, field, color, name, pose, radio } = body;
+  // A page from before either field flies the Ranger 1220 and keeps every piece.
+  const { aircraft = DEFAULT_AIRCRAFT, lost = 0 } = body;
   const creating = action === 'create';
   const joining = creating || action === 'join';
   const room = creating ? code() : body.room;
@@ -104,7 +108,7 @@ export async function exchange(req, db, now = Date.now()) {
     if (race.status === 'idle') return race;
     return settleRace(race);
   };
-  const roomQuery = () => sql(`SELECT name,seat,color,pose,previous,before,hit,seen,radio,sent,token=? AS me,title,field,listed
+  const roomQuery = () => sql(`SELECT name,seat,color,pose,previous,before,hit,seen,radio,sent,aircraft,lost,token=? AS me,title,field,listed
     FROM pilots WHERE room=? AND seen>? ORDER BY seat`, key, room, cutoff);
   const parseRows = rows => {
     for (const row of rows) {
@@ -114,8 +118,8 @@ export async function exchange(req, db, now = Date.now()) {
     }
     return rows;
   };
-  const pilotsOf = rows => rows.map(({name,seat,color,pose,hit,seen,radio,sent}) =>
-    ({name,seat,color,pose:hit || pose, seen, radio:sent && now-sent < 5000 ? radio : null}));
+  const pilotsOf = rows => rows.map(({name,seat,color,pose,hit,seen,radio,sent,aircraft,lost}) =>
+    ({name,seat,color,aircraft,lost,pose:hit || pose, seen, radio:sent && now-sent < 5000 ? radio : null}));
 
   if (action === 'leave') {
     const leaving = (await sql('SELECT name,seat,color FROM pilots WHERE room=? AND token=?', room, key).all()).results[0];
@@ -203,29 +207,31 @@ export async function exchange(req, db, now = Date.now()) {
   if (joining) {
     if (!validName(name,16)) return fail('Usa letras, números, espacios, puntos o guiones en tu nombre.');
     if (!Number.isInteger(color) || color < 0 || color > 7) return fail('Elige un color.');
+    if (!validAircraft(aircraft)) return fail('Elige un avión de la lista.');
     statements.push(sql('DELETE FROM pilots WHERE seen<=?',cutoff));
     if (creating) {
       if (!validName(title,30) || !['club','mesa','guamuchil'].includes(field)) return fail('Revisa el nombre y el campo de la sala.');
-      statements.push(sql(`INSERT INTO pilots(token,room,title,field,listed,name,color,seat,seen)
-        SELECT ?,?,?,?,?,?,?,1,? WHERE NOT EXISTS (SELECT 1 FROM pilots WHERE room=?)`,
-        key,room,title.trim(),field,body.listed === true ? 1 : 0,name.trim(),color,now,room));
+      statements.push(sql(`INSERT INTO pilots(token,room,title,field,listed,name,color,aircraft,seat,seen)
+        SELECT ?,?,?,?,?,?,?,?,1,? WHERE NOT EXISTS (SELECT 1 FROM pilots WHERE room=?)`,
+        key,room,title.trim(),field,body.listed === true ? 1 : 0,name.trim(),color,aircraft,now,room));
     } else {
       // Pick a free seat and paint atomically. Prefer the requested paint, even after a departure.
       statements.push(sql(`WITH slots(n) AS (VALUES(0),(1),(2),(3),(4),(5),(6),(7)),
         occupied AS (SELECT * FROM pilots WHERE room=?),
         free AS (SELECT n+1 seat FROM slots WHERE n+1 NOT IN (SELECT seat FROM occupied) ORDER BY n LIMIT 1),
         paint AS (SELECT n color FROM slots WHERE n NOT IN (SELECT color FROM occupied) ORDER BY n<>?,n LIMIT 1)
-        INSERT INTO pilots(token,room,title,field,listed,name,color,seat,seen)
-        SELECT ?,room,title,field,listed,?,paint.color,free.seat,? FROM occupied,paint,free LIMIT 1`,
-        room,color,key,name.trim(),now));
+        INSERT INTO pilots(token,room,title,field,listed,name,color,aircraft,seat,seen)
+        SELECT ?,room,title,field,listed,?,paint.color,?,free.seat,? FROM occupied,paint,free LIMIT 1`,
+        room,color,key,name.trim(),aircraft,now));
     }
   } else if (action === 'sync') {
     if (pose !== null && !validPose(pose)) return fail('Posición no válida.');
+    if (!validLost(lost)) return fail('Piezas no válidas.');
     const message = Number.isInteger(radio) && radio >= 0 && radio < 4 ? radio : null;
     statements.push(sql(`UPDATE pilots SET before=seen, previous=pose, seen=?,
-        hit=CASE WHEN json_extract(hit,'$[12]')=? THEN hit ELSE NULL END, pose=?, radio=coalesce(?,radio),
+        hit=CASE WHEN json_extract(hit,'$[12]')=? THEN hit ELSE NULL END, pose=?, lost=?, radio=coalesce(?,radio),
         sent=CASE WHEN ? IS NULL THEN sent ELSE ? END
-        WHERE token=? AND room=? AND seen>?`,now,pose?.[12] ?? null,pose && JSON.stringify(pose),message,message,now,key,room,cutoff));
+        WHERE token=? AND room=? AND seen>?`,now,pose?.[12] ?? null,pose && JSON.stringify(pose),lost,message,message,now,key,room,cutoff));
   } else return fail('Acción no válida.');
   statements.push(roomQuery());
   const rows = parseRows((await db.batch(statements)).at(-1).results);

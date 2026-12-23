@@ -2,7 +2,7 @@
 import { Color, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { PaintChoices, factoryColour, paints, repaint } from '../../src/app/traffic';
+import { PaintChoices, factoryColour, nearestPaint, paints, repaint } from '../../src/app/traffic';
 import { RANGER_1800_ID, RANGER_850_ID, RANGER_ID, aircraftById, aircraftFamilies } from '../../src/data/aircraft/registry';
 import { composeAircraft } from '../../src/data/config/parts';
 import { disposeAirframe, type AirframeModel } from '../../src/render/airframe';
@@ -40,6 +40,8 @@ describe('the factory scheme', () => {
   ] as const)('shows the matching factory swatch for %s', (id, colour) => {
     const model = buildFlightModel(aircraftById(id).aircraft);
     expect(factoryColour(model)).toBe(colour);
+    // A room has no factory scheme: it starts from the palette's closest colour.
+    expect(paints[nearestPaint(model)]![0]).toBe({ [RANGER_850_ID]: 'Naranja', [RANGER_ID]: 'Rojo', [RANGER_1800_ID]: 'Verde' }[id]);
     disposeAirframe(model);
   });
 

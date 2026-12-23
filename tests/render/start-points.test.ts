@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT, AppFlight, stripState } from '../../src/app/flight';
-import { StartChoice, roomStart, seatStart, startPoints, type StartPoint, type StartZone } from '../../src/app/start-points';
+import { CLEAR_M, StartChoice, roomStart, runwayPosition, seatStart, startPoints, type StartPoint, type StartZone } from '../../src/app/start-points';
 import { quatFromAxisAngle, vec3 } from '../../src/core/frames';
 import { restHeight } from '../../src/core/ground';
 import { initialState } from '../../src/core/simulation';
-import { AIRCRAFT_REGISTRY } from '../../src/data/aircraft/registry';
+import { RACE_START_NORTH_M } from '../../src/sim/race';
+import { AIRCRAFT_REGISTRY, EXTRA_ID, aircraftById } from '../../src/data/aircraft/registry';
 import { Fields } from '../../src/render/fields';
 import { airframeDimensions } from '../../src/render/geometry';
 import { Sky } from '../../src/render/sky';
 import { FieldSurface } from '../../src/render/surface';
 import { buildWorld } from '../../src/render/world';
-// @ts-expect-error The server is plain JavaScript.
 import { collision } from '../../multiplayer/collisions.mjs';
 
 const FIELDS = ['club', 'guamuchil', 'mesa'] as const;
@@ -36,6 +36,12 @@ const inTheWay = (start: StartPoint, reach: number, aircraft = AIRCRAFT) => {
   return undefined;
 };
 
+/** An aircraft at rest there, as the server keeps it. */
+const standing = (id: string, start: StartPoint) => {
+  const { position: p, attitude: q } = stripState(aircraftById(id).aircraft, start);
+  return { aircraft: id, pose: [p.x, p.y, p.z, q.x, q.y, q.z, q.w, 0, 0, 0, 0, 0, 1], before: 0, seen: 10 };
+};
+
 describe('the start points of each field', () => {
   for (const field of FIELDS) {
     it(`${field}: offers eight distinct places, all clear for every aircraft, with a way to the runway`, () => {
@@ -55,7 +61,9 @@ describe('the start points of each field', () => {
       fields.select(field);
       const places = ZONES.flatMap((zone) => SEATS.map((seat) => seatStart(field, zone, seat)));
       for (const [i, a] of places.entries()) {
-        expect(inTheWay(a, a.headingDeg === 0 ? 20 : 8.2), `place ${i}`).toBeUndefined();
+        for (const { id, aircraft } of AIRCRAFT_REGISTRY) {
+          expect(inTheWay(a, a.headingDeg === 0 ? 20 : 8.2, aircraft), `place ${i} ${id}`).toBeUndefined();
+        }
         for (const b of places.slice(i + 1)) {
           expect(Math.hypot(a.north - b.north, a.east - b.east), `${i}`).toBeGreaterThan(2.9);
           // Nobody starts in front of anybody else within the length of a take-off.
@@ -69,13 +77,66 @@ describe('the start points of each field', () => {
     });
   }
 
-  it('the server’s collision never fires between eight aircraft standing at their places', () => {
-    for (const field of FIELDS) for (const zone of ZONES) {
-      const rows = SEATS.map((seat) => {
-        const { position: p, attitude: q } = stripState(AIRCRAFT, seatStart(field, zone, seat));
-        return { pose: [p.x, p.y, p.z, q.x, q.y, q.z, q.w, 0, 0, 0, 0, 0, 1], before: 0, seen: 10 };
-      });
+  it('the server’s collision never fires between eight aircraft standing at their places, whichever they are', () => {
+    for (const { id } of AIRCRAFT_REGISTRY) for (const field of FIELDS) for (const zone of ZONES) {
+      const rows = SEATS.map((seat) => standing(id, seatStart(field, zone, seat)));
       for (const [i, a] of rows.entries()) for (const b of rows.slice(i + 1)) expect(collision(a, b)).toBeUndefined();
+    }
+  });
+
+  it('no two aircraft touch at the distance the room calls clear, however they point', () => {
+    for (let one = 0; one < 360; one += 30) for (let two = 0; two < 360; two += 30) for (let side = 0; side < 360; side += 30) {
+      const at = side * Math.PI / 180;
+      expect(collision(standing(EXTRA_ID, { north: 0, east: 0, headingDeg: one }),
+        standing(EXTRA_ID, { north: CLEAR_M * Math.cos(at), east: CLEAR_M * Math.sin(at), headingDeg: two })), `${one} ${two} ${side}`).toBeUndefined();
+    }
+  });
+});
+
+describe('the race grid', () => {
+  const grid = SEATS.map((seat) => {
+    const { north, east } = runwayPosition(seat);
+    return { north: RACE_START_NORTH_M + north, east, headingDeg: 0 };
+  });
+  const widest = Math.max(...AIRCRAFT_REGISTRY.map(({ aircraft }) => aircraft.geometry.wingspan));
+
+  it('keeps the whole wing of the largest aircraft on the 12 m strip, behind the line', () => {
+    for (const { north, east } of grid) {
+      expect(Math.abs(east) + widest / 2).toBeLessThanOrEqual(6);
+      expect(north).toBeLessThanOrEqual(RACE_START_NORTH_M);
+    }
+  });
+
+  it('separates all 28 pairs of the largest aircraft', () => {
+    let pairs = 0;
+    const size = airframeDimensions(aircraftById(EXTRA_ID).aircraft);
+    for (const [i, a] of grid.entries()) for (const b of grid.slice(i + 1)) {
+      pairs++;
+      // The boxes the aircraft fill on the ground, wing tips and tail included.
+      expect(Math.abs(a.east - b.east) > size.wing.span || Math.abs(a.north - b.north) > size.length, `${i}`).toBe(true);
+      expect(collision(standing(EXTRA_ID, a), standing(EXTRA_ID, b))).toBeUndefined();
+    }
+    expect(pairs).toBe(28);
+  });
+
+  it('is clear of every field’s obstacles for every aircraft', () => {
+    for (const field of FIELDS) {
+      fields.select(field);
+      for (const [i, place] of grid.entries()) for (const { id, aircraft } of AIRCRAFT_REGISTRY) {
+        expect(inTheWay(place, 20, aircraft), `${field} ${i + 1} ${id}`).toBeUndefined();
+      }
+    }
+  });
+
+  it('stands every aircraft on its own wheels, still, instead of below the ground', () => {
+    for (const { id, aircraft } of AIRCRAFT_REGISTRY) {
+      const flight = new AppFlight(false, aircraft);
+      flight.restAt(grid[2]!);
+      expect(flight.state, id).toEqual(stripState(aircraft, grid[2]!));
+      for (let i = 0; i < 250; i++) flight.stepOnce();
+      expect(flight.state.position.y, id).toBeCloseTo(grid[2]!.east, 2);
+      expect(flight.state.position.z, id).toBeCloseTo(-restHeight(aircraft), 2);
+      expect(flight.crashed, id).toBe(false);
     }
   });
 });
@@ -90,7 +151,7 @@ describe('the room’s check', () => {
   it('still finds a free place with both taken', () => {
     const others = [own, seatStart('club', 'stations', 3)];
     const start = roomStart('club', 'runway', 3, others);
-    for (const { north, east } of others) expect(Math.hypot(start.north - north, start.east - east)).toBeGreaterThanOrEqual(2.2);
+    for (const { north, east } of others) expect(Math.hypot(start.north - north, start.east - east)).toBeGreaterThanOrEqual(CLEAR_M);
   });
 });
 

@@ -3,9 +3,14 @@ import { Color, Mesh, Quaternion, Vector3 } from 'three';
 import { disposeAirframe, type AirframeModel } from '../render/airframe';
 import { buildFlightModel } from '../render/ranger';
 import { attitudeToThree } from '../render/frame';
-import { Breakup } from '../render/breakup';
+import { Breakup, Debris } from '../render/breakup';
 import type { Viewer } from '../render/viewer';
-import { defaultAircraft } from '../data/aircraft/registry';
+import { createDamageState } from '../core/damage';
+import { NEUTRAL_CONTROLS } from '../core/forces';
+import { vec3 } from '../core/frames';
+import { initialState, type FlightState } from '../core/simulation';
+import type { AircraftEntry } from '../data/aircraft/registry';
+import { lostParts, roomAircraft } from './room-aircraft';
 
 export const paints = [
   ['Rojo','#e61920'], ['Naranja','#ff791a'], ['Amarillo','#ffce18'], ['Verde','#69d629'],
@@ -18,6 +23,15 @@ export const paints = [
  */
 export function factoryColour(model: AirframeModel): string | undefined {
   return factoryAccent(model);
+}
+
+/** The palette's closest colour to the one the model leaves the factory in, or the first when it is not painted. */
+export function nearestPaint(model: AirframeModel): number {
+  const own = factoryColour(model);
+  if (own === undefined) return 0;
+  const from = new Color(own);
+  const away = paints.map(([, hex]) => { const to = new Color(hex); return Math.hypot(to.r - from.r, to.g - from.g, to.b - from.b); });
+  return away.indexOf(Math.min(...away));
 }
 
 /** What each paint was before the first repaint, so the factory scheme comes back exactly. */
@@ -62,10 +76,22 @@ export interface PilotInfo {
   seen: number;
   pose: number[] | null;
   radio: number | null;
+  /** Absent from a server older than this page: the Ranger 1220, whole. */
+  aircraft?: string;
+  lost?: number;
 }
 
 export class Traffic {
-  private model = buildFlightModel(defaultAircraft().aircraft);
+  private entry: AircraftEntry;
+  private model: AirframeModel;
+  private readonly debris: Debris;
+  /** What the pilot last told, for the pieces that fall off him. */
+  private state: FlightState = initialState();
+  private clock = 0;
+  private lost = lostParts(0);
+  private mask = 0;
+  /** What came off while nobody was looking leaves nothing to see. */
+  private unseen = false;
   private dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
   private label = document.createElement('span');
   private from = new Vector3();
@@ -82,7 +108,10 @@ export class Traffic {
   private name = '';
   private projection = new Vector3();
 
-  constructor(private viewer: Viewer) {
+  constructor(private viewer: Viewer, aircraft: string | undefined) {
+    this.entry = roomAircraft(aircraft);
+    this.model = buildFlightModel(this.entry.aircraft);
+    this.debris = new Debris(viewer.scene);
     document.getElementById('traffic')!.append(this.label);
     this.label.hidden = true;
     this.dot.setAttribute('r','5');
@@ -92,15 +121,45 @@ export class Traffic {
     viewer.scene.add(this.model.group);
   }
 
+  /** Somebody else took the seat with another aircraft. The wreck and the debris use the old model's geometry. */
+  private change(entry: AircraftEntry): void {
+    this.wreck?.dispose();
+    this.wreck = undefined;
+    this.debris.clear();
+    disposeAirframe(this.model);
+    this.entry = entry;
+    this.model = buildFlightModel(entry.aircraft);
+    this.viewer.scene.add(this.model.group);
+    this.mask = 0;
+    this.generation = -1;
+  }
+
+  /** Draw what is left of the aircraft. The model's own update moves the linkages that go with a panel. */
+  private damage(mask: number): void {
+    if (mask === this.mask) return;
+    this.mask = mask;
+    this.lost = lostParts(mask);
+    this.model.setDamage(mask ? { ...createDamageState(), lost: this.lost } : undefined);
+    const { position, quaternion } = this.model.group;
+    const at = position.clone(), attitude = quaternion.clone();
+    this.model.update(this.state, 0, NEUTRAL_CONTROLS);
+    position.copy(at);
+    quaternion.copy(attitude);
+  }
+
   accept(info: PilotInfo, now: number): void {
     const p = info.pose!;
-    if (this.seen === info.seen && !!p[11] === !!this.wreck) return;
+    const entry = roomAircraft(info.aircraft);
+    if (entry !== this.entry) this.change(entry);
+    else if (this.seen === info.seen && !!p[11] === !!this.wreck) return;
     const group = this.model.group;
     const name = '#' + info.seat + ' ' + info.name;
     const fresh = this.generation !== p[12] || this.name !== name || info.color !== this.color || (!p[11] && !!this.wreck);
     if (fresh) {
       this.wreck?.dispose();
       this.wreck = undefined;
+      // Whole again, or somebody new: what he had already lost is simply missing.
+      this.debris.clear();
       this.name = name;
       this.color = info.color;
       this.label.style.setProperty('--paint',paints[info.color]![1]);
@@ -116,6 +175,8 @@ export class Traffic {
     this.start = now;
     this.seen = info.seen;
     this.generation = p[12]!;
+    this.state = initialState({ position: vec3(p[0]!,p[1]!,p[2]!), velocity: vec3(p[8]!,p[9]!,p[10]!) });
+    this.damage(info.lost ?? 0);
     if (p[11] && !this.wreck) {
       group.position.copy(this.destination);
       group.quaternion.copy(this.target);
@@ -128,18 +189,22 @@ export class Traffic {
     this.dot.style.display = on ? '' : 'none';
     this.model.group.visible = on && !this.wreck;
     if (this.wreck) this.wreck.root.visible = on;
+    this.debris.root.visible = on;
+    if (!on) this.unseen = true;
     if (!on) this.label.hidden = true;
   }
 
   draw(now: number, dt: number): void {
-    if (this.wreck) {
-      this.wreck.step(dt);
-      return;
+    if (this.wreck) this.wreck.step(dt);
+    else {
+      const t = this.delay ? Math.min(1,(now-this.start)/this.delay) : 1;
+      this.model.group.position.lerpVectors(this.from,this.destination,t);
+      this.model.group.quaternion.slerpQuaternions(this.attitude,this.target,t);
+      this.model.propeller.rotation.x += dt*65*this.throttle;
     }
-    const t = this.delay ? Math.min(1,(now-this.start)/this.delay) : 1;
-    this.model.group.position.lerpVectors(this.from,this.destination,t);
-    this.model.group.quaternion.slerpQuaternions(this.attitude,this.target,t);
-    this.model.propeller.rotation.x += dt*65*this.throttle;
+    this.clock += dt;
+    this.debris.draw(this.model,{ ...this.state, time: this.clock },this.lost,dt,this.unseen ? 'still' : 'live');
+    this.unseen = false;
   }
 
   project(): void {
@@ -167,8 +232,9 @@ export class Traffic {
   }
 
   dispose(): void {
-    disposeAirframe(this.model);
     this.wreck?.dispose();
+    this.debris.dispose();
+    disposeAirframe(this.model);
     this.label.remove();
     this.dot.remove();
   }

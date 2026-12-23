@@ -6,16 +6,16 @@ Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-1
 
 ## Volar con amigos
 
-[Abre el multijugador en Sites](https://ranger-rc-plus.jokeybutterfly4.chatgpt.site). Elige un nombre y uno de los ocho colores del Ranger. En **Crear sala** selecciona el campo y desmarca **Mostrar en salas públicas** si prefieres compartir el acceso solo por enlace o código. Quien tenga ese enlace o código puede entrar. La sala sigue abierta mientras quede algún piloto conectado.
+[Abre el multijugador en Sites](https://ranger-rc-plus.jokeybutterfly4.chatgpt.site). Elige un nombre y el avión que vas a volar. Si es un Ranger, elige también uno de los ocho colores. En **Crear sala** selecciona el campo y desmarca **Mostrar en salas públicas** si prefieres compartir el acceso solo por enlace o código. Quien tenga ese enlace o código puede entrar. La sala sigue abierta mientras quede algún piloto conectado.
 
 - Pulsa **Copiar invitación** y comparte el enlace. Tus amigos también pueden usar **Usar código**, entrar desde **Salas públicas** o crear su propia sala.
-- Cada piloto elige sus controles. Hay ocho plazas y un color por plaza. Si el color ya está en uso, la sala asigna otro y lo indica antes de volar.
-- Busca el número, el nombre y la distancia sobre cada compañero, o su color en el mapa. En **Sala** puedes enviar avisos de pista, copiar la invitación y salir.
-- El contacto entre aviones puede romper ambos Ranger en vuelo o durante el rodaje. Un golpe fuerte contra el suelo también puede separar las piezas. **R** devuelve el avión a su posición de salida. El servidor compara trayectorias en intervalos de tiempo compartidos. La calidad de la conexión y la frecuencia de cuadros afectan la precisión. Las piezas sueltas son visuales y no causan daños posteriores.
-- Las salas se vuelan con el Ranger 1220 de serie. Al salir recuperas tu avión con sus piezas y su color.
+- Cada piloto elige sus controles. Hay ocho plazas y un color por plaza. Si el color ya está en uso, la sala asigna otro y lo indica antes de volar. Los aviones que no son Ranger conservan su pintura y la sala les da un color para la etiqueta y el mapa.
+- Busca el número, el nombre y la distancia sobre cada compañero, o su color en el mapa. En **Sala** ves qué avión vuela cada piloto y puedes enviar avisos de pista, copiar la invitación y salir.
+- El contacto entre aviones puede romper ambos en vuelo o durante el rodaje. Un golpe fuerte contra el suelo también puede separar las piezas. **R** devuelve el avión a su posición de salida. El servidor compara trayectorias en intervalos de tiempo compartidos. La calidad de la conexión y la frecuencia de cuadros afectan la precisión. Las piezas sueltas son visuales y no causan daños posteriores. Si un avión pierde una punta, un ala o una rueda, los demás pilotos lo ven sin ella. Quien entra después lo ve igual, sin los restos en el suelo.
+- Las salas aceptan todos los aviones, siempre con sus piezas de serie. El avión se elige antes de entrar y no cambia dentro de la sala. Al salir recuperas tu avión con sus piezas y su color.
 - **Volar solo** conserva las lecciones y todos los aviones. En el HTML portátil puedes cambiar la pintura del Ranger sin conexión. El botón **Multijugador** abre Sites y requiere internet.
 
-Para probar salas locales con Node 22.18 o superior ejecuta `npm run multijugador` y abre dos sesiones en el puerto 5194. El servidor usa SQLite en memoria. `npm run test:multijugador` verifica el protocolo y las colisiones. `npm run build:sites` genera el Worker con el mismo protocolo para el enlace D1 `DB` y la migración de `drizzle/`.
+Para probar salas locales con Node 22.18 o superior ejecuta `npm run multijugador` y abre dos sesiones en el puerto 5194. El servidor usa SQLite en memoria. `npm run test:multijugador` verifica el protocolo y las colisiones. `npm run build:sites` genera el Worker con el mismo protocolo para el enlace D1 `DB` y las migraciones de `drizzle/`, que se aplican en orden.
 
 ## Primer vuelo
 

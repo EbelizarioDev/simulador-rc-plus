@@ -2,6 +2,7 @@ import type { Scene } from 'three';
 import { RaceRun, RACE_LAPS, raceCountdownLabel, raceProgress, type RaceStage } from '../sim/race';
 import { RaceCourseView } from '../render/race-course';
 import type { AppFlight } from './flight';
+import type { Place } from './start-points';
 
 export type RaceStatus = 'idle' | 'countdown' | 'racing' | 'finished';
 
@@ -31,7 +32,8 @@ export interface RacePilot {
 
 export interface RaceRoom {
   readonly seat: number;
-  readonly east: number;
+  /** This pilot's place on the grid. */
+  readonly place: Place;
   readonly pilots: readonly RacePilot[];
 }
 
@@ -43,7 +45,7 @@ export interface RaceReport {
 }
 
 export interface RaceHooks {
-  place(east: number): void;
+  place(at: Place): void;
   hold(): void;
   release(): void;
   report(report: RaceReport): Promise<void>;
@@ -196,7 +198,7 @@ export class RaceClient {
     this.localDnf = false;
     this.finishTimeMs = undefined;
     this.lapStartedAt = this.startAt;
-    this.hooks.place(this.room.east);
+    this.hooks.place(this.room.place);
     this.run = new RaceRun(this.flight.state, this.totalLaps);
     this.view.show();
     this.hooks.hold();

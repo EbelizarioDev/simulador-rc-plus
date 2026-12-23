@@ -675,6 +675,8 @@
           <h1>Multijugador</h1>
           <label for="pilot-name">Nombre de piloto</label>
           <input id="pilot-name" maxlength="16" autocomplete="nickname" placeholder="Tu nombre">
+          <label for="room-aircraft">Avión</label>
+          <select id="room-aircraft"></select>
           <div id="ranger-paint" class="paint"></div>
           <div class="pair" id="options">
             <button class="primary" id="new-room"><span aria-hidden="true">+</span> Crear sala</button>
@@ -707,7 +709,7 @@
         </div>
         <p id="network-error" role="alert"></p>
       </div>
-      <div class="model-caption"><strong>Ranger V2</strong><span>1220 mm</span></div>
+      <div class="model-caption"><strong id="lobby-name">Ranger V2</strong><span id="lobby-size">1220 mm</span></div>
     </section>
     <section id="squad-panel" hidden aria-label="Pilotos">
       <div class="row"><strong id="invite-code"></strong><button id="invite">Copiar invitación</button></div>
@@ -790,7 +792,7 @@
             <p class="dim">Puntos, récords y rivales</p>
             <button class="act" type="button" data-activity="sprint"><strong>Contrarreloj</strong><span class="dim">10 aros, +3 s por fallo</span><small>Todos los aviones</small></button>
             <button class="act" type="button" data-activity="landing-contest"><strong>Concurso de toma</strong><span class="dim">5 aterrizajes puntuados</span><small>Todos los aviones</small></button>
-            <button class="act" type="button" data-activity="multiplayer-race"><strong>Carrera multijugador</strong><span class="dim">3 vueltas entre pilones</span><small>Ranger · en sala</small></button>
+            <button class="act" type="button" data-activity="multiplayer-race"><strong>Carrera multijugador</strong><span class="dim">3 vueltas entre pilones</span><small>Todos los aviones · en sala</small></button>
           </section>
         </div>
       </div>

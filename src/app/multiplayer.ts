@@ -2,9 +2,11 @@ import type { Viewer } from '../render/viewer';
 import type { Field } from '../render/fields';
 import type { AppFlight } from './flight';
 import { names } from './field-panel';
-import { PaintChoices, factoryColour, paints, repaint, Traffic, type PilotInfo } from './traffic';
-import { roomStart, zoneNames, type StartPoint, type StartZone } from './start-points';
+import { PaintChoices, factoryColour, nearestPaint, paints, repaint, Traffic, type PilotInfo } from './traffic';
+import { roomStart, runwayPosition, zoneNames, type Place, type StartPoint, type StartZone } from './start-points';
 import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './race-client';
+import { aircraftName, lostMask, modelName, roomAircraft, spanMm } from './room-aircraft';
+import { AIRCRAFT_REGISTRY } from '../data/aircraft/registry';
 
 const el = (id:string) => document.getElementById(id)!;
 const input = (id:string) => el(id) as HTMLInputElement;
@@ -15,9 +17,13 @@ interface Room {
   race?:RaceState; serverNow?:number;
 }
 interface Listing extends Room { total:number }
-/** What the page does around a room: lend the standard Ranger, give the pilot's back, and leave. */
-interface RoomHost { lend():void; giveBack():void; leave():void }
-interface RaceHost { place(east:number):void; hold():void; release():void }
+/** What the page does around a room: lend a factory aircraft, give the pilot's back, and leave. */
+interface RoomHost {
+  /** The id of the aircraft on screen. */
+  aircraft():string;
+  lend(aircraftId:string):void; giveBack():void; leave():void;
+}
+interface RaceHost { place(at:Place):void; hold():void; release():void }
 
 class Failure extends Error {
   constructor(message:string, readonly status:number) { super(message); }
@@ -35,11 +41,6 @@ async function api<T>(data?: object): Promise<T> {
     if (error instanceof Failure) throw error;
     throw new Failure('Sin conexión con el servidor. Vuelve a intentarlo.',0);
   }
-}
-
-/** Keep even the outside wing clear of lights and cones on the 12 m strip. */
-export function runwayPosition(seat:number): number {
-  return Math.floor(seat/2)*1.45*(seat%2 ? 1 : -1);
 }
 
 export class Multiplayer {
@@ -67,7 +68,7 @@ export class Multiplayer {
   private raceBusy = false;
 
   constructor(private viewer: Viewer, private flight: AppFlight,
-      private setup: (field:Field)=>void,
+      private setup: (field:Field, aircraftId:string)=>void,
       private readonly host: RoomHost,
       raceHost?: RaceHost) {
     const hooks: RaceHooks = {
@@ -109,6 +110,9 @@ export class Multiplayer {
     input('pilot-name').onfocus = () => input('pilot-name').select();
     el('online-mode').hidden = false;
     el('online-mode').onclick = () => this.browse(true);
+    const aircraft = el('room-aircraft') as HTMLSelectElement;
+    aircraft.replaceChildren(...AIRCRAFT_REGISTRY.map(entry => new Option(aircraftName(entry),entry.id)));
+    aircraft.onchange = () => this.lend(aircraft.value);
     el('solo-mode').onclick = () => this.browse(false);
     el('new-room').onclick = () => {
       input('room-title').value = 'Vuelo de '+input('pilot-name').value.trim();
@@ -189,13 +193,22 @@ export class Multiplayer {
 
   private browse(on:boolean): void {
     if (this.busy || this.connected) return;
-    // A room flies the standard Ranger, so the lobby shows it from the start.
-    if (on) this.host.lend();
+    // A room flies the factory version, so the lobby shows it from the start.
+    if (on) this.lend(this.host.aircraft());
     else this.host.giveBack();
     this.lobby.hidden = !on;
     el('onboarding').inert = on;
     if (!on) document.querySelector<HTMLButtonElement>('[data-onboarding-choice]')!.focus();
     this.next = 0;
+  }
+
+  /** Fly the factory version of an aircraft in the next room. It can change until the pilot enters one. */
+  private lend(aircraftId:string): void {
+    this.host.lend(aircraftId);
+    input('room-aircraft').value = aircraftId;
+    const entry = roomAircraft(aircraftId);
+    el('lobby-name').textContent = modelName(entry);
+    el('lobby-size').textContent = spanMm(entry)+' mm';
   }
 
   private form(id:string): void {
@@ -221,7 +234,7 @@ export class Multiplayer {
     this.color = color;
     for (const box of document.querySelectorAll<HTMLElement>('.paint')) {
       const lobby = box.id === 'ranger-paint';
-      const name = color === undefined && !lobby ? FACTORY : paints[color ?? 0]![0];
+      const name = color === undefined && !lobby ? FACTORY : paints[color ?? nearestPaint(this.viewer.airframe)]![0];
       box.querySelector('strong')!.textContent = name;
       box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.title===name)));
     }
@@ -229,6 +242,8 @@ export class Multiplayer {
     const accent = factoryColour(this.model);
     document.querySelectorAll<HTMLElement>('.paint .factory').forEach(b=>b.style.setProperty('--paint',accent ?? ''));
     repaint(this.model,color);
+    // The others fly their own scheme: the room still gives the pilot a colour, for his label and the map.
+    el('ranger-paint').hidden = accent === undefined;
     el('solo-paint').hidden = el('menu-paint').hidden =
       this.connected || accent === undefined;
   }
@@ -268,9 +283,10 @@ export class Multiplayer {
     el('network-error').textContent = 'Conectando…';
     try {
       const sentAt = this.now;
+      const color = this.color ?? nearestPaint(this.viewer.airframe);
       const room = await api<Room & {token:string}>({
         action: code === undefined ? 'create' : 'join', room:code,
-        color:this.color ?? 0, name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
+        color, aircraft:this.host.aircraft(), name:input('pilot-name').value.trim(), title:input('room-title').value.trim(),
         field:input('room-field').value, listed:input('listed').checked,
       });
       this.applyServerTime(room.serverNow, sentAt);
@@ -278,9 +294,11 @@ export class Multiplayer {
       this.token = room.token;
       history.replaceState(null,'','#'+room.room);
       const me = room.pilots.find(p=>p.seat===room.seat)!;
-      const change = (this.color ?? 0) !== me.color;
+      const paint = paints[me.color]![0].toLowerCase();
+      const notice = factoryColour(this.viewer.airframe) === undefined ? 'Tu color en la sala es '+paint+'.'
+        : color !== me.color ? 'Tu color estaba ocupado. Vuelas en '+paint+'.' : '';
       this.zoneNames(room.field);
-      this.setup(room.field);
+      this.setup(room.field,roomAircraft(me.aircraft).id);
       this.wear(me.color);
       el('network-error').textContent = '';
       el('directory').hidden = el('solo-mode').hidden = true;
@@ -288,7 +306,7 @@ export class Multiplayer {
       el('ready-panel').append(el('squad-panel'));
       el('room-name').textContent = room.title;
       el('room-info').textContent = names[room.field]+' · '+(room.listed?'Pública':'Privada');
-      el('room-status').textContent = change ? 'Tu color estaba ocupado. Vuelas en '+paints[me.color]![0].toLowerCase()+'.' : '';
+      el('room-status').textContent = notice;
       el('invite-code').textContent = room.room;
       document.querySelector<HTMLElement>('[data-menu="lesson"]')!.hidden = true;
       this.receive(room);
@@ -331,7 +349,7 @@ export class Multiplayer {
     this.flying = false;
     for (const peer of this.peers.values()) peer.dispose();
     this.peers.clear();
-    this.raceClient.receive(undefined, {seat:0,east:0,pilots:[]}, this.now + this.serverOffset);
+    this.raceClient.receive(undefined, {seat:0,place:runwayPosition(1),pilots:[]}, this.now + this.serverOffset);
     document.body.append(el('squad-panel'));
     this.panel(false);
     this.form('');
@@ -416,7 +434,8 @@ export class Multiplayer {
     // A reply that lands after leaving must not put the pilot back in the room.
     const token = this.token;
     try {
-      const data = await api<Room>({action:'sync',room:this.room!.room,token,pose,radio});
+      const data = await api<Room>({action:'sync',room:this.room!.room,token,pose,radio,
+        ...(pose && {lost:lostMask(this.flight.damage.lost)})});
       if (this.token !== token) return;
       this.applyServerTime(data.serverNow, sentAt);
       if (this.radio===radio) this.radio = null;
@@ -451,9 +470,9 @@ export class Multiplayer {
     raceButton.hidden = false;
     raceButton.disabled = room.race?.status==='countdown' || room.race?.status==='racing';
     this.raceClient.receive(room.race, {
-      seat: room.seat, east: runwayPosition(room.seat), pilots: room.pilots,
+      seat: room.seat, place: runwayPosition(room.seat), pilots: room.pilots,
     }, this.now + this.serverOffset);
-    const roster = room.pilots.map(p=>[p.name,p.seat,p.color,!!p.pose,p.pose?.[11],p.radio].join('/')).join('|');
+    const roster = room.pilots.map(p=>[p.name,p.seat,p.color,!!p.pose,p.pose?.[11],p.radio,p.aircraft].join('/')).join('|');
     if (roster!==this.roster) {
       this.roster = roster;
       el('squad').textContent = 'Sala · '+room.pilots.length+'/8';
@@ -462,7 +481,11 @@ export class Multiplayer {
         row.style.setProperty('--paint',paints[p.color]![1]);
         const state = document.createElement('small');
         state.textContent = p.radio!==null ? messages[p.radio]! : !p.pose ? 'En sala' : p.pose[11] ? 'Impacto' : 'En campo';
-        row.append('#'+p.seat+' '+p.name+(p.seat===room.seat?' (tú)':''),state);
+        const who = document.createElement('span');
+        const aircraft = document.createElement('em');
+        aircraft.textContent = aircraftName(roomAircraft(p.aircraft));
+        who.append('#'+p.seat+' '+p.name+(p.seat===room.seat?' (tú)':''),aircraft);
+        row.append(who,state);
         return row;
       }));
       const traffic = room.pilots.filter(p=>p.radio!==null);
@@ -483,7 +506,7 @@ export class Multiplayer {
       }
       let peer = this.peers.get(p.seat);
       if (!peer) {
-        peer = new Traffic(this.viewer);
+        peer = new Traffic(this.viewer,p.aircraft);
         this.peers.set(p.seat,peer);
       }
       peer.accept(p,this.now);

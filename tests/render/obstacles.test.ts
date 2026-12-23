@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import { AIRCRAFT, AppFlight } from '../../src/app/flight';
-import { runwayPosition } from '../../src/app/multiplayer';
+import { runwayPosition } from '../../src/app/start-points';
 import { initialState } from '../../src/core/simulation';
 import { quatFromAxisAngle, vec3 } from '../../src/core/frames';
 import { aircraftById, PA18_ID } from '../../src/data/aircraft/registry';
@@ -30,7 +30,7 @@ describe('field contacts in the physical step',()=>{
     it(field+' keeps all eight starts, the centerline and space between parked vehicles clear',()=>{
       fields.select(field);
       for(let seat=1;seat<=8;seat++) {
-        const east = runwayPosition(seat);
+        const { east } = runwayPosition(seat);
         expect(contact(0,east,.133)).toBeUndefined();
         if (field!=='guamuchil') {
           for (let x=0;x<=150;x+=5) expect(contact(x,east,.133)).toBeUndefined();
@@ -118,7 +118,7 @@ it('allows a straight roll from the centerline but catches an outboard wing on t
   fields.select('guamuchil');
   for (const seat of [1,5]) {
     const f = new AppFlight();
-    f.startPoint = () => ({ north: 0, east: runwayPosition(seat), headingDeg: 0 });
+    f.startPoint = () => ({ north: 0, east: runwayPosition(seat).east, headingDeg: 0 });
     f.reset();
     f.obstacleTest = (a,b)=>fields.obstacles.hit(a,b,ranger);
     f.controls = {...f.controls, throttle:.4};

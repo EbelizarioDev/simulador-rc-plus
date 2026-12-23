@@ -257,6 +257,11 @@ export class AppFlight {
     this.begin(used > 0 && this.aircraft.powerplant ? { ...state, engine: { used, flooded: false } } : state);
   }
 
+  /** At rest on its own wheels at a given place, whatever start point is chosen. */
+  restAt(start: StartPoint): void {
+    this.begin(stripState(this.aircraft, start));
+  }
+
   /** Free practice only. A graded lesson always uses its published placement.
    * Start level at this airframe's still-air trim. On final the heavier Cub
    * needs a powered entry to reach the strip from the same 12 m gate. */

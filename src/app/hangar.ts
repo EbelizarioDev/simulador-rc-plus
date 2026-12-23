@@ -15,7 +15,7 @@ export interface HangarHost {
   enter(): Aircraft | undefined;
   redraw(): void;
   heading(): GarageHeading;
-  /** Rooms fly the standard Ranger: the garage only shows it. */
+  /** An aircraft is fixed while in a room: the garage only shows it. */
   locked(): boolean;
   step(direction: 1 | -1): void;
   /** Fly the aircraft on the stage. `changed` when it is not the one the garage opened on. */

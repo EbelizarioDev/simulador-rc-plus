@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_SELECTOR_STATE, withAircraft, withPart, type SelectorState } from '../../src/app/selector';
 import { StandardLoan } from '../../src/app/standard-loan';
-import { RANGER_1800_ID } from '../../src/data/aircraft/registry';
+import { EXTRA_ID, RANGER_1800_ID, RANGER_ID } from '../../src/data/aircraft/registry';
 
 function garage(initial: SelectorState) {
   const seen: SelectorState[] = [];
@@ -43,5 +43,17 @@ describe('the factory Ranger lent by the school and the rooms', () => {
     loan.end();
     loan.giveBack();
     expect(selector.choice).toEqual(DEFAULT_SELECTOR_STATE);
+  });
+
+  it('lends any other aircraft with its factory parts, and still gives the pilot’s own back', () => {
+    const { selector, loan } = garage(own);
+    loan.take(RANGER_1800_ID);
+    expect(selector.choice).toEqual(withAircraft(RANGER_1800_ID));
+    loan.take(EXTRA_ID);
+    expect(selector.choice).toEqual(withAircraft(EXTRA_ID));
+    loan.take(RANGER_ID);
+    expect(selector.choice).toEqual(DEFAULT_SELECTOR_STATE);
+    loan.giveBack();
+    expect(selector.choice).toEqual(own);
   });
 });

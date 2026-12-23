@@ -93,7 +93,7 @@ export const ACTIVITIES: readonly Activity[] = [
   },
   {
     id: 'multiplayer-race', section: 'competition', title: 'Carrera multijugador',
-    detail: '3 vueltas entre pilones', restriction: 'Ranger · en sala', rangerOnly: true,
+    detail: '3 vueltas entre pilones', restriction: 'Todos los aviones · en sala', rangerOnly: false,
   },
 ];
 

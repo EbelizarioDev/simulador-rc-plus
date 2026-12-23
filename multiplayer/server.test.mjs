@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDB } from './local-db.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { AIRCRAFT_SHAPES, LOST_PARTS } from './collisions.mjs';
 import { exchange } from './server.mjs';
 
 function setup() {
@@ -213,4 +216,79 @@ test('leaving during a race records a DNF and an old-style client keeps working'
   assert.equal(after.race.status,'racing');
   const done = await request(reportRace(a,'finish',3,90000),106700);
   assert.equal(done.race.status,'finished');
+});
+
+const EXTRA = 'extra-300-2000', RANGER = 'ranger-v2-1220';
+const bit = part => 1 << LOST_PARTS.indexOf(part);
+
+test('every aircraft can fly in a room, each pilot sees the others\' and an older client is a Ranger', async()=>{
+  const request = setup();
+  const ids = Object.keys(AIRCRAFT_SHAPES);
+  const a = await request({...create,aircraft:ids[0]});
+  let last;
+  for (const aircraft of ids.slice(1)) last = await request({...join(a.room),aircraft});
+  last = await request(join(a.room));
+  assert.deepEqual(last.pilots.map(p=>p.aircraft),[...ids,RANGER]);
+  // It is fixed while in the room.
+  const synced = await request({...sync(a,pose(0,0,-9)),aircraft:EXTRA},100100);
+  assert.equal(synced.pilots[0].aircraft,ids[0]);
+  assert.equal((await request(startRace(a),100200)).pilots[1].aircraft,ids[1]);
+});
+
+test('an unknown aircraft is refused and nothing is stored', async()=>{
+  const request = setup();
+  for (const aircraft of ['cessna','constructor','',null,3,['ranger-850']]) {
+    await request({...create,aircraft},100000,400);
+  }
+  assert.deepEqual(await request(),[]);
+  const a = await request(create);
+  await request({...join(a.room),aircraft:'toString'},100000,400);
+  assert.equal((await request(sync(a,null))).pilots.length,1);
+});
+
+test('lost pieces travel with the pose, default to none and come back on reset', async()=>{
+  const request = setup();
+  const a = await request(create);
+  const b = await request(join(a.room));
+  assert.deepEqual(b.pilots.map(p=>p.lost),[0,0]);
+  const lost = bit('leftTip')|bit('tail');
+  await request({...sync(a,pose(0,0,-9)),lost},100100);
+  assert.deepEqual((await request(sync(b,pose(9,9,-9)),100110)).pilots.map(p=>p.lost),[lost,0]);
+  for (const wrong of [-1,.5,1<<LOST_PARTS.length,'1',null,NaN]) {
+    await request({...sync(a,pose(50,0,-9)),lost:wrong},100120,400);
+  }
+  const kept = (await request(sync(b,pose(9,9,-9)),100130)).pilots[0];
+  assert.deepEqual([kept.lost,kept.pose[0],kept.seen],[lost,0,100100]);
+  assert.equal((await request(startRace(b),100140)).pilots[0].lost,lost);
+  await request({...sync(a,pose(0,0,-.15,2)),lost:0},100200);
+  assert.equal((await request(sync(b,null),100210)).pilots[0].lost,0);
+  await request({...sync(a,pose(0,0,-9,2)),lost},100300);
+  await request(sync(a,pose(0,0,-9,2)),100400);
+  assert.equal((await request(sync(b,null),100410)).pilots[0].lost,0,'a client that omits it has lost nothing');
+});
+
+test('contact follows the size of each aircraft and the pieces it still has', async()=>{
+  // Side by side, 1.9 m apart: the tips of two 2 m wings cross.
+  const meet = async (first,second,lost=0) => {
+    const request = setup();
+    const a = await request({...create,...first});
+    const b = await request({...join(a.room),...second});
+    await request({...sync(a,pose(0,0,-9)),lost},100100);
+    return (await request(sync(b,pose(0,1.9,-9)),100110)).pilots.every(p=>p.pose[11]===1);
+  };
+  const extra = {aircraft:EXTRA};
+  assert.equal(await meet({},{}),false);
+  assert.equal(await meet(extra,extra),true);
+  assert.equal(await meet(extra,extra,bit('leftWing')),true,'the wing on the far side changes nothing');
+  assert.equal(await meet(extra,extra,bit('rightTip')),false);
+  assert.equal(await meet(extra,extra,bit('rightWing')),false,'a wing takes its tip along');
+});
+
+test('the migration keeps the pilots of a server that is already running', ()=>{
+  const db = new DatabaseSync(':memory:');
+  const run = name => db.exec(readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8'));
+  run('0000_rangers.sql'); run('0001_race.sql');
+  db.exec("INSERT INTO pilots(token,room,title,field,listed,name,color,seat,seen) VALUES('t','r','P','club',1,'Ana',0,1,5)");
+  run('0002_aircraft.sql');
+  assert.deepEqual({...db.prepare('SELECT name,aircraft,lost FROM pilots').get()},{name:'Ana',aircraft:RANGER,lost:0});
 });

@@ -9,10 +9,12 @@ S4. «Vuelo nocturno y funcionalidad real de los focos de los modelos que tengan
 
 ## Tasks
 T1 S1 · agente principal · hecho · la estela se acota siempre, como ya se hacía en aviones golpeados
-T2 S2-S3 · pendiente
-T3 S4 · pendiente
+T2 S2-S3 · worker · hecho · avión de fábrica elegido en la sala, máscara de piezas perdidas, esferas de choque por avión, parrilla escalonada
+T3 S4 · worker · en curso
 
 ## Log
 L1. «Lee odd/HANDOFF.md y continúa con el orden propuesto.»
 L2. Causa de S1: el factor de estela sobre la cola divide por la velocidad axial. Cuando el avión se cruza a la marcha, esa velocidad pasa por cero y el momento de cabeceo se dispara. Afectaba a seis de los siete aviones (todos salvo el Ranger de 850), con NaN en varios.
 L3. T1. RED 3 de 7 aviones, GREEN 7. Diferencial contra `1d80d56` en 7 aviones × 8 maniobras × aire en calma y con viento: 86 de 112 vuelos idénticos bit a bit; los otros 26 divergen en el paso exacto en que el aire llega a más de 60° del morro, nunca antes. En la versión anterior, despegar o rodar con viento cruzado de 2,5 m/s con esos mandos fijos podía terminar en NaN; ahora los 112 son finitos. Cambia una medida fijada, la dispersión con ráfagas de 3 m/s (102,07 → 97,62 m), por las semillas 4, 5 y 9.
+L4. T2. RED 5 de servidor y 53 de Vitest; GREEN. Suite completa 2313 aprobadas y 3 omitidas con límite de 90 s por prueba (con el límite de 5 s hay tiempos agotados cuando la máquina está ocupada); servidor 16 de 16. 200 000 encuentros al azar entre dos Ranger de 1220 dan el mismo resultado que antes. Dos navegadores en una sala local, Super Cub y Acrobático: cada uno ve el modelo del otro, y la punta y el ala caídas (máscara inyectada). Capturas en `build/revision/salas/`. Límites: los puestos 2, 3, 6 y 7 salen 3 m más atrás en la carrera; la Super Cub ajena se ve siempre con su pintura normal; la hélice perdida no se comparte. **Antes de publicar en Sites hay que aplicar `drizzle/0002_aircraft.sql` a D1**: sin esas columnas falla cualquier sala.
+L5. Decisiones de S4, del agente: noche como cuarta luz del campo; focos que alumbran solo donde el modelo ya los dibuja (Ranger de 850, Ranger de 1800 y Super Cub); navegación y estrobos donde ya se ven; Q los enciende y apaga; balizas de borde de pista. Las notas del proyecto solo confirman luces de serie en el Ranger de 1800: pendiente de que el piloto confirme los demás.

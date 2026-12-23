@@ -191,6 +191,12 @@ export class Debris {
     this.last = undefined;
   }
 
+  /** Take everything out of the scene for good. */
+  dispose(): void {
+    this.clear();
+    this.root.removeFromParent();
+  }
+
   private drop(i: number): void {
     const { pivot } = this.fallen.splice(i,1)[0]!.piece;
     pivot.removeFromParent();

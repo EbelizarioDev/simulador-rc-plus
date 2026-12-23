@@ -71,7 +71,8 @@
 #roster {margin:14px 0;max-height:26vh;overflow:auto}
 #roster div {display:flex;align-items:center;gap:8px;padding:6px 0;font-weight:600;overflow-wrap:anywhere}
 #roster div::before {content:"";flex:none;border-radius:50%;width:14px;height:14px;background:var(--paint)}
-#roster small {margin-left:auto;color:var(--ice);font:14px var(--ui)}
+#roster em {display:block;color:#c2d7e4;font:13px/1.3 var(--ui)}
+#roster small {flex:none;margin-left:auto;color:var(--ice);font:14px var(--ui)}
 #devices {grid-template-columns:repeat(3,1fr);margin-top:14px}
 #lobbies #devices button {flex-direction:column;gap:6px;padding:10px 4px}
 #devices svg {width:36px;fill:none;stroke:currentColor;stroke-width:2}

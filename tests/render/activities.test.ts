@@ -48,10 +48,10 @@ describe('the activities catalogue is the board’s twelve entries in three sect
   it('names the restriction of every entry and marks the Ranger-only ones', () => {
     expect(activityById('lessons').restriction).toBe('Solo Ranger');
     expect(activityById('school').restriction).toBe('Solo Ranger');
-    expect(activityById('multiplayer-race').restriction).toBe('Ranger · en sala');
+    expect(activityById('multiplayer-race').restriction).toBe('Todos los aviones · en sala');
     expect(requiresRanger(activityById('lessons'))).toBe(true);
     expect(requiresRanger(activityById('school'))).toBe(true);
-    expect(requiresRanger(activityById('multiplayer-race'))).toBe(true);
+    expect(requiresRanger(activityById('multiplayer-race'))).toBe(false);
     for (const id of [
       'learn-controls',
       'guided-landing',

@@ -369,7 +369,7 @@ export class SelectorPanel {
             () => this.pickParts(withPart(this.state, id, option.id))))));
     }
     const notes: HTMLElement[] = [this.box('garage-facts', features(aircraft).join(' · '))];
-    if (this.locked) notes.push(this.box('garage-note', 'En las salas y las lecciones se vuela el Ranger de serie.'));
+    if (this.locked) notes.push(this.box('garage-note', 'En las salas y las lecciones el avión no cambia y lleva las piezas de serie.'));
     if (!isFactory(this.state)) {
       rows.push(this.box('garage-standard', this.button('standard', 'Volver a las piezas de serie', undefined,
         () => this.pickParts(withAircraft(aircraftId)))));

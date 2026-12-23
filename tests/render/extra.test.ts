@@ -181,7 +181,7 @@ describe('the Acrobático 2000 live model', () => {
   });
 });
 
-describe('the school and the rooms stay on the Ranger', () => {
+describe('the school stays on the Ranger and a room on the aircraft the pilot takes there', () => {
   const MAIN = read('../../src/app/main.ts');
   const MULTIPLAYER = read('../../src/app/multiplayer.ts');
   const README = read('../../README.md');
@@ -206,13 +206,13 @@ describe('the school and the rooms stay on the Ranger', () => {
     expect(MAIN).toMatch(/bagStart\(selected\.id === PA18_ID\)/);
   });
 
-  it('forces the Ranger when a room is entered, whatever model was selected', () => {
+  it('flies the factory version of the chosen aircraft in a room, and gives the pilot’s own back', () => {
     const roomSetup = MAIN.slice(MAIN.indexOf('new Multiplayer('), MAIN.indexOf('const lessonTitle'));
-    // `StandardLoan` puts the factory Ranger on and gives the pilot's own back (tests/app/standard-loan.test.ts).
-    expect(roomSetup).toMatch(/loan\.take\(\);\s*selector\.setLocked\(true\)/);
-    expect(roomSetup).toMatch(/lend: \(\) => loan\.take\(\),\s*giveBack: \(\) => loan\.giveBack\(\)/);
+    // `StandardLoan` puts the factory aircraft on and gives the pilot's own back (tests/app/standard-loan.test.ts).
+    expect(roomSetup).toMatch(/loan\.take\(aircraftId\);\s*selector\.setLocked\(true\)/);
+    expect(roomSetup).toMatch(/lend: \(id\) => loan\.take\(id\),\s*giveBack: \(\) => loan\.giveBack\(\)/);
     // The lobby shows the aircraft it will fly, and closing it without joining undoes that.
-    expect(MULTIPLAYER).toMatch(/if \(on\) this\.host\.lend\(\);\s*else this\.host\.giveBack\(\)/);
+    expect(MULTIPLAYER).toMatch(/if \(on\) this\.lend\(this\.host\.aircraft\(\)\);\s*else this\.host\.giveBack\(\)/);
     // Leaving a room goes home the same way from its own button: no reload, which would lose the choice.
     expect(MULTIPLAYER).not.toMatch(/location\.reload/);
     expect(MAIN).toMatch(/leaveRoom\(\);\s*loan\.giveBack\(\)/);

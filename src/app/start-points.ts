@@ -65,9 +65,23 @@ export function seatStart(field: Field, zone: StartZone, seat: number): StartPoi
   return { north: i < 4 ? 0 : SECOND_ROW_NORTH_M, east: LANES[i % 4]!, headingDeg: 0 };
 }
 
-/** Room for the widest aircraft's wing beside another. */
-export const CLEAR_M = 2.2;
-type Place = { readonly north: number; readonly east: number };
+/** Between the lanes of the race grid, and from one row to the next. */
+const GRID_LANE_M = 1.4;
+const GRID_ROW_M = 3;
+
+/**
+ * A seat's place on the race grid, from the point the grid is centred on. The eight lanes keep the 2 m wing of
+ * the largest aircraft on the 12 m strip, clear of lights and cones. Lanes that close would touch wing to wing,
+ * so every other one waits a row behind, farther back than that aircraft is long.
+ */
+export function runwayPosition(seat: number): Place {
+  const lane = Math.floor((seat - 1) / 2) + 0.5;
+  return { north: seat % 4 >= 2 ? -GRID_ROW_M : 0, east: lane * GRID_LANE_M * (seat % 2 ? 1 : -1) };
+}
+
+/** Room for the largest aircraft beside another, however they point: two of them tail to tail need the most. */
+export const CLEAR_M = 2.6;
+export type Place = { readonly north: number; readonly east: number };
 
 /**
  * The seat's place in the zone it chose, unless somebody is standing on it: then its
