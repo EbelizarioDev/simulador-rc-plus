@@ -179,6 +179,8 @@ export interface AirframeModel {
   readonly cockpitSeat?: Vector3;
   /** Change a cosmetic finish without resetting or switching the aircraft. */
   readonly setClassicPaint?: (enabled: boolean) => void;
+  /** Hang or take off what the aircraft carries under its wings, on one that has it. Drawing only. */
+  readonly setStores?: (fitted: boolean) => void;
   readonly group: Group;
   readonly dimensions: AirframeDimensions;
   readonly parts: Readonly<Record<AirframePartName, Mesh>>;
@@ -289,6 +291,7 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
     roughness: 'extra-roughness.png',
     bump: 'extra-bump.png',
   },
+  f16: { livery: 'extra-livery.png', roughness: 'extra-roughness.png', bump: 'extra-bump.png' },
   trojan: {
     livery: 'trojan-livery.png',
     roughness: 'trojan-roughness.png',
@@ -315,6 +318,11 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
     roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
     bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
   };
+  const extra = {
+    livery: new URL('../assets/airframe/extra-livery.png', import.meta.url).href,
+    roughness: new URL('../assets/airframe/extra-roughness.png', import.meta.url).href,
+    bump: new URL('../assets/airframe/extra-bump.png', import.meta.url).href,
+  };
   return {
     ranger,
     ranger850: ranger,
@@ -324,11 +332,8 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
       roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
       bump: new URL('../assets/airframe/cub-bump.png', import.meta.url).href,
     },
-    extra: {
-      livery: new URL('../assets/airframe/extra-livery.png', import.meta.url).href,
-      roughness: new URL('../assets/airframe/extra-roughness.png', import.meta.url).href,
-      bump: new URL('../assets/airframe/extra-bump.png', import.meta.url).href,
-    },
+    extra,
+    f16: extra,
     trojan: {
       livery: new URL('../assets/airframe/trojan-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/trojan-roughness.png', import.meta.url).href,

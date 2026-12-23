@@ -105,7 +105,8 @@ import {
   Vector3,
 } from 'three';
 
-import { gearStations, meanChord, type Aircraft } from '../core/aircraft';
+import { gearStations,
+  thrustAxisOffset, meanChord, type Aircraft } from '../core/aircraft';
 import { restHeight } from '../core/ground';
 
 /* -------------------------------------------------------------------------- */
@@ -702,7 +703,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
 export type AirframeTextureStem =
-  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'extra';
+  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'extra' | 'f16';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -797,6 +798,19 @@ const RANGER_SCHEME: LiveryScheme = {
  * Cub's hull is longer and slightly slimmer, so the same 4x20 is 27 mm tall and 0.11 m long: both
  * clear the 1 texel/mm bar, and neither is stretched into mush.
  */
+const EXTRA_SCHEME: LiveryScheme = {
+  textureStem: 'extra',
+  // Fictional registration for the simulator's own aerobatic paint (rule R8).
+  registration: 'N1200X',
+  registrationAxialFrom: 0.63,
+  registrationCircumferential: 0.32,
+  letterWidthPx: 4,
+  letterHeightPx: 20,
+  // 0.82 L is the tail cone, clear of the bubble canopy and the stripe.
+  accentBandAxial: 0.82,
+  checkers: false,
+};
+
 export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, LiveryScheme>> = {
   ranger: RANGER_SCHEME,
   ranger850: RANGER_SCHEME,
@@ -832,18 +846,9 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
     accentBandAxial: 0.82,
     checkers: false,
   },
-  extra: {
-    textureStem: 'extra',
-    // Fictional registration for the simulator's own aerobatic paint (rule R8).
-    registration: 'N1200X',
-    registrationAxialFrom: 0.63,
-    registrationCircumferential: 0.32,
-    letterWidthPx: 4,
-    letterHeightPx: 20,
-    // 0.82 L is the tail cone, clear of the bubble canopy and the stripe.
-    accentBandAxial: 0.82,
-    checkers: false,
-  },
+  extra: EXTRA_SCHEME,
+  // Its two paints are code (`f16-skin.ts`): the reference model alone reads this set.
+  f16: EXTRA_SCHEME,
 };
 
 /**
@@ -1051,6 +1056,8 @@ export interface PropellerDimensions {
   readonly incidenceRad: number;
   /** Local x of the propeller disc: over the nose leg. */
   readonly stationX: number;
+  /** Where the air of a ducted fan comes in: what an obstacle can reach of it. Absent on an open propeller. */
+  readonly intake?: { readonly x: number; readonly y: number };
 }
 
 /** The wheel the layout puts at the third station: a tricycle's nose wheel, or a taildragger's tail wheel. */
@@ -2578,8 +2585,61 @@ export const RANGER_1800_PROFILE: ShapeProfile = {
   markings: { wingTipCheckers: false },
 };
 
+/**
+ * The F-16's envelope, in shares of the 1090 mm from the pitot to the fin's tip. `f16-shapes.ts` lofts the
+ * finished jet from the same measurements; the camera, the obstacles and the studio read these.
+ */
+const F16_FUSELAGE_STATIONS: readonly FuselageStation[] = ([
+  [0, .0005, -.0188, .0198], [.033, .004, -.0174, .0211], [.09, .018, .008, .0298], [.16, .0275, .03, .0298], [.25, .038, .036, .0275],
+  [.29, .044, .066, .055], [.33, .044, .073, .067], [.38, .045, .066, .069], [.47, .046, .052, .07], [.6, .046, .0515, .067],
+  [.75, .045, .051, .054], [.9, .041, .0455, .036], [.96, .0275, .032, .023], [1, .004, .0475, -.0455],
+] as const).map(([t, halfWidthToLength, topToLength, low]) => ({
+  t, halfWidthToLength, topToLength, bottomToLength: -low, shoulder: .9, corner: .9,
+}));
+
+/** The jet: a cropped delta in the middle of the hull, all of it read off the kit's photograph from above. */
+export const F16_PROFILE: ShapeProfile = {
+  ...LOW_WING_PROFILE,
+  aircraftNamePrefix: 'F-16',
+  label: 'F-16',
+  fuselage: { widthToWingspan: .136, heightToWingspan: .176, stations: F16_FUSELAGE_STATIONS },
+  wing: {
+    ...LOW_WING_PROFILE.wing,
+    chordToSpan: .2848,
+    thicknessToChord: .055,
+    dihedralRad: 0,
+    midPlaneToLength: .0046,
+    // The straight inner share is the strake's and the hull's; the leading edge starts at the strake.
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: .303, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: .919, chordToRootChord: .3955, leadingShiftToRootChord: .6045 },
+      { u: 1, chordToRootChord: .3955, leadingShiftToRootChord: .6045 },
+    ],
+  },
+  tailplane: {
+    trailingEdgeToLength: .9602,
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: .944, chordToRootChord: .325, leadingShiftToRootChord: .675 },
+      { u: 1, chordToRootChord: .235, leadingShiftToRootChord: .705 },
+    ],
+  },
+  fin: { heightToTailplaneSpan: .495, taperRatio: .4 },
+  cabin: {
+    ...LOW_WING_PROFILE.cabin,
+    layout: { frontRamp: .18, roofFront: .25, roofRear: .33, rearRamp: .39, wingLeadingEdge: .4688, roofIsChord: false },
+  },
+  nose: { spinnerLengthToPropRadius: 1, cowling: 'round' },
+  wheelWidthToRadius: .62,
+  noseWheelToMainRadius: .72,
+  navLightRadiusToWheelRadius: .1,
+  livery: { ...EXTRA_LIVERY, body: 0x8f9aa3, underside: 0x9ba5ac, accent: 0x5a6778, spinner: 0x3b424c, hub: 0xd9dde0 },
+  textureStem: 'f16',
+};
+
 /** Profiles that reuse another airframe's generated images instead of owning a set. */
-const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [RANGER_850_PROFILE, RANGER_1800_PROFILE];
+const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [RANGER_850_PROFILE, RANGER_1800_PROFILE, F16_PROFILE];
 
 export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
 
@@ -3207,7 +3267,8 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
     stations,
   };
   // The propeller disc sits one spinner cone behind the spinner's tip.
-  const propellerStationX = noseX - propellerRadius * profile.nose.spinnerLengthToPropRadius;
+  const propellerStationX = prop.fan ? thrustAxisOffset(aircraft).x
+    : noseX - propellerRadius * profile.nose.spinnerLengthToPropRadius;
 
   // The cabin greenhouse on the deck, and the wing standing behind its rear ramp: the stack
   // is fuselage deck -> raised cabin -> wing, one continuous structure.
@@ -3436,6 +3497,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
       2 * Math.PI * PROP_BLADE_INCIDENCE_RADIUS_FRACTION * propellerRadius,
     ),
     stationX: propellerStationX,
+    ...(prop.fan ? { intake: { x: prop.fan.intake.x, y: -prop.fan.intake.z } } : {}),
   };
 
   // The gear's stations, the track and both tyre sizes come from `gearStations` — the one place a
