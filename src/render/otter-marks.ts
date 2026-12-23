@@ -9,14 +9,14 @@ const TAIL: readonly Pair[] = [[.018,-.215],[.022,-.265],[.10,-.275],[.155,-.295
 
 /** The round badge of the kit: an aeroplane in outline with the maker's letters across its wing. */
 function emblem(side: Side, s: number, h: number, wide: number): void {
-  const x = atS(s), y = atH(h), across = wide/1000, r = .0095*across;
+  const x = atS(s), y = atH(h), across = wide/1000, r = .012*across;
   for (const half of [-1,1]) for (const line of [PLANE,TAIL]) for (let i = 1; i < line.length; i++) {
     const [a,b] = [line[i-1]!,line[i]!].map(([u,v]): Pair => [x+half*u*across,y+v*across]);
     side.mark(a!,b!,r,0);
   }
   for (const [letter,u] of [['D',-.155],['H',.155]] as const) {
     const at = x+side.reads*u*across;
-    side.write(letter,at,y+.02*across,.27*across,{ face: 'slab', weight: .17, wide: .95 });
+    side.write(letter,at,y+.02*across,.27*across,{ face: 'slab', weight: .14, wide: .95 });
   }
   side.write('CANADA',x,y-.155*across,.062*across,{ weight: .17 });
 }

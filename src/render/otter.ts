@@ -38,16 +38,18 @@ function body(): BufferGeometry {
     530,553,587,623,658,693,729,764,800,835,880,925];
   const last = stations.length;
   return loft(last+1,72,(i,a) => {
-    if (i === last) return mm(926,43,0);
+    if (i === last) return mm(934,43,0);
     const s = stations[i]!, half = along(BEAM,s), low = along(KEEL,s), nose = Math.min(1,s/150), tail = Math.max(0,Math.min(1,(s-560)/300));
     const turned = Math.PI/2-a, up = Math.sin(turned) >= 0;
-    const power = up ? 2.15+1.75*nose-.5*tail : 2.15+.95*nose-.2*tail;
+    const power = up ? 2.15+2.6*nose-1.2*tail : 2.15+.55*nose-.1*tail;
     const [out,rise] = squircle(turned,power);
     // The widest level climbs from the nose tip to the sill of the windows.
     const wide = along([[0,-1],[70,6],[180,22],[560,24],[925,42]],s);
     const swept = s > 120 && s < 230 ? 6.2e-3*(half*out)**2 : 0;
     const top = up ? along(CROWN,s-swept) : low;
-    return mm(s,wide+(up ? top-wide : wide-low)*rise,half*out);
+    const h = wide+(up ? top-wide : wide-low)*rise;
+    // The stern is cut along the rudder's raked hinge.
+    return mm(s+(rudderHinge(h)-924)*Math.max(0,(s-850)/75),h,half*out);
   });
 }
 
@@ -127,7 +129,7 @@ function finAndRudder(model: AirframeModel): void {
   // Its foot rises to the trailing edge along the line of the keel.
   const foot = (h: number) => h < 31 ? along([[14.5,930],[31,1002]],h) : along(FIN_REAR,h);
   local(parts.rudder,blade([14.5,18,23,28,31,50,...levels.slice(2)],(h) => rudderHinge(h)+.7,foot,true));
-  parts.navLightTail.position.set(...mm(966,FIN_TOP+7,0));
+  parts.navLightTail.position.set(...mm(961,FIN_TOP+12,0));
 }
 
 const { out: OUT, axis: AXIS } = NACELLE;
@@ -169,6 +171,8 @@ function propellers(model: AirframeModel): Group {
       ink = max(ink,smoothstep(-cut,cut,.052-abs(reach-.838)));
       diffuseColor.rgb = mix(vec3(.84,.85,.87),vec3(.012,.013,.016),ink);`);
   };
+  // At rest one blade hangs down.
+  part('propellerBlades').geometry.rotateX(Math.PI);
   const right = propeller.clone();
   right.name = 'rightPropeller';
   for (const child of right.children as Mesh[]) {
@@ -212,7 +216,7 @@ function wheels(model: AirframeModel): void {
   model.thirdWheelHub.material = alloy;
   // One bent wire with a coil in it, beside the wheel.
   const y = g.thirdAxleY, z = -thin-.0035, coil = y+.047, turns = Array.from({ length: 17 },(_,i): Point =>
-    [.0055+.0052*Math.cos(i*TAU/8+Math.PI),coil+.0052*Math.sin(i*TAU/8+Math.PI),-.001-.0002*i]);
+    [-.0055-.0052*Math.cos(i*TAU/8+Math.PI),coil+.0052*Math.sin(i*TAU/8+Math.PI),-.001-.0002*i]);
   const leg = model.steer.getObjectByName('noseLeg') as Mesh;
   leg.geometry = join([rod([0,atH(-26),0],[0,coil,0],.0014,.0014,8),wire(turns,.0013,48),
     wire([[0,coil,-.004],[-.001,coil-.012,-.004],[-.001,y+.024,z],[0,y+.010,z],[0,y,z]],.0014,28),rod([0,y,z-.001],[0,y,thin+.002],.0016,.0016,8)]);
@@ -227,10 +231,10 @@ function fittings(model: AirframeModel): void {
   const axle = 1000*atS(0)-1000*g.mainStationX, drop = 1000*g.axleY-1000*atH(0), track = 1000*g.halfTrack;
   const skin = (s: number, z: number, over: boolean) => { const { middle, half } = skinAt(panel,WING_STYLE,atS(s),z/1000); return (middle+(over ? half : -half)-atH(0))*1000; };
   for (const s of [-1,1]) {
-    legs.push(faired([[mm(434,-20,s*36),124,30],[mm(434,-27,s*52),118,25],[mm(431,-36,s*66),84,18],[mm(427,-46,s*80),46,14],[mm(424.5,-57,s*92),25,11],
+    legs.push(faired([[mm(434,-19,s*34),126,30],[mm(434,-27,s*47),114,26],[mm(432,-33,s*57),82,21],[mm(429,-39,s*66),50,17],[mm(427,-46,s*77),33,13],[mm(425,-57,s*90),24,11],
       [mm(axle,-68,s*102),16,9],[mm(axle,drop+4,s*(track-16)),12,8]]),
     rod(mm(axle,drop,s*(track-19)),mm(axle,drop,s*(track+9)),.0026,.0026,10));
-    struts.push(faired([[mm(408,-14,s*54),17,9],[mm(410,28,s*113),17,9],[mm(411,70,s*172),17,9]]),
+    struts.push(faired([[mm(408,-14,s*54),16,6],[mm(410,28,s*113),16,6],[mm(411,70,s*172),16,6]]),
       faired([[mm(408,-23,s*51),34,8],[mm(408,-14,s*57),30,9],[mm(408,-7,s*61),20,8]]));
     // The fence wraps round the leading edge and runs back over the wing to the hinge.
     const upper = [462,440,410,380,355,340,332].map((x): [number, number] => [x,skin(x,498,true)+2.6*Math.min(1,(466-x)/40)]);
@@ -242,7 +246,7 @@ function fittings(model: AirframeModel): void {
     const pod = (long: number, tall: number, wide: number, at: number, out: number) =>
       plain(new SphereGeometry(1,20,12).scale(long/1000,tall/1000,wide/1000).rotateZ(.06).translate(...mm(at,82,s*OUT+out)));
     for (const o of [-1,1]) { exhausts.push(pod(15.5,7.6,8.6,283,o*21.5)); darks.push(pod(10.5,4.9,3.4,281.5,o*28.6)); }
-    darks.push(rod(mm(141,59,s*7),mm(160,73,s*17),.0009,.0007,6),rod(mm(151,66.5,s*8),mm(166,78.5,s*21),.0013,.0009,6));
+    darks.push(rod(mm(147,61.5,s*15),mm(163,75,s*6),.0010,.0008,6),rod(mm(155,68.5,s*9.5),mm(170,80.5,s*3),.0013,.0010,6));
   }
   // Two aerials over the cabin, one behind it and the one under the tail.
   const blade = (at: number, h: number, tall: number) => faired([[mm(at-7,h-3,0),13,3.2],[mm(at+1,h+.55*tall,0),12,2.6],[mm(at+7,h+tall,0),10.5,1.3]]);
@@ -256,14 +260,14 @@ function fittings(model: AirframeModel): void {
     wire([mm(993,247,-3),mm(990,247,-20),mm(977,247,-25),mm(966,247,-16),mm(962,247,-4)],.0011),wire([mm(993,247,3),mm(990,247,20),mm(977,247,25),mm(966,247,16),mm(962,247,4)],.0011)]),pale);
   mount(group,'exhausts',join(exhausts),standard(0x4d5768,.5,.1));
   mount(group,'wipers',join(darks),black);
-  mount(group,'finBeacon',join([rod(mm(966,FIN_TOP-3,0),mm(966,FIN_TOP+4,0),.0042,.0034,14),wire([mm(955,FIN_TOP-1,0),mm(959,FIN_TOP+12,0),mm(973,FIN_TOP+13,0),mm(980,FIN_TOP-2,0)],.0008)]),steel);
+  mount(group,'finBeacon',join([faired([[mm(956,FIN_TOP-4,0),30,6.5],[mm(955,FIN_TOP+2,0),17,5.5],[mm(958,FIN_TOP+9,0),9,4],[mm(960,FIN_TOP+13,0),4,2.5]])]),steel);
 
   const lens = standard(0xfff9dd,.24,.12);
   lens.emissive.setHex(0xfff5c5);
   lens.emissiveIntensity = 1.4;
   for (const s of [-1,1]) {
     const y = skin(332,242,true)/2+skin(332,242,false)/2;
-    mount(group,'landing-light',plain(new SphereGeometry(1,18,12).scale(.0052,.0050,.0076).translate(...mm(331.5,y,s*242))),lens);
+    mount(group,'landing-light',plain(new SphereGeometry(1,18,12).scale(.0046,.0044,.0066).translate(...mm(331.5,y,s*242))),lens);
     const { middle } = skinAt(panel,WING_STYLE,atS(371),.7244);
     (s < 0 ? parts.navLightLeft : parts.navLightRight).position.set(atS(371),middle,s*.7252);
   }
@@ -320,6 +324,7 @@ export function finishOtter(model: AirframeModel): AirframeModel {
     setLivery(index) {
       choice.value = LIVERIES[index] ? index : 0;
       finlets.color.setHex(choice.value ? 0xeeeceb : 0xc5251a);
+      (p.mainGear.material as MeshStandardMaterial).color.setHex(choice.value ? 0x1b2566 : 0xeeeceb);
     },
     setDamage(damage) {
       model.setDamage(damage);

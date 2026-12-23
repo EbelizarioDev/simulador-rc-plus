@@ -31,7 +31,7 @@ bool isle = alt > .5;
 float s = ${f(1000*atS(0))}-1000.*x, h = 1000.*y-${f(1000*atH(0))}, w = 1000.*z, side = sign(vPaint.z);
 vec2 q = vec2(s,h);
 const vec3 foam = vec3(.86,.865,.87);
-const vec3 scarlet = vec3(.62,.020,.012);
+const vec3 scarlet = vec3(.56,.014,.007);
 const vec3 mist = vec3(.50,.545,.66);
 const vec3 night = vec3(.010,.011,.014);
 const vec3 navy = vec3(.012,.018,.115);
@@ -62,7 +62,7 @@ const SWEEP_LOW: Line = [[75,16.4],[126,20.4],[202,19.8],[329,16.6],[392,12.8],[
 /** Aft of this the stern is red below the band too. */
 const STERN: Line = [[12,893],[22,874],[30,858],[36,842],[40,823],[43,800]];
 const CABIN = [322,367,399,434,468,504.5,562] as const;
-const PANE = convex([[182,48],[191.5,75],[206,73.5],[203.5,46]]), QUARTER = convex([[168,47.5],[180.5,64.5],[178.5,46]]);
+const PANE = convex([[182,48],[191.5,75],[206,73.5],[203.5,46]]), QUARTER = convex([[166.5,47],[180.8,67],[179,45.5]]);
 
 /** The second paint's cheat line and its yellow wave. */
 const CHEAT: Line = [[0,3],[20,10],[59,20],[103,27],[214,31],[325,33.5],[470,34],[613,38],[768,42],[934,45.5]];
@@ -91,17 +91,17 @@ if (isle) {
 }
 // The dark panel ahead of the windscreen.
 float foot = ${f(SCREEN.foot)}+${f(SCREEN.footSweep)}*w*w, head = ${f(SCREEN.head)}+${f(SCREEN.headSweep)}*w*w;
-paint = mix(paint,vec3(.018,.019,.022),edge(s-(96.+.0245*w*w))*edge(foot-s)*edge(h-38.));
+paint = mix(paint,vec3(.018,.019,.022),edge(s-(96.+.0255*w*w))*edge(foot-s)*edge(h-48.));
 // Two panes that wrap round to the door pillar, in black seals.
 float screen = min(min(s-foot-1.6,head-s-1.2),min(w-1.7,h-51.));
-screen = min(screen,min(47.5-w,.8*(h-47.-.46*(s-150.))));
+screen = min(screen,min(45.5-w,.85*(h-51.-.52*(s-150.))));
 float cabin = -9.;
 ${CABIN.map((at) => `cabin = max(cabin,box(q-vec2(${f(at)},48.),vec2(8.4,9.),3.6));`).join('\n')}
 float door = max(${PANE},${QUARTER})-.8;
 float flank = edge(w-20.), pane = max(max(min(cabin,(w-20.)),min(door,(w-20.))),screen);
 paint = mix(paint,night,edge(pane+1.5));
 glass = edge(pane);
-paint = mix(paint,mix(vec3(.055,.065,.08),vec3(.20,.225,.25),smoothstep(-1.,6.,pane)),glass);
+paint = mix(paint,mix(vec3(.10,.115,.13),mix(vec3(.27,.295,.32),vec3(.42,.45,.48),edge(screen)),smoothstep(-.5,4.5,pane)),glass);
 // Doors, the nose cap's joint and the hatch over the wing.
 float seams = line(box(q-vec2(563.,28.),vec2(24.,35.),13.),.45)*flank;
 seams = max(seams,line(box(q-vec2(196.,28.),vec2(19.,38.),7.),.4)*flank);
