@@ -3,12 +3,20 @@ import type { AirframeModel } from './airframe';
 import type { AirframeDimensions } from './geometry';
 import { mount, rod, standard, turn } from './model-parts';
 
+/**
+ * The drawn 1220 is slimmer in front than the flight data's fuselage and its cowl starts
+ * further behind the propeller, so its engine sits aft of where the others have it.
+ */
+const engineBay = ({ profile, length, fuselageWidth }: AirframeDimensions) =>
+  profile.textureStem === 'ranger' ? { aft: .25 * length, side: .39 * fuselageWidth } : { aft: .18 * length, side: fuselageWidth / 2 };
+
 /** Aft end of the pipe in model axes (+x forward, +z starboard), also the smoke origin. */
 export function mufflerOutlet(d: AirframeDimensions): Vector3 {
+  const bay = engineBay(d);
   return new Vector3(
-    d.propeller.stationX - .18 * d.length,
+    d.propeller.stationX - bay.aft,
     -.18 * d.fuselageHeight,
-    -d.fuselageWidth / 2 - .025 * d.length,
+    -bay.side - .025 * d.length,
   );
 }
 

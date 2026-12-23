@@ -67,7 +67,7 @@ describe('the exhaust trail', () => {
     const local = nedToThree(turned.position);
     const offset = { x: positions.getX(i) - local.x, z: positions.getZ(i) - local.z };
     // The nose points east, which is +z here, and the outlet is ahead of the CG.
-    expect(offset.z).toBeGreaterThan(0.1);
+    expect(offset.z).toBeGreaterThan(0.03);
     expect(attitudeToThree(turned.attitude).w).toBeCloseTo(Math.SQRT1_2, 6);
   });
 

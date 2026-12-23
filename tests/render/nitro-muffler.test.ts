@@ -1,4 +1,4 @@
-import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 
 import { stripState } from '../../src/app/flight';
@@ -32,8 +32,20 @@ for (const { id } of AIRCRAFT_REGISTRY) {
       expect(size.x / d.length).toBeGreaterThan(0.1);
       expect(box.min.x).toBeGreaterThan(0);
       expect(box.max.x).toBeLessThan(d.propeller.stationX);
-      // The garage opens on the port side: the fuselage must not hide the canister.
-      expect(box.max.z).toBeLessThan(-d.fuselageWidth / 2);
+      // The garage opens on the port side: the fuselage, whose side is measured below, must not hide the canister.
+      expect(box.max.z).toBeLessThan(0);
+
+      // The manifold comes out of the cowl's side: there is cowl beside all of it, close by, and none of it by the propeller.
+      group.updateMatrixWorld(true);
+      const pipe = new Box3().setFromObject(group.getObjectByName('mufflerManifold')!, true);
+      const cowl = [pipe.min.x, pipe.max.x].map((x) => new Raycaster(
+        new Vector3(x, (pipe.min.y + pipe.max.y) / 2, -1), new Vector3(0, 0, 1),
+      ).intersectObject(model.parts.fuselage, false)[0]?.point.z ?? NaN);
+      for (const side of cowl) {
+        expect(side).toBeLessThan(pipe.max.z);
+        expect(side - box.max.z).toBeLessThan(0.03 * d.length);
+        expect(side - box.max.z).toBeGreaterThan(0);
+      }
 
       const tip = new Box3().setFromObject(group.getObjectByName('mufflerOutlet')!, true);
       const smoke = createExhaust(aircraft);
