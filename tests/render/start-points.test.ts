@@ -104,6 +104,24 @@ describe('the pilot’s choice', () => {
     expect(choice.index('mesa')).toBe(0);
   });
 
+  it('comes back the next time the page opens, and survives a store that is broken or blocked', () => {
+    const saved = new Map<string, string>();
+    const store = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v) };
+    const first = new StartChoice(store);
+    first.pick('club', 4);
+    first.pick('guamuchil', 6);
+    const next = new StartChoice(store);
+    expect(FIELDS.map((field) => next.index(field))).toEqual([4, 6, 0]);
+    for (const text of ['{', 'null', '[]', '{"club":99,"mesa":"2","guamuchil":-1}']) {
+      const odd = new StartChoice({ getItem: () => text, setItem: () => {} });
+      expect(FIELDS.map((field) => odd.index(field)), text).toEqual([0, 0, 0]);
+    }
+    const blocked = () => { throw new Error('blocked'); };
+    const private_ = new StartChoice({ getItem: blocked, setItem: blocked });
+    private_.pick('mesa', 3);
+    expect(private_.index('mesa')).toBe(3);
+  });
+
   it('is where a reset leaves the aircraft, at rest and pointing its way', () => {
     const flight = new AppFlight();
     const point = startPoints('club')[5]!;

@@ -82,12 +82,36 @@ export function roomStart(field: Field, zone: StartZone, seat: number, others: r
   return free(other) ? other : [1, 2, 3].map((i) => ({ ...own, north: own.north - i * CLEAR_M })).find(free) ?? own;
 }
 
-/** The point the pilot picked on each field, kept while the page is open. */
+const KEY = 'simulador-rc-plus:start-v1';
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** The point the pilot picked on each field, remembered by the browser when it can. */
 export class StartChoice {
   private readonly picked: Partial<Record<Field, number>> = {};
-  index(field: Field): number { return this.picked[field] ?? 0; }
-  pick(field: Field, index: number): void {
-    if (startPoints(field)[index]) this.picked[field] = index;
+
+  private readonly store: Store | undefined;
+
+  // Written out: the fixture tools run this file with its types stripped, which rules out parameter properties.
+  constructor(store?: Store) {
+    this.store = store;
+    try {
+      const saved = JSON.parse((store ?? globalThis.localStorage).getItem(KEY) ?? '{}') as Record<string, unknown> | null;
+      for (const field of ['club', 'guamuchil', 'mesa'] as const) {
+        const index = saved?.[field];
+        if (typeof index === 'number' && startPoints(field)[index]) this.picked[field] = index;
+      }
+    } catch { /* Private browsing or an invalid preference: start where the aircraft always did. */ }
   }
+
+  index(field: Field): number { return this.picked[field] ?? 0; }
+
+  pick(field: Field, index: number): void {
+    if (!startPoints(field)[index]) return;
+    this.picked[field] = index;
+    try {
+      (this.store ?? globalThis.localStorage).setItem(KEY, JSON.stringify(this.picked));
+    } catch { /* The choice still holds while the page is open. */ }
+  }
+
   at(field: Field): NamedStart { return startPoints(field)[this.index(field)]!; }
 }

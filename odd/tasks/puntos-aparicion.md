@@ -20,3 +20,5 @@ L3. «Una cosa, si se queda sin batería o sin combustible, el motor no se corta
 L4. Salas: el lugar depende del número de piloto, único en el servidor, sin cambios en el servidor ni en la base de datos. Si alguien está parado encima, se usa el lugar propio de la otra zona. La carrera conserva sus lugares.
 L5. Prueba con dos navegadores y el servidor local: pista en (0, -1,6) y (0, 1,6), estaciones en (-12, -8,2) y (-4, -8,2). Capturas en build/revision/aparicion.
 L6. TypeScript, servidor 11/11 y suite: 2140 aprobadas, 3 omitidas. Revisor independiente sin bloqueos; aviso menor: con cuatro aviones parados justo en los lugares de reserva, una sala podría repetir punto. HTML idéntico al probado, SHA-256 0f816dbabeca820f8934e81a53f80c3819dc84d30d8a6cd24619b9d5bbb84257. Copia anterior en build/revision/pre-aparicion-zX3B/dist.
+L7. «1. SI 2. SI 3. SI» a abrir la versión, subir `plus` a GitHub y recordar el punto al cerrar. Guardado en `simulador-rc-plus:start-v1`.
+L8. 2141 aprobadas, 3 omitidas, servidor 11/11. Recarga comprobada en Chromium. HTML final SHA-256 5405ea277ba870c0df5d925db65d921734dbc84cebef630b475ec723ecac875a.

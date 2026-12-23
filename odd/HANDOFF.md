@@ -8,8 +8,8 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 - El motor se para al agotar batería o combustible en todos los aviones (`ba9f523`): empuje, hélice, sonido y lectura.
 - Ocho lugares de salida por campo, en el inicio y en Práctica → Campo; R vuelve al elegido (`95fb9aa`). En las salas, zona elegida y lugar propio según el número de piloto, sin cambios en el servidor. La carrera, las lecciones y las misiones conservan su salida.
-- TypeScript, 2140 pruebas aprobadas y 3 omitidas, 11 de servidor. Dos navegadores en una sala local. Revisión independiente sin bloqueos.
-- Prototipo en `dist/Simulador-RC-Plus.html`, copia anterior en `build/revision/pre-aparicion-zX3B/dist`. Pendiente del piloto: volarlo, mapa pequeño para elegir el punto, recordar el punto al cerrar, subir `plus` a GitHub y actualizar Sites. Su reloj va una hora por detrás del de esta máquina.
+- TypeScript, 2141 pruebas aprobadas y 3 omitidas, 11 de servidor. Dos navegadores en una sala local. Revisión independiente sin bloqueos.
+- Prototipo en `dist/Simulador-RC-Plus.html`, copia anterior en `build/revision/pre-aparicion-zX3B/dist`. Pendiente del piloto: volarlo, mapa pequeño para elegir el punto, actualizar Sites. Pidió recordar el punto al cerrar (hecho) y subir `plus` a GitHub. Su reloj va una hora por detrás del de esta máquina.
 
 **22 de diciembre de 2026 · Daños progresivos y silenciador nitro.** Rama `plus`, solo en local: la versión 4 de Sites es anterior. Detalle y pruebas en [danos-progresivos](tasks/danos-progresivos.md).
 
