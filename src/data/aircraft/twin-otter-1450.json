@@ -1,9 +1,9 @@
 {
-  "name": "Twin Otter 1800 mm",
-  "notes": "DHC-6 of 1800 mm. See docs/calibration/twin-otter.md for sources and uncertainty.",
+  "name": "Twin Otter 1450 mm",
+  "notes": "DHC-6 of 1800 mm. See docs/calibration/twin-otter-1450.md for sources and uncertainty.",
   "geometry": {
     "provenance": "estimated",
-    "assumption": "PUBLISHED span, length and area (40 dm2). The area matches the drawing's wing and tailplane together; the wing alone would be 32 dm2, so the flight is that of the published loading and the drawn chord is the scale one. ESTIMATED tail: read off the three-view at the published length, within 5 percent. See docs/calibration/twin-otter.md.",
+    "assumption": "PUBLISHED span, length and area (40 dm2). The area matches the drawing's wing and tailplane together; the wing alone would be 32 dm2, so the flight is that of the published loading and the drawn chord is the scale one. ESTIMATED tail: read off the three-view at the published length, within 5 percent. See docs/calibration/twin-otter-1450.md.",
     "wingspan": 1.8,
     "wingArea": 0.4,
     "overallLength": 1.457,
@@ -13,7 +13,7 @@
   },
   "tailGeometry": {
     "provenance": "estimated",
-    "assumption": "From the CG to the tail quarter chords on the three-view, within 5 percent. See docs/calibration/twin-otter.md.",
+    "assumption": "From the CG to the tail quarter chords on the three-view, within 5 percent. See docs/calibration/twin-otter-1450.md.",
     "horizontalTailMomentArm": 0.693,
     "verticalTailMomentArm": 0.762
   },
@@ -29,7 +29,7 @@
   },
   "pointMasses": {
     "provenance": "estimated",
-    "assumption": "Eight stations: a motor with its controller, propeller and cowl on each wing at the drawn propeller, the battery at the weight of a 6S 5500 mAh pack, and the rest balanced on the published CG. Inertia within 30 percent. See docs/calibration/twin-otter.md.",
+    "assumption": "Eight stations: a motor with its controller, propeller and cowl on each wing at the drawn propeller, the battery at the weight of a 6S 5500 mAh pack, and the rest balanced on the published CG. Inertia within 30 percent. See docs/calibration/twin-otter-1450.md.",
     "items": [
       {
         "label": "wingLeft",
@@ -122,7 +122,7 @@
   },
   "lateral": {
     "provenance": "estimated",
-    "assumption": "High-wing trainer values with a little more fin. Within 25 percent. See docs/calibration/twin-otter.md.",
+    "assumption": "High-wing trainer values with a little more fin. Within 25 percent. See docs/calibration/twin-otter-1450.md.",
     "clBetaPerRad": -0.085,
     "cnBetaPerRad": 0.1,
     "rollDampingPerRad": -0.5,
@@ -131,7 +131,7 @@
   },
   "control": {
     "provenance": "estimated",
-    "assumption": "No published throws were found. Usual angles for a large trainer: 17 degrees of aileron, 18 of elevator and 25 of rudder at the rates flown. See docs/calibration/twin-otter.md.",
+    "assumption": "No published throws were found. Usual angles for a large trainer: 17 degrees of aileron, 18 of elevator and 25 of rudder at the rates flown. See docs/calibration/twin-otter-1450.md.",
     "maxDeflectionMm": {
       "aileron": {
         "low": 14,
@@ -222,7 +222,7 @@
   },
   "derivatives": {
     "provenance": "estimated",
-    "assumption": "Class values, as on the 1800 mm trainer. See docs/calibration/twin-otter.md.",
+    "assumption": "Class values, as on the 1800 mm trainer. See docs/calibration/twin-otter-1450.md.",
     "tailLiftSlopePerRad": 3.7,
     "downwashReduction": 0.6,
     "aerodynamicCentreFraction": 0.25,

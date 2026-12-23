@@ -9,9 +9,9 @@
  * zero. With one stopped or its propeller gone, the other yaws the nose towards the dead engine, and rolls
  * it that way too, because the wing behind it is still blown.
  *
- * Declared limits: both propellers turn clockwise seen from behind, as on the full-size aeroplane, but like
- * every other airframe without a propwash group this one feels no reaction from them, so neither engine is
- * the critical one. A stopped propeller has no drag of its own. The lift the wash adds with both engines
+ * The two propellers turn opposite ways, as the kit's do: their reactions cancel and neither engine is the
+ * critical one. Declared limits: with one engine stopped the other's reaction is left out, as on every
+ * airframe without a propwash group. A stopped propeller has no drag of its own. The lift the wash adds with both engines
  * running is left out and stays inside the estimate of CLmax.
  */
 

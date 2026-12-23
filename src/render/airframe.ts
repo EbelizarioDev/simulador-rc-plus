@@ -305,6 +305,7 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
   ranger850: RANGER_FILES,
   ranger1800: RANGER_FILES,
   mustang: RANGER_FILES,
+  twinOtter: RANGER_FILES,
   cub: CUB_FILES,
   cubV2: CUB_FILES,
   extra: {
@@ -354,6 +355,7 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
     ranger850: ranger,
     ranger1800: ranger,
     mustang: ranger,
+    twinOtter: ranger,
     cub,
     cubV2: cub,
     extra,

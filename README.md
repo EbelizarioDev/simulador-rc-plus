@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el Twin Otter de 1800 mm, el Super Cub V2, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el F-16 de 740 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el Twin Otter bimotor de 1450 mm, el Super Cub V2, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el F-16 de 740 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -30,9 +30,7 @@ Si es tu primera vez, pulsa **Actividades → Aprende los controles** o **E** en
 
 ## Recorrido de la demo
 
-El **Super Cub V2** es el mismo kit dibujado de nuevo desde su manual y sus fotos: fuselaje de 103 mm de ancho en la cabina, 35 menos que el primero, morro más largo y cola mayor. Está a su lado en el **Taller**, en blanco y gris o en amarillo y negro, y vuela casi igual ([medidas](docs/supercub-referencias.md)).
-
-Para ver la **Super Cub** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se elige en el mismo **Taller**. Con otra flecha llegas al **Extra 300**: acrobático de ala media y puntas cuadradas, cabina larga, deriva alta y cubrerruedas. Se pinta de blanco, rojo y azul o de azul y naranja. Vuela en 3D: sostiene el estacionario colgado de la hélice y el vuelo a cuchillo ([cómo hacerlo](docs/primer-vuelo.md#una-vuelta-con-el-extra-300)). La escuela sigue en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
+Para ver el **Super Cub V2** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Está dibujado desde el manual y las fotos de su kit de 1700 mm: fuselaje de 103 mm de ancho en la cabina y llantas de 159 mm ([medidas](docs/supercub-referencias.md)). En el mismo **Taller** eliges blanco y gris o amarillo y negro. Con otra flecha llegas al **Extra 300**: acrobático de ala media y puntas cuadradas, cabina larga, deriva alta y cubrerruedas. Se pinta de blanco, rojo y azul o de azul y naranja. Vuela en 3D: sostiene el estacionario colgado de la hélice y el vuelo a cuchillo ([cómo hacerlo](docs/primer-vuelo.md#una-vuelta-con-el-extra-300)). La escuela sigue en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
 El **F-16** es un jet eléctrico con ventilador entubado (EDF) de 64 mm y 12 palas. En el **Taller** elige **Gris de combate** con depósitos y misiles decorativos o **Exhibición tricolor** sin cargas. Ambos vuelan con la misma [calibración del kit gris](docs/calibration/f16-64.md). Para el primer vuelo, [anticipa el gas](docs/primer-vuelo.md#el-primer-jet-f-16).
 
@@ -101,7 +99,7 @@ both ways of flying it exist and they fly the same model.
 
 The reference airframe is the owner's **FMS Ranger V2 1220 mm** (EPO foam, electric, tricycle
 gear, no flaps), the way he flies it: 3S 2200 mAh pack, no gyro. Beside it — never instead of it —
-sits his second model, the **FMS PA-18 Super Cub 1700 mm** (taildragger, flaps, 6.25 in balloon
+sits his second model, the **Super Cub V2 1700 mm** (taildragger, flaps, 6.25 in balloon
 tyres): two data files read by the same typed accessors, and the garage (`M`) chooses which one you fly. Every
 coefficient in the model is either published, derived from geometry in code, or an estimate with
 the assumption written down next to it.
@@ -171,8 +169,8 @@ npm run dev        # then open http://localhost:5193
 
 A ground plane with a 180 m runway strip running north from the origin, a horizon in fog, a sun
 with a shadow, and the owner's aircraft built from the dimensions in its own data file — the Ranger
-from `src/data/aircraft/ranger-v2-1220.json`, the PA-18 Super Cub from
-`src/data/aircraft/pa18-super-cub-1700.json`, its V2 from `pa18-super-cub-v2-1700.json` or the Extra 300 from
+from `src/data/aircraft/ranger-v2-1220.json`, the Super Cub V2 from
+`src/data/aircraft/pa18-super-cub-v2-1700.json` or the Extra 300 from
 `src/data/aircraft/extra-300-2000.json`, whichever he selected: tapered fuselage, high or low wing with
 the published span and area, tailplane, fin, propeller disc at the published diameter, three wheels
 on the published stations and a canopy. The Extra 300 is a mid-wing aerobatic monoplane with a
@@ -566,7 +564,7 @@ interface: no GPU timer, no new dependency, no panel.
    8000 ms. `P` again restarts it. **Resizing the window, changing the aircraft or `R` cancels a run in flight**, because
    the frames would no longer be the ones being measured; an aircraft change after a completed run leaves the result
    on screen, labelled with the aircraft it measured, until the next `P`.
-4. Run it on **each aircraft** — the Ranger V2 1220, the PA-18 Super Cub 1700 and the Extra 300 — and record, next to
+4. Run it on **each aircraft** — the Ranger V2 1220, the Super Cub V2 and the Extra 300 — and record, next to
    the numbers, the machine: browser and version, GPU and driver, CPU, and the two resolutions the row
    printed. Record every number the row reports: `n`, mean frame time, the nearest-rank `p50`/`p95`/`max`
    in milliseconds, the mean fps (`1000 / mean`), the p95-equivalent fps (`1000 / p95`, labelled as

@@ -705,7 +705,7 @@ export const EXTRA_LIVERY: LiveryPalette = {
 
 /** Which generated image set an airframe uses: the stem of its files under `src/assets/airframe/`. */
 export type AirframeTextureStem =
-  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'cubV2' | 'extra' | 'f16' | 'mustang';
+  | 'trojan' | 'j3' | 'ranger' | 'ranger850' | 'ranger1800' | 'cub' | 'cubV2' | 'extra' | 'f16' | 'mustang' | 'twinOtter';
 
 /**
  * The livery atlas: one square texture per airframe, packed into three UV regions.
@@ -832,6 +832,7 @@ export const AIRFRAME_LIVERY_SCHEMES: Readonly<Record<AirframeTextureStem, Liver
   ranger1800: RANGER_SCHEME,
   // Its live paint is its own (`mustang-paint.ts`); only the reference renderer would read this.
   mustang: RANGER_SCHEME,
+  twinOtter: RANGER_SCHEME,
   cub: CUB_SCHEME,
   cubV2: CUB_SCHEME,
   j3: {
@@ -2703,7 +2704,7 @@ export const MUSTANG_800_PROFILE: ShapeProfile = {
 const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [
   RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE, CUB_V2_PROFILE, F16_PROFILE,
   {
-    ...RANGER_PROFILE, aircraftNamePrefix: 'Twin Otter', label: 'Twin Otter · 1800 mm',
+    ...RANGER_PROFILE, aircraftNamePrefix: 'Twin Otter', textureStem: 'twinOtter', label: 'Twin Otter · 1450 mm',
     fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: .09, heightToWingspan: .093 },
     wing: { ...RANGER_PROFILE.wing, chordToSpan: .1, taperRatio: 1, dihedralRad: .023, midPlaneToLength: .057 },
     cabin: { ...RANGER_PROFILE.cabin, layout: { ...RANGER_PROFILE.cabin.layout,

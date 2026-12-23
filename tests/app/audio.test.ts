@@ -46,7 +46,7 @@ import {
 import { AIRCRAFT } from '../../src/app/flight';
 import { MAX_FRAME_SECONDS } from '../../src/app/loop';
 import { ENGINE_GAIN, IDLE_SHARE } from '../../src/core/engine-voice';
-import { aircraftById } from '../../src/data/aircraft/registry';
+import { TWIN_OTTER_ID, aircraftById } from '../../src/data/aircraft/registry';
 import { aircraftForConfiguration } from '../../src/data/config';
 
 const PA18 = aircraftById('pa18-super-cub-1700').aircraft;
@@ -734,5 +734,40 @@ describe('the noise, and the teardown', () => {
     expect(rig.unlocked).toBe(false);
     expect(() => rig.update(1, 20, 0, 1 / 60)).not.toThrow();
     expect(context.nodes.length).toBe(nodes);
+  });
+});
+
+describe('two engines', () => {
+  const { aircraft } = aircraftById(TWIN_OTTER_ID);
+  const settle = (leftShare?: number) => {
+    const { rig, context } = rigFor(aircraft);
+    rig.unlock();
+    const heard = voices(context);
+    for (let i = 0; i < 120; i++) rig.update(.7, 15, 10, 1 / 60, leftShare);
+    return heard;
+  };
+
+  it('sound as two close tones, as loud together as the one propeller of a single', () => {
+    const { motor, motorGain, propeller, propellerGain } = settle();
+    const beat = propeller.frequency.value - motor.frequency.value;
+    expect(beat).toBeGreaterThan(1);
+    expect(beat).toBeLessThan(5);
+    expect(motorGain.gain.value).toBeGreaterThan(0);
+    expect(motorGain.gain.value).toBeCloseTo(propellerGain.gain.value, 9);
+  });
+
+  it('leave one tone when a side stops, and none on the strip', () => {
+    const both = settle(), left = settle(0), right = settle(1);
+    expect(left.motorGain.gain.value).toBe(0);
+    expect(left.propellerGain.gain.value).toBeCloseTo(both.propellerGain.gain.value * Math.SQRT2, 9);
+    expect(right.propellerGain.gain.value).toBe(0);
+    expect(right.motorGain.gain.value).toBeGreaterThan(0);
+
+    const { rig, context } = rigFor(aircraft);
+    rig.unlock();
+    rig.update(1, 15, 10, .05);
+    rig.reset();
+    const { motorGain, propellerGain } = voices(context);
+    expect([motorGain.gain.value, propellerGain.gain.value]).toEqual([0, 0]);
   });
 });

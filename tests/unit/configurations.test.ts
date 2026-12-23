@@ -316,7 +316,7 @@ describe('the default configuration is the base trainer, bit for bit', () => {
       'ranger-1800',
       'p51d-1450',
       'p51d-800',
-      'twin-otter-1800',
+      'twin-otter-1450',
     ]);
     const [ranger, pa18] = AIRCRAFT_REGISTRY;
     const entry = (id: string) => AIRCRAFT_REGISTRY.find((one) => one.id === id);

@@ -19,13 +19,13 @@ En vuelo, pulsa la **flecha de la esquina superior derecha**. **☰ Menú** reú
 
 ## Una vuelta con la Super Cub
 
-Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha derecha hasta la PA-18. En **Inspeccionar** elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Con **Ver piezas** vuelves al panel, donde puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y azul**. **Volar** empieza con ese avión. El cambio de pintura conserva la configuración de vuelo.
+Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha derecha hasta el **Super Cub V2**. En **Inspeccionar** elige **Perfil** y acércate al tren. En **Mandos**, mueve los alerones, el elevador, los flaps y el timón para ver las varillas. Con **Ver piezas** vuelves al panel, donde puedes alternar entre **Blanco y gris · N3817Z** y **Amarillo y negro**. **Volar** empieza con ese avión. El cambio de pintura conserva la configuración de vuelo.
 
 ![Super Cub de perfil con ruedas de tundra, matrícula, montañas y el cuervo de la deriva](cub-n3817z.png)
 
 El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
 
-La única Super Cub disponible en el taller es el **Super Cub V2**, el mismo avión con las proporciones medidas en el kit: fuselaje delgado de costados planos, morro largo y estabilizador grande. Compáralos en **Inspeccionar → Perfil**. Su segunda pintura es amarilla con el rayo negro. Despega y aterriza como el primero, en unos 20 m con el primer punto de flaps. En tierra descansa con el morro más alto, unos 14°, porque su tren es más largo.
+Tiene las proporciones medidas en el kit: fuselaje delgado de costados planos, morro largo y estabilizador grande. Despega y aterriza en unos 20 m con el primer punto de flaps. En tierra descansa con el morro alto, unos 14°, porque su tren es largo.
 
 ## Una vuelta con el Extra 300
 
