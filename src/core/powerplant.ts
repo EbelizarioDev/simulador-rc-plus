@@ -163,6 +163,8 @@ export interface EngineSwitches {
   readonly ignition?: boolean;
   /** The pilot's option: an abrupt opening from idle may stop a combustion engine. */
   readonly canFlood?: boolean;
+  /** One engine of a twin switched off, for practice. A single ignores it. */
+  readonly engineOut?: 'left' | 'right';
 }
 
 export interface EngineInput {

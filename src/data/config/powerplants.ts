@@ -94,6 +94,7 @@ const ENGINES: Readonly<Record<string, Engines>> = {
   'f16-64': { factory: 'electric' },
   'p51d-1450': { factory: 'electric' },
   'p51d-800': { factory: 'electric' },
+  'twin-otter-1800': { factory: 'electric' },
 };
 
 function enginesOf(aircraftId: string): Engines {

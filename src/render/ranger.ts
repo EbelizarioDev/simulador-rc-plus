@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import type { Aircraft } from '../core/aircraft';
 import { buildRig, type AirframeModel } from './airframe';
+import { finishOtter } from './otter';
 import { finishCub } from './cub';
 import { finishCubV2 } from './super-cub-v2';
 import { finishJ3 } from './j3';
@@ -26,6 +27,7 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   const model = buildRig(aircraft);
   const { parts: p, dimensions: { profile, wing } } = model;
   if (aircraft.powerplant?.kind === 'nitro' && profile.textureStem !== 'trojan') mountNitroMuffler(model);
+  if (aircraft.twin) return finishOtter(model);
   if (profile.textureStem === 'cub') return finishCub(model);
   if (profile.textureStem === 'cubV2') return finishCubV2(model);
   if (profile.textureStem === 'j3') return finishJ3(model);

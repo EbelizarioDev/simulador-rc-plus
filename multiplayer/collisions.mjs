@@ -1,6 +1,6 @@
 // The one order of the bits that say what an aircraft has lost. The page and the tests read it too.
 export const LOST_PARTS = ['leftTip','rightTip','leftWing','rightWing','leftStabilizer','rightStabilizer',
-  'mainLeft','mainRight','nose','tail'];
+  'mainLeft','mainRight','nose','tail','leftPropeller','rightPropeller'];
 const bits = (...parts) => parts.reduce((mask,part)=>mask | 1<<LOST_PARTS.indexOf(part),0);
 
 // Each aircraft of the registry in metres, forward and up from its centre of gravity. The wing is a row of
@@ -27,7 +27,9 @@ export const AIRCRAFT_SHAPES = {
   'p51d-1450': {span:1.45, wing:{x:[.0,-.12],y:-.071,rise:.0875,radius:.09}, hull:{from:.33,to:-.70,radius:.085},
     tail:{x:-.655,y:.04,span:.505,radius:.08}, fin:{x:-.71,y:.13,radius:.09}},
   'p51d-800': {span:.8, wing:{x:[.004,-.063],y:-.039,rise:.0875,radius:.05}, hull:{from:.186,to:-.386,radius:.048},
-    tail:{x:-.361,y:.022,span:.279,radius:.045}, fin:{x:-.392,y:.072,radius:.05}}
+    tail:{x:-.361,y:.022,span:.279,radius:.045}, fin:{x:-.392,y:.072,radius:.05}},
+  'twin-otter-1800': {span:1.8, wing:{x:[.015,-.075],y:.083,rise:.02,radius:.08}, hull:{from:.455,to:-.74,radius:.09},
+    tail:{x:-.69,y:.063,span:.59,radius:.075}, fin:{x:-.76,y:.2,radius:.1}}
 };
 export const DEFAULT_AIRCRAFT = 'ranger-v2-1220';
 // An aircraft sheds a tip past this share of the half span, as TIP_BREAK_FRACTION in src/core/damage.ts.

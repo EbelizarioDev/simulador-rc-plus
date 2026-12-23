@@ -7,6 +7,7 @@ import { gearAt, hasRetracts, restPoints, standingAirframe } from './gear';
 import { CONTACT_ENVELOPE_M, contactOffsets, GROUND_PLANE_Z, type GroundMotion } from './ground';
 import { weighed, type EngineSwitches } from './powerplant';
 import { solveInertia } from './rigid-body';
+import { ENGINE_SIDES, engineOffsets, enginePulls, isTwin, type EngineSide } from './twin';
 import { FIXED_STEP_SECONDS, step, type FlightState } from './simulation';
 import belly from '../data/damage/belly.json' with { type: 'json' };
 import zones from '../data/damage/zones.json' with { type: 'json' };
@@ -15,11 +16,17 @@ export type DamageZone = keyof typeof zones;
 /** A piece the airframe can shed. Left is body y < 0. A lost wing includes its tip. */
 export type LostPart =
   | 'leftTip' | 'rightTip' | 'leftWing' | 'rightWing'
-  | 'leftStabilizer' | 'rightStabilizer' | WheelId;
+  | 'leftStabilizer' | 'rightStabilizer' | WheelId
+  /** Only on a twin, whose engines fail one by one. A single's is the whole `propeller` zone. */
+  | 'leftPropeller' | 'rightPropeller';
 /** Where a tip breaks off, as a fraction of the half span. The physics, the collision boxes and the drawing share it. */
 export const TIP_BREAK_FRACTION = 0.8;
 /** Immutable per-flight severity: zero is intact, one is destroyed. `lost` is absent until a piece comes off. */
-export type DamageState = Readonly<Record<DamageZone, number>> & { readonly lost?: readonly LostPart[] };
+export type DamageState = Readonly<Record<DamageZone, number>> & {
+  readonly lost?: readonly LostPart[];
+  /** A twin's two propellers, left first. Its `propeller` zone is their mean, so 1 is still no thrust at all. */
+  readonly propellers?: readonly [number, number];
+};
 
 export interface ImpactEvent {
   readonly zone: DamageZone;
@@ -27,6 +34,8 @@ export interface ImpactEvent {
   readonly energyJ: number;
   /** World NED contact position, metres. Ground contacts are projected onto the strip. */
   readonly point: Vec3;
+  /** Which propeller of a twin. */
+  readonly side?: EngineSide;
 }
 
 export interface DamageStep {
@@ -54,6 +63,26 @@ export function recordImpact(
   return Object.freeze({ ...damage, [zone]: severity });
 }
 
+export const PROPELLER_PARTS: Readonly<Record<EngineSide, LostPart>> = { left: 'leftPropeller', right: 'rightPropeller' };
+export const engineOf = (part: LostPart | undefined): EngineSide | undefined => ENGINE_SIDES.find((side) => PROPELLER_PARTS[side] === part);
+
+function withPropeller(damage: DamageState, side: EngineSide, severity: number): DamageState {
+  const [left, right] = damage.propellers ?? [0, 0];
+  const propellers = [side === 'left' ? severity : left, side === 'right' ? severity : right] as const;
+  const part = PROPELLER_PARTS[side], lost = damage.lost ?? [];
+  return Object.freeze({
+    ...damage, propellers: Object.freeze(propellers), propeller: (propellers[0] + propellers[1]) / 2,
+    ...(severity >= 1 && !lost.includes(part) ? { lost: Object.freeze([...lost, part]) } : {}),
+  });
+}
+
+/** `recordImpact` for one propeller of a twin. */
+export function recordPropellerImpact(damage: DamageState, side: EngineSide, energyJ: number, thresholdScale = 1): DamageState {
+  const before = damage.propellers?.[ENGINE_SIDES.indexOf(side)] ?? 0;
+  const { propeller } = recordImpact({ ...damage, propeller: before }, 'propeller', energyJ, thresholdScale);
+  return propeller === before ? damage : withPropeller(damage, side, propeller);
+}
+
 /** The wing a tip belongs to. */
 export const wingOf: Partial<Record<LostPart, LostPart>> = { leftTip: 'leftWing', rightTip: 'rightWing' };
 
@@ -63,7 +92,12 @@ const legOf: Partial<Record<LostPart, LostPart>> = { leftWing: 'mainLeft', right
 export function shed(aircraft: Aircraft, damage: DamageState, part: LostPart): DamageState {
   const lost = damage.lost ?? [];
   if (lost.includes(part) || lost.includes(wingOf[part]!)) return damage;
+  const engine = engineOf(part);
+  if (engine) return withPropeller(damage, engine, 1);
   const next = Object.freeze({ ...damage, lost: Object.freeze([...lost, part]) });
+  const carried = isTwin(aircraft) ? part === 'leftWing' ? 'left' : part === 'rightWing' ? 'right' : undefined : undefined;
+  // Each engine hangs from its wing.
+  if (carried) return withPropeller(next, carried, 1);
   const leg = legOf[part];
   return leg && belly.legsOnWing.some((name) => aircraft.name.startsWith(name)) ? shed(aircraft, next, leg) : next;
 }
@@ -163,7 +197,10 @@ export function degradedAircraft(aircraft: Aircraft, damage: DamageState): Aircr
       postStallSlopePerRad: aircraft.lift.postStallSlopePerRad * lift,
     }),
     drag: Object.freeze({ ...aircraft.drag, cd0: aircraft.drag.cd0 + wing * zones.wing.degradation.extraCd0 }),
-    thrust: Object.freeze({ ...aircraft.thrust, thrustToWeightRatio: aircraft.thrust.thrustToWeightRatio * powerFraction(damage) }),
+    thrust: Object.freeze({ ...aircraft.thrust, thrustToWeightRatio: aircraft.thrust.thrustToWeightRatio *
+      (aircraft.twin ? powerFraction({ ...damage, propeller: 0 }) : powerFraction(damage)) }),
+    // A twin keeps its rating: each engine loses its own share of it (`twin.ts`).
+    ...(aircraft.twin && damage.propellers ? { twin: Object.freeze({ ...aircraft.twin, propellerLoss: damage.propellers }) } : {}),
     gear: Object.freeze({
       ...aircraft.gear,
       rollingResistanceCoefficient: aircraft.gear.rollingResistanceCoefficient + gear * zones.gear.degradation.extraRollingResistance,
@@ -220,6 +257,12 @@ function deadStickAirframe(aircraft: Aircraft, effective: Aircraft): Aircraft {
 function capThrust(aircraft: Aircraft, damage: DamageState, state: FlightState): FlightState {
   const fraction = powerFraction(damage);
   if (fraction === 1) return state;
+  if (aircraft.twin && fraction > 0) {
+    const mount = powerFraction({ ...damage, propeller: 0 }), [left, right] = enginePulls(state).map((pull, side) =>
+      Math.min(pull, maxStaticThrust(aircraft) / 2 * mount * (1 - (damage.propellers?.[side] ?? 0)))) as [number, number];
+    const thrust = left + right;
+    return thrust === state.thrust ? state : { ...state, thrust, leftShare: thrust > 0 ? left / thrust : 0.5 };
+  }
   const thrust = fraction === 0 ? 0 : Math.min(state.thrust, maxStaticThrust(aircraft) * fraction);
   return thrust === state.thrust ? state : { ...state, thrust };
 }
@@ -360,6 +403,7 @@ type StructuralZone = Exclude<DamageZone, 'gear' | 'tail'>;
 interface Station {
   readonly zone: StructuralZone;
   readonly offset: Vec3;
+  readonly side?: EngineSide;
 }
 
 /** The stations that do not depend on the attitude: the end of each wing, wherever it is now, and the spinner. */
@@ -377,6 +421,10 @@ function structuralStations(aircraft: Aircraft, motion: GroundMotion, motor: Vec
   const down = rotateWorldToBody(motion.attitude, DOWN);
   if (aircraft.prop.fan) return [...fixedStations(aircraft, damage), { zone: 'propeller', offset: aircraft.prop.fan.intake }];
   const rim = scale(normalize(vec3(0, down.y, down.z)), aircraft.prop.diameter / 2);
+  if (aircraft.twin) {
+    return [...fixedStations(aircraft, damage), ...engineOffsets(aircraft).map((engine, i) =>
+      ({ zone: 'propeller' as const, offset: add(engine, rim), side: ENGINE_SIDES[i]! }))];
+  }
   return [...fixedStations(aircraft, damage), { zone: 'propeller', offset: add(motor, rim) }];
 }
 
@@ -458,8 +506,8 @@ export function stepWithDamage(
   // An airframe that has lost a wheel lies on these points, so `ground.ts` holds it up on them.
   const lying = wheels.length < 3;
   let depth = 0;
-  for (const { zone, offset } of structuralStations(aircraft, next, motor, damage)) {
-    if (zone === 'propeller' && hasLostPropeller(damage)) continue;
+  for (const { zone, offset, side } of structuralStations(aircraft, next, motor, damage)) {
+    if (zone === 'propeller' && (hasLostPropeller(damage) || (side && damage.lost?.includes(PROPELLER_PARTS[side])))) continue;
     const point = pointAt(next, offset);
     if (lying && zone !== 'propeller' && point.z < GROUND_PLANE_Z + CONTACT_ENVELOPE_M) {
       const hit = contactImpact(loaded, zone, [offset], state, next, thresholdScale);
@@ -472,8 +520,8 @@ export function stepWithDamage(
     if (point.z < GROUND_PLANE_Z) continue;
     // Off its wheels the airframe would stand on the disc, and a blade cannot carry it: it snaps.
     if (zone === 'propeller' && lying) {
-      accumulated = Object.freeze({ ...accumulated, propeller: 1 });
-      impacts.push({ zone, energyJ: 2 * zones.propeller.thresholdJ * thresholdScale, point: onPlane(point) });
+      accumulated = side ? withPropeller(accumulated, side, 1) : Object.freeze({ ...accumulated, propeller: 1 });
+      impacts.push({ zone, energyJ: 2 * zones.propeller.thresholdJ * thresholdScale, point: onPlane(point), ...(side && { side }) });
       continue;
     }
     depth = Math.max(depth, point.z - GROUND_PLANE_Z);
@@ -482,14 +530,14 @@ export function stepWithDamage(
     const { angular, inverseMass } = normalResponse(loaded, motion, offset);
     const impulse = speed / inverseMass;
     const energyJ = 0.5 * impulse * speed;
-    const changed = recordImpact(accumulated, zone, energyJ, thresholdScale);
+    const changed = side ? recordPropellerImpact(accumulated, side, energyJ, thresholdScale) : recordImpact(accumulated, zone, energyJ, thresholdScale);
     // A resting contact still supports the model but is not a new impact on each tick. Sliding on a torn
     // end rocks it off the plane by micrometres, so there only a hit that could hurt an intact zone counts.
     const fresh = damage.lost === undefined && legs
       ? pointAt(state, offset).z < GROUND_PLANE_Z - NEW_CONTACT_CLEARANCE_M
       : energyJ > zones[zone].thresholdJ * thresholdScale;
     if (fresh || changed !== accumulated) {
-      impacts.push({ zone, energyJ, point: onPlane(point) });
+      impacts.push({ zone, energyJ, point: onPlane(point), ...(side && { side }) });
     }
     accumulated = changed;
     motion = {

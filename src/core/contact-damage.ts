@@ -1,6 +1,6 @@
 import { inertiaTensor, wheelIds, type Aircraft } from './aircraft';
 import {
-  createDamageState, groundedAircraft, hasCriticalDamage, hasLostPropeller, nudge, onLegs, recordImpact, shed, wingOf,
+  createDamageState, engineOf, groundedAircraft, hasCriticalDamage, hasLostPropeller, nudge, onLegs, recordImpact, recordPropellerImpact, shed, wingOf,
   type DamageState, type DamageStep, type DamageZone, type ImpactEvent, type LostPart,
 } from './damage';
 import { add, cross, dot, magnitude, rotateBodyToWorld, rotateWorldToBody, scale as times, sub, vec3, type Vec3 } from './frames';
@@ -25,13 +25,13 @@ const participatingMass: Record<DamageZone, number> = {
   wing: .025, tail: .02, gear: .12, propeller: .016, motorMount: .04,
 };
 
+const PROPELLER_BREAKS_AT = 15;
 // Provisional strengths, all as the kinetic energy of the whole aircraft at the normal
 // speed of the hit, joules on the stock trainer: 14 is about 5 m/s, 36 is 8, 66 is 11, 125 is 15.
 const breaksAt: Record<LostPart, number> = {
   leftTip: 14, rightTip: 14, leftWing: 36, rightWing: 36, leftStabilizer: 14, rightStabilizer: 14,
-  mainLeft: 16, mainRight: 16, nose: 16, tail: 16,
+  mainLeft: 16, mainRight: 16, nose: 16, tail: 16, leftPropeller: PROPELLER_BREAKS_AT, rightPropeller: PROPELLER_BREAKS_AT,
 };
-const PROPELLER_BREAKS_AT = 15;
 const WRECKED_HEAD_ON = 66;
 const WRECKED_BY_ONE_SIDE = 125;
 /** Below about 1 m/s a touch still pushes, but it is not worth an event. */
@@ -119,8 +119,8 @@ export function strikeObstacles(
 ): ObstacleStep {
   const strikes = contacts.flatMap((contact): Strike[] => {
     if (typeof contact !== 'string' && contact.zone === 'propeller' && hasLostPropeller(damage)) return [];
-    const hit = obstacleImpact(contact, before, aircraft.mass.allUpMass);
-    const part = typeof contact === 'string' ? undefined : contact.part;
+    const part = typeof contact === 'string' ? undefined : contact.part, side = engineOf(part);
+    const hit = { ...obstacleImpact(contact, before, aircraft.mass.allUpMass), ...(side && { side }) };
     const key = typeof contact === 'string' ? contact : `${contact.label}|${part ?? contact.zone}`;
     return [{ contact, key, hit, part, energy: hit.energyJ / participatingMass[hit.zone] / scale }];
   });
@@ -137,7 +137,9 @@ export function strikeObstacles(
   }
   const impacts = [...strongest.values()].map(({ hit }) => hit);
   let next = damage;
-  for (const { zone, energyJ } of impacts) next = recordImpact(next, zone, energyJ, scale);
+  for (const { zone, energyJ, side } of impacts) {
+    next = side ? recordPropellerImpact(next, side, energyJ, scale) : recordImpact(next, zone, energyJ, scale);
+  }
 
   const torn = new Map<Strike, LostPart>();
   for (const strike of strikes) {

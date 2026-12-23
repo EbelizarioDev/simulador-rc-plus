@@ -118,10 +118,12 @@ const thrustLost: DiagnosisRule = {
     if (run === null) return null;
     const first = frames[run.start]!;
     const motor = first.damage.modelled && first.damage.zones.motorMount > first.damage.zones.propeller;
+    const [left, right] = first.damage.modelled ? first.damage.zones.propellers ?? [0, 0] : [0, 0];
+    const propeller = left === right ? left ? 'las dos hélices' : 'la hélice' : `la hélice del motor ${left > right ? 'izquierdo' : 'derecho'}`;
     return {
       ruleId: 'thrust-lost',
       time: first.time,
-      text: `Tras el daño en ${aircraft.prop.fan ? (motor ? 'el morro' : 'la toma de aire') : motor ? 'el soporte del motor' : 'la hélice'} el empuje cayó a ${fixed(first.thrust, 1)} N con el acelerador al ${fixed(first.throttle * 100, 0)} %.`,
+      text: `Tras el daño en ${aircraft.prop.fan ? (motor ? 'el morro' : 'la toma de aire') : motor ? 'el soporte del motor' : propeller} el empuje cayó a ${fixed(first.thrust, 1)} N con el acelerador al ${fixed(first.throttle * 100, 0)} %.`,
     };
   },
 };

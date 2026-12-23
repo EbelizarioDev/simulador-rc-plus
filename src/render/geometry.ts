@@ -105,6 +105,7 @@ import {
   Vector3,
 } from 'three';
 
+import { engineOffsets } from '../core/twin';
 import { gearStations,
   thrustAxisOffset, meanChord, type Aircraft } from '../core/aircraft';
 import { restHeight } from '../core/ground';
@@ -1271,6 +1272,7 @@ export interface AirframeDimensions {
   readonly wing: PanelDimensions;
   readonly tailplane: PanelDimensions;
   readonly fin: FinDimensions;
+  readonly engines?: readonly { y: number; z: number; part: 'leftPropeller' | 'rightPropeller' }[];
   readonly propeller: PropellerDimensions;
   readonly gear: GearDimensions;
   readonly canopy: CanopyDimensions;
@@ -2700,6 +2702,13 @@ export const MUSTANG_800_PROFILE: ShapeProfile = {
 /** Profiles that reuse another airframe's generated images instead of owning a set. */
 const SHARED_IMAGE_PROFILES: readonly ShapeProfile[] = [
   RANGER_850_PROFILE, RANGER_1800_PROFILE, MUSTANG_1450_PROFILE, MUSTANG_800_PROFILE, CUB_V2_PROFILE, F16_PROFILE,
+  {
+    ...RANGER_PROFILE, aircraftNamePrefix: 'Twin Otter', label: 'Twin Otter · 1800 mm',
+    fuselage: { ...RANGER_PROFILE.fuselage, widthToWingspan: .09, heightToWingspan: .093 },
+    wing: { ...RANGER_PROFILE.wing, chordToSpan: .1, taperRatio: 1, dihedralRad: .023, midPlaneToLength: .057 },
+    cabin: { ...RANGER_PROFILE.cabin, layout: { ...RANGER_PROFILE.cabin.layout,
+      wingLeadingEdge: .484 / 1.457, roofFront: .332, frontRamp: .22, rearRamp: .54 } },
+  },
 ];
 
 export const SHAPE_PROFILES: readonly ShapeProfile[] = [RANGER_PROFILE, CUB_PROFILE, EXTRA_PROFILE, J3_PROFILE, T28_PROFILE];
@@ -3557,7 +3566,7 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
       prop.pitch,
       2 * Math.PI * PROP_BLADE_INCIDENCE_RADIUS_FRACTION * propellerRadius,
     ),
-    stationX: propellerStationX,
+    stationX: aircraft.twin ? engineOffsets(aircraft)[0].x : propellerStationX,
     ...(prop.fan ? { intake: { x: prop.fan.intake.x, y: -prop.fan.intake.z } } : {}),
   };
 
@@ -3706,6 +3715,9 @@ export function airframeDimensions(aircraft: Aircraft): AirframeDimensions {
   ];
 
   return {
+    ...(aircraft.twin && { engines: engineOffsets(aircraft).map(({ y, z }, i) => ({
+      y: -z, z: y, part: i ? 'rightPropeller' as const : 'leftPropeller' as const,
+    })) }),
     length: geometry.overallLength,
     noseX,
     tailX,
