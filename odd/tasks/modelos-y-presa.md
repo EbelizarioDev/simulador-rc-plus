@@ -10,6 +10,7 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 - S4. Twin Otter DHC-6, bimotor, con al menos dos decoraciones.
 - S5. Presa Eustaquio Buelna (Guamúchil) como escenario nuevo con agua. El piloto confirma el lugar.
 - S7. Extra 300: «quiero ajustar el acrobático, vamos a hacerlo como un extra 300, le pones ese nombre también. Y vamos a tocar un poco la física del mismo, necesito que tenga un propwash muy marcado, para poder hacer las caracteríticas 3D».
+- S8. Super Cub V2: «Siento que el Supercub se mira demasiado alto y ancho, en las imágenes se mira como más delgado del fuselaje. Deja ese y empieza uno de 0, supercub v2.»
 - S6. «cada vez que acabemos un punto necesito que ya que esté probado subirlo directamente a sites y github».
 
 ## Tasks
@@ -19,6 +20,7 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 - [ ] T3. F-16 (S3, S6)
 - [ ] T4. Twin Otter (S4, S6)
 - [ ] T5. Presa (S5, S6)
+- [ ] T7. Super Cub V2 desde cero (S8, S6)
 - [ ] T6. Extra 300 (S7, S6), después del Super Cub
 
 ## Log
@@ -33,3 +35,4 @@ L7. T5. El piloto confirmó las fotos de `build/diseno/presa/presa.html`: «Se v
 L8. T5. Zonas de aterrizaje: «Ambos de esos terrenos podrían usarse dependiendo del tamaño de cada avión». A: terreno al norte del parque, entre la cortina y el agua (unos 200 × 150 m, maleza baja). B: claro junto al agua al este del parque infantil (unos 90 m, cruzado por caminos). Ambas serán puntos de salida; por defecto, B para los aviones pequeños o de despegue corto y A para los medianos. Propuesta sin objeción del piloto: los rápidos o pesados (F-16, P-51 de 1450) salen del camino de la corona de la cortina. Satélite de detalle: `build/diseno/presa/sat3.png` (0,54 m por píxel, norte arriba, esquina noroeste en el mosaico z18 52381/111872).
 L9. T1. Cinco pasadas contra las fotos; comparación en `build/revision/modelos/cub-comparacion.png`, revisada por el agente principal, también la pintura amarilla. RED de los tornillos sobre el ala y GREEN; suite completa: 2403 aprobadas y 3 omitidas, `tsc` limpio. Límites: el morro es más corto y la cabina va más adelantada que en el modelo real (corregirlo mueve el ala y el CG); las tomas de aire son pintadas; sin probar en una tarjeta gráfica real.
 L10. T1 publicado: Pages en `8bac674` y Sites versión 6, comprobados.
+L11. «Siento que el Supercub se mira demasiado alto y ancho, en las imágenes se mira como más delgado del fuselaje. Deja ese y empieza uno de 0, supercub v2.» Interpretación: el Super Cub actual se queda como está y el V2 es un avión aparte en el taller, para compararlos. Antes de modelar se miden las proporciones del fuselaje en las fotos y el plano; la geometría no hereda la del actual.
