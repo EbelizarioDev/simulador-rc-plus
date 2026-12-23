@@ -1,3 +1,4 @@
+import { rollRateDegPerSecond } from '../../src/app/garage-stats';
 import { expect, it } from 'vitest';
 import { ReplayTimeline } from '../../src/app/replay';
 import { aircraftById, TWIN_OTTER_ID } from '../../src/data/aircraft/registry';
@@ -61,6 +62,12 @@ it('pulls more than it weighs, as its maker claims', () => {
     attitude: quatFromAxisAngle(vec3(0, 1, 0), Math.PI / 2 - .001) }),
   (_, s) => controls({ throttle: 1, elevator: clamp(3 * (1.5 - pitchOf(s)) - .5 * s.rates.y) }), 6, (_, s) => { up = -s.velocity.z; });
   expect(up).toBeGreaterThan(3);
+});
+
+it('rolls like a transport: livelier than the small trainer, calmer than the aerobatic trainer', () => {
+  const rate = rollRateDegPerSecond(aircraft);
+  expect(rate).toBeGreaterThan(110);
+  expect(rate).toBeLessThan(175);
 });
 
 it.each(['left', 'right'] as const)('holds level flight and heading with the %s engine out, on part of the rudder', (engineOut) => {

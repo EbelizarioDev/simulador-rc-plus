@@ -9,7 +9,7 @@ Manual del kit y ficha del fabricante.
 - Envergadura de 1450 mm y largo de 1044 mm.
 - 1895 g con la batería 4S de 2200 mAh y 1666 g sin ella. CG a 51 mm del borde de ataque, entre 42 y 60 mm.
 - Dos motores 2830 de 950 KV, variador doble de 25 A, hélices tripala de 8 × 6,5 pulgadas, una para cada sentido. Admite 3S o 4S; se vuela con 4S.
-- Recorridos altos: alerón 20 mm arriba y 18 abajo (se usa la media, 19), elevador 16, timón 22. Flaps de 10 y 20 mm, en unos 2 s.
+- Recorridos altos: alerón 20 mm arriba y 18 abajo (media de 19), elevador 16, timón 22. Flaps de 10 y 20 mm, en unos 2 s.
 - Rueda de nariz con el timón, luces de navegación y de aterrizaje.
 
 ## Medido en las imágenes
@@ -43,6 +43,7 @@ La silueta en planta del fabricante da largos y anchos, a 0,8837 mm por píxel. 
 - **CLmax** de 1,35. Se fija con una pasada lenta con registro.
 - **Compensación** a medio gas, como los demás aviones. El manual pide compensar a tres cuartos de gas.
 - **Soplado.** Un tercio de la estela sustenta el ala que hay detrás de cada hélice. Se fija parando un motor en vuelo y anotando alabeo y timón.
+- **Alerones.** Se vuela con el recorrido normal del manual, 13 mm de media, y eficacia de 0,25, la del entrenador de 1800 mm, de alerones igual de largos. Con el recorrido alto y 0,42 daba 405 °/s, impropio de un transporte. Se fija cronometrando un tonel.
 - **Batería.** 80 % de 2200 mAh a unos 34 A son 190 s a todo gas.
 
 ## Medido en simulación
@@ -58,6 +59,7 @@ La silueta en planta del fabricante da largos y anchos, a 0,8837 mm por píxel. 
 | Un motor parado, medio gas, vuelo nivelado | 15,6 m/s con el 31 % del timón |
 | Un motor parado, a fondo, vuelo nivelado | 19,9 m/s con el 27 % del timón |
 | Un motor parado sin corregir, a los 2 s | 12° de rumbo y 21° de alabeo hacia ese motor |
+| Alabeo a fondo en crucero | 161 °/s |
 | Toma con todos los flaps | 11,3 m/s, 0,66 m/s de descenso, sobre el tren principal |
 
 La rotación tarda porque la línea de empuje, alta, carga la rueda de nariz: hay que tirar cerca de 50 km/h.

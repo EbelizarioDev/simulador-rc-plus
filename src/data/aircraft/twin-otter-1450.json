@@ -131,7 +131,7 @@
   },
   "control": {
     "provenance": "published",
-    "assumption": "The maker's throws at the trailing edge, low and high: aileron 14 up and 12 down, 20 and 18, written here as their means; elevator 11 and 16; rudder 15 and 22 mm. Flown at the high ones.",
+    "assumption": "The maker's throws at the trailing edge, low and high: aileron 14 up and 12 down, 20 and 18, written here as their means; elevator 11 and 16; rudder 15 and 22 mm. Elevator and rudder are flown at the high ones, ailerons at the low ones the manual gives for normal flying.",
     "maxDeflectionMm": {
       "aileron": {
         "low": 13,
@@ -147,7 +147,7 @@
       }
     },
     "flownRate": {
-      "aileron": "high",
+      "aileron": "low",
       "elevator": "high",
       "rudder": "high"
     },
@@ -222,12 +222,12 @@
   },
   "derivatives": {
     "provenance": "estimated",
-    "assumption": "Class values, as on the 1800 mm trainer, but for the tail's lift slope, 0.92 of what theory gives its measured aspect ratio of 4.2, and the measured aileron span. See docs/calibration/twin-otter-1450.md.",
+    "assumption": "Class values, as on the 1800 mm trainer, but for the tail's lift slope, 0.92 of what theory gives its measured aspect ratio of 4.2, and the measured aileron span. The aileron factor is that trainer's too: its ailerons are as long and as narrow. See docs/calibration/twin-otter-1450.md.",
     "tailLiftSlopePerRad": 3.9,
     "downwashReduction": 0.6,
     "aerodynamicCentreFraction": 0.25,
     "elevatorEffectiveness": 0.6,
-    "aileronEffectiveness": 0.42,
+    "aileronEffectiveness": 0.25,
     "rudderEffectiveness": 0.52,
     "aileronSpanFraction": 0.538,
     "sideForcePerRad": -0.4
