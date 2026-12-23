@@ -4,7 +4,9 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
-**22 de diciembre de 2026 · Puntos de salida y corte del motor.** Rama `plus`, solo en local. Detalle en [puntos-aparicion](tasks/puntos-aparicion.md).
+**22 de diciembre de 2026 · `plus` unida a `main` y publicada en GitHub Pages** con permiso del piloto, en `0fb84f0`. La página pública ya muestra la versión nueva. Sites sigue en la versión 4; el piloto la actualizará con Codex desde su casa. Se sigue trabajando en `plus`; todo lo que entra en `main` se publica.
+
+**22 de diciembre de 2026 · Puntos de salida y corte del motor.** Detalle en [puntos-aparicion](tasks/puntos-aparicion.md).
 
 - El motor se para al agotar batería o combustible en todos los aviones (`ba9f523`): empuje, hélice, sonido y lectura.
 - Ocho lugares de salida por campo, en el inicio y en Práctica → Campo; R vuelve al elegido (`95fb9aa`). En las salas, zona elegida y lugar propio según el número de piloto, sin cambios en el servidor. La carrera, las lecciones y las misiones conservan su salida.
