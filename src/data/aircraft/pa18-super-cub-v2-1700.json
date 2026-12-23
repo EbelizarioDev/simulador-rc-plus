@@ -95,12 +95,12 @@
     },
     "flaps": {
       "provenance": "estimated",
-      "assumption": "Chord measured on the manual's plan. The maker gives no travel: 19 and 38 mm keep the lift and drag of pa18-super-cub-1700 within a tenth of the clean maximum lift. The span fraction is also that file's, so both have the same STOL feel; the drawn flap ends at 323 mm from the centreline, as on the kit.",
+      "assumption": "Chord measured on the manual's plan. The maker gives no travel: 18 and 35 mm keep the lift and drag of pa18-super-cub-1700 within a tenth of the clean maximum lift. The span fraction is also that file's, so both have the same STOL feel; the drawn flap ends at 323 mm from the centreline, as on the kit.",
       "controlSurfaceChordM": 0.056,
       "spanwiseFraction": 0.6,
       "settingsMm": {
-        "takeoff": 19,
-        "landing": 38
+        "takeoff": 18,
+        "landing": 35
       }
     }
   },
@@ -124,9 +124,9 @@
   },
   "gear": {
     "provenance": "estimated",
-    "assumption": "Published: the 6.25 in (159 mm) tyre and the layout. Measured on the manual's drawings and checked in the photographs: axles 9 mm ahead of the leading edge, track 300 mm, main axles 168 mm and tail axle 22 mm below the thrust line, tail wheel 739 mm behind the CG with a 44 mm tyre; +/- 6 mm. The kit therefore stands 14 degrees nose-up, against 10.5 in pa18-super-cub-1700. Friction, rolling resistance, brake and steering are that file's. docs/supercub-referencias.md, section «Super Cub V2».",
+    "assumption": "Published: the 6.25 in (159 mm) tyre and the layout. Measured on the manual's drawings and checked in the photographs: axles 5 mm ahead of the leading edge, track 300 mm, main axles 168 mm and tail axle 22 mm below the thrust line, tail wheel 739 mm behind the CG with a 44 mm tyre; +/- 6 mm. The kit therefore stands 14 degrees nose-up, against 10.5 in pa18-super-cub-1700. Friction, rolling resistance, brake and steering are that file's. docs/supercub-referencias.md, section «Super Cub V2».",
     "layout": "taildragger",
-    "mainWheelArmAheadOfCg": 0.091,
+    "mainWheelArmAheadOfCg": 0.0875,
     "tailWheelArmBehindCg": 0.739,
     "halfTrack": 0.15,
     "wheelRadius": 0.0794,
@@ -140,13 +140,13 @@
   },
   "derivatives": {
     "provenance": "estimated",
-    "assumption": "Estimated: the factors of pa18-super-cub-1700. The coefficients themselves are derived from them and from this airframe's geometry in src/core/derivatives.ts.",
-    "tailLiftSlopePerRad": 3.5,
+    "assumption": "Estimated: the factors of pa18-super-cub-1700, except two. The tail measured on the kit is larger, so its lift slope is 3.0 against 3.5 and the rudder's effectiveness 0.35 against 0.45: with them the stability in pitch, and what full stick and full pedal give, stay close to that file's. The coefficients themselves are derived from them and from this airframe's geometry in src/core/derivatives.ts.",
+    "tailLiftSlopePerRad": 3,
     "downwashReduction": 0.6,
     "aerodynamicCentreFraction": 0.25,
     "elevatorEffectiveness": 0.5,
     "aileronEffectiveness": 0.4,
-    "rudderEffectiveness": 0.45,
+    "rudderEffectiveness": 0.35,
     "aileronSpanFraction": 0.4,
     "sideForcePerRad": -0.35
   },

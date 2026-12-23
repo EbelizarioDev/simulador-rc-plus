@@ -225,11 +225,14 @@ const bit = part => 1 << LOST_PARTS.indexOf(part);
 test('every aircraft can fly in a room, each pilot sees the others\' and an older client is a Ranger', async()=>{
   const request = setup();
   const ids = Object.keys(AIRCRAFT_SHAPES);
-  const a = await request({...create,aircraft:ids[0]});
-  let last;
-  for (const aircraft of ids.slice(1)) last = await request({...join(a.room),aircraft});
-  last = await request(join(a.room));
-  assert.deepEqual(last.pilots.map(p=>p.aircraft),[...ids,RANGER]);
+  // A room holds eight pilots, so the hangar flies in as many as it takes, with an older client in each.
+  let a;
+  for (let i=0;i<ids.length;i+=7) {
+    const flown = ids.slice(i,i+7), host = await request({...create,aircraft:flown[0]});
+    for (const aircraft of flown.slice(1)) await request({...join(host.room),aircraft});
+    assert.deepEqual((await request(join(host.room))).pilots.map(p=>p.aircraft),[...flown,RANGER]);
+    a ??= host;
+  }
   // It is fixed while in the room.
   const synced = await request({...sync(a,pose(0,0,-9)),aircraft:EXTRA},100100);
   assert.equal(synced.pilots[0].aircraft,ids[0]);

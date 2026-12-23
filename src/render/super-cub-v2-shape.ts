@@ -6,6 +6,7 @@
  * published 1136 mm between the cowl's face and the rudder, and six photographs with recovered cameras
  * agree with it within 1 %. Widths come from the plan view (p. 12). See docs/supercub-referencias.md.
  */
+import { CatmullRomCurve3, Vector3 } from 'three';
 import type { FinEdgePoint, MeasuredFuselageStation, PanelPlanformPoint, ShapeProfile } from './geometry';
 
 export const KIT = {
@@ -33,6 +34,10 @@ export function along(line: Line, at: number): number {
   return b+(d-b)*Math.min(1,Math.max(0,(at-a)/(c-a)));
 }
 
+/** A drawn curve through its measured points, without their corners. */
+const curve = (line: Line): Line => new CatmullRomCurve3(line.map(([a,b]) => new Vector3(a,b,0)),false,'centripetal')
+  .getPoints(4*(line.length-1)).map(({ x, y }) => [x,y] as const);
+
 /** The hood, the windscreen, the roof under the wing and the spine back to the fin. */
 export const CROWN: Line = [[400,259.5],[434,258.5],[601,140],[625,133.5],[640,131],[660,128.5],[880,137],[907,131.5],[950,139],[1042,153],
   [1090,160],[1150,168],[1200,174],[1250,180],[1300,183.5],[1350,185.5],[1435,188],[1532,190],[1641,192],[1700,196],[1951,203]];
@@ -45,8 +50,8 @@ export const SIDE: Line = [[400,.0505],[760,.0515],[1042,.0444],[1482,.0324],[19
 export const GLASS_FOOT: Line = [[434,259],[450,274],[470,287],[497,297],[520,301],[626,184],[640,168]];
 
 /** Fin and rudder, each as `[v, u]` from the apex down: the front edge with its fillet, and the aft one. */
-export const FIN_FRONT: Line = [[-128.5,1933],[-125,1912],[-118,1891],[-110,1876],[-100,1863],[-88,1851],[-75,1841],[8,1791],[130,1721],[155,1706],[170,1693],[180,1681],[186,1661],[192,1641]];
-export const FIN_REAR: Line = [[-128.5,1933],[-125.5,1955],[-121,1971],[-114,1988],[-104,2001],[-92,2014],[-77,2025],[-40,2043],[3,2061],[78,2091],[153,2111],[183,2119],[196,2121],[208,2120],[238,2112],[263,2096],[278,2076],[289,2046],[313,1955]];
+export const FIN_FRONT = curve([[-128.5,1933],[-125,1912],[-118,1891],[-110,1876],[-100,1863],[-88,1851],[-75,1841],[8,1791],[130,1721],[155,1706],[170,1693],[180,1681],[186,1661],[192,1641]]);
+export const FIN_REAR = curve([[-128.5,1933],[-125.5,1955],[-121,1971],[-114,1988],[-104,2001],[-92,2014],[-77,2025],[-40,2043],[3,2061],[78,2091],[153,2111],[183,2119],[196,2121],[208,2120],[238,2112],[263,2096],[278,2076],[289,2046],[313,1955]]);
 /** The rudder's cap runs forward over the fin above this height, as its balance. */
 export const FIN_SPLIT = 8;
 
@@ -62,8 +67,8 @@ const WING: readonly PanelPlanformPoint[] = Array.from({ length: 25 },(_,i) => {
 // The stabiliser's two edges (p. 3, fig. C): distance out from the centreline, then aft of the root's leading edge.
 const STAB_SPAN = 223.5, STAB_CHORD = 182.5;
 export const STAB_HINGE = 121.5/STAB_CHORD;
-const STAB_FRONT: Line = [[0,0],[32,.5],[70,4],[110,13.5],[140,22.5],[170,35.5],[188,48],[205,65.5],[215,82],[221,99],[223.5,120]];
-const STAB_REAR: Line = [[0,121.6],[15,122],[19,134],[25,146],[33,156],[43,165],[65,177.5],[100,182.5],[140,179.5],[180,168.5],[205,152.5],[217,137],[221.5,127],[223.5,120.2]];
+const STAB_FRONT = curve([[0,0],[32,.5],[70,4],[110,13.5],[140,22.5],[170,35.5],[188,48],[205,65.5],[215,82],[221,99],[223.5,120]]);
+const STAB_REAR = curve([[0,121.6],[15,122],[19,134],[25,146],[33,156],[43,165],[65,177.5],[100,182.5],[140,179.5],[180,168.5],[205,152.5],[217,137],[221.5,127],[223.5,120.2]]);
 const STABILISER: readonly PanelPlanformPoint[] = [...new Set([...STAB_FRONT,...STAB_REAR].map(([out]) => out))]
   .sort((a,b) => a-b).map((out) => {
     const front = along(STAB_FRONT,out), rear = along(STAB_REAR,out);
@@ -122,7 +127,7 @@ export const CUB_V2_PROFILE: ShapeProfile = {
   },
   textureStem: 'cubV2',
   navLightRadiusToWheelRadius: .0504,
-  // 57 mm across on the manual's plan, 0.71 of the 159 mm tyre's radius.
-  wheelWidthToRadius: .71,
+  // 48 mm across in the photographs. The manual's plan draws 57, but with that the outline overlaps the picture.
+  wheelWidthToRadius: .6,
   markings: { wingTipCheckers: false },
 };

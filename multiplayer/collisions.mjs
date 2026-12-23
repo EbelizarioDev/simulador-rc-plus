@@ -10,6 +10,8 @@ export const AIRCRAFT_SHAPES = {
   'ranger-v2-1220': {span:1.22},
   'pa18-super-cub-1700': {span:1.7, wing:{x:[-.04],y:.13,rise:0,radius:.095}, hull:{from:.21,to:-.72,radius:.08},
     tail:{x:-.67,y:0,span:.457,radius:.08}, fin:{x:-.7,y:.16,radius:.07}},
+  'pa18-super-cub-v2-1700': {span:1.7, wing:{x:[-.045],y:.106,rise:.036,radius:.095}, hull:{from:.26,to:-.73,radius:.08},
+    tail:{x:-.645,y:.055,span:.536,radius:.09}, fin:{x:-.7,y:.17,radius:.085}},
   'extra-300-2000': {span:2, wing:{x:[.01,-.2],y:-.049,rise:0,radius:.115}, hull:{from:.56,to:-1.06,radius:.1},
     tail:{x:-1.03,y:0,span:.74,radius:.11}, fin:{x:-1,y:.28,radius:.12}},
   'j3-1300': {span:1.3, wing:{x:[-.038],y:.101,rise:0,radius:.075}, hull:{from:.17,to:-.53,radius:.07},

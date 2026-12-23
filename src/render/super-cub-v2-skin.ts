@@ -31,7 +31,7 @@ const COMMON = /* glsl */ `
   const vec3 foam = vec3(.87,.894,.903);
   const vec3 yellow = vec3(.99,.551,.011);
   const vec3 ink = vec3(.005,.007,.011);
-  const vec3 glazing = vec3(.004,.004,.006);
+  const vec3 charcoal = vec3(.0115,.0135,.017);
   const vec3 cowlGrey = vec3(.255,.285,.325);
   float edge(float d) {
     float w = max(fwidth(d)*.63,.00002);
@@ -49,6 +49,8 @@ const PANES = [
 ] as const satisfies readonly Line[];
 /** The grey of the cowl, from the hood's corner round to the chin: how far aft it reaches at each height. */
 const GREY: Line = [[262,440],[266,415],[275,350],[285,300],[300,257],[316,231],[330,218],[345,211],[380,219],[419,242],[450,262]];
+/** Half width of the grey on top of the hood, metres. */
+const HOOD: Line = [[212,.08],[262,.061],[300,.052],[350,.042],[400,.033],[440,.028]];
 const DART = convex([[226,324],[256,310.5],[366,308.5],[352,331],[259,333.5]]);
 /** Where a point of the side lies on the traced sheet, found by projecting both through the photograph. */
 const SHEET_X: Line = [[437,-14],[531,32],[660,98],[775,162],[923,244],[1210,401],[1557,594],[1985,830]];
@@ -58,7 +60,7 @@ const { side, fin, label } = cubSheet;
 const LETTER = .0395*KIT.scale;
 
 const BOLT = [
-  [[168,309],[930,322],[880,358],[168,335]], [[905,322],[945,322],[806,390],[766,390]], [[832,352],[1900,266],[1900,274],[800,392]],
+  [[214,323],[262,311],[930,322],[880,358],[262,337]], [[905,322],[945,322],[806,390],[766,390]], [[832,352],[1900,266],[1900,274],[800,392]],
 ] as const satisfies readonly Line[];
 
 const body = /* glsl */ `
@@ -69,6 +71,8 @@ const body = /* glsl */ `
     paint = mix(paint,ink,edge(bolt)*edge(flank));
   } else {
     float grey = (${ramp('v',GREY)}-u)*.7;
+    // On top the white closes in towards the foot of the windscreen.
+    grey = min(grey,(${ramp('u',HOOD)}-z)*1400.);
     paint = mix(paint,cowlGrey,edge(grey)*edge(${f(KIT.firewall+.5)}-u));
     float dart = ${DART};
     paint = mix(paint,foam,edge(dart+2.2)*edge(z-.05));
@@ -77,7 +81,7 @@ const body = /* glsl */ `
     float lean = u-.235*(v-310.);
     vec2 sheet = vec2(${ramp('lean',SHEET_X)},${ramp('lean',SHEET_Y)}+${ramp('lean',SHEET_K)}*(v-314.));
     vec4 art = decal(vec2(${f(side.x)},${f(side.y)})+vec2(sheet.x,min(sheet.y,117.)));
-    float flat_ = edge(flank)*edge(z-wide+.006);
+    float flat_ = edge(flank)*edge(z-wide+.006+.016*max(0.,(564.-u)/160.));
     paint = mix(paint,art.rgb,art.a*flat_*between(sheet.x,-12.,751.));
     // The rear stripe runs on to the tailpost.
     float stripe = sheet.y-49.+13.*(sheet.x-240.)/460.;
@@ -87,12 +91,13 @@ const body = /* glsl */ `
   }
   // Everything over the glass's foot and ahead of the raked pillar is one black windscreen, up to the wing.
   float screen = min(min(${ramp('u',GLASS_FOOT.slice(0,5))}-v,${f(.783)}*(607.8-u)-${f(.622)}*(v-187.)),u-434.);
-  screen = max(screen,min(178.-v,min(672.-u,u-590.)));
+  screen = max(screen,min(171.-v,min(672.-u,u-590.)));
   float pane = ${PANES.map(convex).reduce((a,b) => `max(${a},\n    ${b})`)};
   float panes = max(min(pane,(z-.030)*2000.),screen);
   paint = mix(paint,foam,edge(panes+4.)*edge(1006.-u)*(1.-edge(434.-u))*step(z,2.)*(classicCub ? 0. : 1.));
   glass = edge(panes);
-  paint = mix(paint,glazing,glass);
+  paint = mix(paint,mix(ink,charcoal,edge(screen)),glass);
+  glass *= 1.-.6*edge(screen);
 
   // The registration reads from left to right on both sides.
   vec2 text = classicCub ? vec2((u-1500.)*-sign(cubPoint.z)/30.,(v-346.+.115*(u-1500.))/30.)
@@ -121,7 +126,7 @@ const wing = /* glsl */ `
   if (!classicCub) {
     float middle = .0995+.036*z;
     float ahead = tip.y > 0. ? edge(tip.x-1.6*abs(y-middle)) : 1.;
-    paint = mix(paint,ink,edge(band-fore)*ahead);
+    paint = mix(paint,charcoal,edge(band-fore)*ahead);
     paint = mix(paint,vec3(.19,.205,.225),stroke(fore-band-.0062,.0013*(1.-.6*turn))*ahead*step(middle,y));
     // Moulded chevrons on the tape, and the white joint beside the windscreen.
     float notch = abs(fract((z-.07)/.0224)-.5)*.0224;

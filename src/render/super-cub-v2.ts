@@ -40,7 +40,7 @@ function boxSection(top: number, corners: readonly [Corner, Corner, Corner], low
 
 /** The round opening behind the spinner and the two intakes beside it: metres off the axis, half sizes. */
 const MOUTH = .0262;
-const INTAKE = { z: .0425, y: .003, wide: .0122, high: .0142 } as const;
+const INTAKE = { z: .0425, y: .003, wide: .0102, high: .0118 } as const;
 const RECESS = .019;
 /** Positive outside both openings of the cowl's face, metres. */
 function solid(y: number, z: number): number {
@@ -48,17 +48,18 @@ function solid(y: number, z: number): number {
   return ((p**3.4+q**3.4)**(1/3.4)-1)*INTAKE.wide;
 }
 
+/** The cowl's outline from the side and from above: `[u, v]` for the hood and the chin, `[u, z]` for the half width. */
+const HOOD = [[168,292],[171,284],[174.5,279.5],[182.6,273],[194,269.3],[208,267.2],[300,264],[409,258.5]] as const;
+const CHIN = [[168,344],[171,357],[174.5,368],[182.6,388],[194,402.5],[208,411],[218,414.5],[240,419],[302,434],[352,448],[409,456]] as const;
+const TUB = [[168,.030],[171,.0354],[174.5,.0496],[182.6,.0600],[194,.0657],[208.6,.0685],[409,.0685]] as const;
+
 /** The cowl: a smooth tub with rounded shoulders, wider than the body behind it. */
 function cowl(): BufferGeometry {
-  const crown = [[168,267],[208,267],[300,264],[409,258.5]] as const, chin = [[168,412],[218,414],[240,419],[302,434],[352,448],[409,456]] as const;
-  // How far the edge has rolled in at each station, as a share of its full roll.
-  const roll = (u: number) => { const t = Math.max(0,1-(u-KIT.face)/42); return 1-Math.sqrt(1-t*t); };
   const ringAt = (u: number, inset = 0) => {
-    const r = roll(u), wide = .0685-.0175*r-inset;
-    const top = along(crown,u)+21*r+inset*KIT.scale, low = along(chin,u)-40*r-inset*KIT.scale, mid = 335;
-    return boxSection(top,[[wide*.93,top+2,.036-.012*r],[wide,mid,.022],[wide*(.74-.08*r),low-1,.036-.008*r]],low);
+    const wide = along(TUB,u)-inset, top = along(HOOD,u)+inset*KIT.scale, low = along(CHIN,u)-inset*KIT.scale, size = wide/.0685;
+    return boxSection(top,[[wide*.84,top+1,.040*size],[wide*1.045,top+.4*(low-top),.016*size],[wide*(.62-.08*(1-size)),low-1,.046*size]],low);
   };
-  const face = ringAt(KIT.face);
+  const face = ringAt(171);
   const rows: { u: number; ring: (a: number) => readonly [number, number] }[] = [
     { u: 212, ring: () => [0,0] }, { u: 212, ring: (a) => circle(face(a)) }, { u: 172, ring: (a) => circle(face(a)) },
     { u: 167.4, ring: (a) => circle(face(a)) },
@@ -67,12 +68,12 @@ function cowl(): BufferGeometry {
     const l = Math.hypot(z,y);
     return [z/l*MOUTH,y/l*MOUTH];
   }
-  const between = 22;
+  const between = 16;
   for (let k = 1; k < between; k++) {
     const t = k/between;
-    rows.push({ u: 167.4+.6*t*t, ring: (a) => { const [z,y] = face(a), [cz,cy] = circle([z,y]); return [cz+(z-cz)*t,cy+(y-cy)*t]; } });
+    rows.push({ u: 167.4+3.6*t*t, ring: (a) => { const [z,y] = face(a), [cz,cy] = circle([z,y]); return [cz+(z-cz)*t,cy+(y-cy)*t]; } });
   }
-  for (const e of [0,.35,1.2,2.8,5,8,12,17,23,30,37,42,70,100,132,170,205,241]) rows.push({ u: KIT.face+e, ring: ringAt(KIT.face+e) });
+  for (const u of [171,172,173.2,174.5,176.5,179,182.6,186,190,194,198,203,208,214,222,240,270,302,335,370,409]) rows.push({ u, ring: ringAt(u) });
   // The rolled edge over the body.
   rows.push({ u: 410.5, ring: ringAt(409,.0012) }, { u: 409, ring: ringAt(409,.004) }, { u: 400, ring: ringAt(409,.03) });
   return loft(rows.length,SIDES,(i,a) => { const { u, ring } = rows[i]!, [z,y] = ring(a); return [atU(u),y,z]; });
@@ -81,7 +82,7 @@ function cowl(): BufferGeometry {
 /** Cut the intakes out of the cowl's face and give them walls: real holes, not paint. */
 function pierce(source: BufferGeometry): { skin: BufferGeometry; walls: BufferGeometry } {
   const flat = source.toNonIndexed(), p = flat.getAttribute('position'), n = flat.getAttribute('normal');
-  const front = atU(KIT.face+40), spots: number[] = [], normals: number[] = [], walls: number[] = [];
+  const front = atU(KIT.face+36), spots: number[] = [], normals: number[] = [], walls: number[] = [];
   const corner = (i: number) => [p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i)];
   const add = (c: readonly number[]) => { spots.push(c[0]!,c[1]!,c[2]!); normals.push(c[3]!,c[4]!,c[5]!); };
   for (let i = 0; i < p.count; i += 3) {
@@ -112,13 +113,14 @@ function pierce(source: BufferGeometry): { skin: BufferGeometry; walls: BufferGe
 function body(): BufferGeometry {
   const at = (u: number) => {
     const w = along(SIDE,u), top = along(CROWN,u), low = along(KEEL,u);
-    const keel: Corner = [w,low,Math.min(.007,.3*w)];
+    // The belly's corners sharpen from the round cowl to the gear mount, and stay sharp to the stern.
+    const soft = Math.max(0,(564-u)/160), keel: Corner = [w-.015*soft,low,Math.min(.007,.3*w)+.026*soft];
     if (u < 640) {
       // The glass leans in from the sides to a flat front 66 mm wide, as in the plan view.
       const lean = Math.min(1,Math.max(0,(u-600)/40));
       const foot = u < 520 ? Math.max(285,along(GLASS_FOOT,u)) : along(GLASS_FOOT,u);
       const hood = Math.max(0,Math.min(1,(434-u)/30));
-      return boxSection(top,[[.034+.004*hood+(w-.040)*lean,top+4,.004+.012*hood],[w,foot,.006+.008*hood],keel],low);
+      return boxSection(top,[[.034+.002*hood+(w-.040)*lean,top+3,.012+.010*hood],[w,foot,.006+.008*hood],keel],low);
     }
     if (u < 907) return boxSection(top,[[w-.002,top+7,.004],[w,along([[640,176],[907,176]],u),.002],keel],low);
     // The spine comes out of the wing as a widening ridge, then keeps the body's width.
@@ -168,7 +170,8 @@ function layHinge(pivot: Group, from: Vector3, to: Vector3): void {
 function wing(model: AirframeModel): PanelStyle {
   const { parts, dimensions: { wing: panel, aileron, flaps: flap }, flaps } = model;
   const slope = Math.tan(panel.dihedralRad ?? 0), semi = panel.span/2;
-  const style: PanelStyle = { ...WING_STYLE, rise: (z) => slope*z };
+  // The foam thins out over the last hand's breadth of each tip.
+  const style: PanelStyle = { ...WING_STYLE, rise: (z) => slope*z, swell: (z) => 1-.42*Math.min(1,Math.max(0,(z-.7)/.15))**1.4 };
   const strip = (s: number, from: number, to: number, pitch: number) => {
     const steps = Math.max(1,Math.ceil((to-from)/pitch));
     const ribs = Array.from({ length: steps+1 },(_,i) => s*(from+(to-from)*i/steps));
@@ -232,13 +235,13 @@ function finAndRudder(model: AirframeModel): void {
   parts.navLightTail.position.set(atU(rear(-60))+lens*.6,atV(-60),0);
 }
 
-/** Tundra tyres: square shoulders, two moulded grooves, a white cap outside and the bare plate inside. */
+/** Tundra tyres: round shoulders, a moulded groove on each, a white cap outside and the bare plate inside. */
 function wheels(model: AirframeModel): void {
   const { gear: g } = model.dimensions, r = g.wheelRadius, half = g.wheelWidth/2;
-  const rubber = standard(0x1c1c20,.7), white = standard(0xf5f5f1,.4,.05), alloy = standard(0xb4b8ba,.4,.5);
+  const rubber = standard(0x29292c,.78), white = standard(0xf5f5f1,.4,.05), alloy = standard(0xb4b8ba,.4,.5);
   const tyre = turn([
-    [.2,-.56],[.3,-.62],[.42,-.72],[.56,-.86],[.7,-.97],[.8,-1],[.88,-.95],[.94,-.82],[.975,-.62],[.985,-.6],[.99,-.4],[1,-.2],
-    [1,.2],[.99,.4],[.985,.6],[.975,.62],[.94,.82],[.88,.95],[.8,1],[.7,.97],[.56,.86],[.42,.72],[.3,.62],[.2,.56],[.2,-.56],
+    [.2,-.62],[.3,-.68],[.42,-.79],[.56,-.93],[.68,-1],[.77,-.98],[.85,-.89],[.915,-.73],[.955,-.56],[.962,-.55],[.982,-.36],[.997,-.14],[1,0],
+    [.997,.14],[.982,.36],[.962,.55],[.955,.56],[.915,.73],[.85,.89],[.77,.98],[.68,1],[.56,.93],[.42,.79],[.3,.68],[.2,.62],[.2,-.62],
   ],r,half);
   for (const [id,s] of [['mainLeft',-1],['mainRight',1]] as const) {
     const wheel = model.wheels[id], hub = model.wheelHubs[id];
@@ -332,7 +335,7 @@ function engineBay(model: AirframeModel, walls: BufferGeometry): void {
   const dark = standard(0x1b1d20,.8), floors: BufferGeometry[] = [walls];
   for (const s of [-1,1]) {
     floors.push(plain(rod([atU(KIT.face)-.0185,INTAKE.y,s*INTAKE.z],[atU(KIT.face)-.0175,INTAKE.y,s*INTAKE.z],.0152,.0152,28)).toNonIndexed(),
-      plain(rod([atU(388),atV(446),s*.0135],[atU(388),atV(469),s*.0135],.0062,.0058,16)).toNonIndexed());
+      plain(rod([atU(388),atV(446),s*.0135],[atU(388),atV(463),s*.0135],.0058,.0055,16)).toNonIndexed());
   }
   floors.push(plain(rod([atU(239.6),atV(434),0],[atU(239),atV(434),0],.0082,.0082,20)).toNonIndexed());
   mount(model.group,'cowl-ducts',mergeGeometries(floors),dark);
