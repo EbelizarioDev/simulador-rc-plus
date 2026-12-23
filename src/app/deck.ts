@@ -140,7 +140,8 @@ export class FlightDeck {
       write('fault-detail', fault === 'ailerons' ? 'Timón y elevador activos'
         : 'Palanca de gas al ' + Math.round(pilot.throttle*100) + ' %');
     }
-    for (const mode of ['cut','limited','ailerons'] as const) {
+    for (const mode of ['cut','limited','ailerons','left','right'] as const) {
+      if (mode === 'left' || mode === 'right') button('fault-'+mode).hidden = !flight.aircraft.twin;
       pressed('fault-'+mode, fault === mode);
       button('fault-'+mode).disabled = lesson || flight.crashed;
     }

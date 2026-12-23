@@ -177,7 +177,7 @@ import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
-import { EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, TWIN_OTTER_ID, PA18_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -916,6 +916,7 @@ export function startViewer(host: FrameHost): void {
     [EXTRA_ID]: 23.3,
     [MUSTANG_1450_ID]: 19.8,
     [MUSTANG_800_ID]: 13.6,
+    [TWIN_OTTER_ID]: 16,
   };
   const missionStart = <T extends { airspeedMs: number }>(start: T): T =>
     missionPlacement(start, flight.aircraft, missionSpeeds[selected.id]);
@@ -1105,7 +1106,7 @@ export function startViewer(host: FrameHost): void {
     deck.practice(false);
     lastHud = lastDraw = -Infinity;
   };
-  for (const mode of ['cut','limited','ailerons'] as const) {
+  for (const mode of ['cut','limited','ailerons','left','right'] as const) {
     deck.bind('fault-' + mode, () => changeFault(mode));
   }
   deck.bind('fault-clear', () => changeFault('normal'));
