@@ -35,7 +35,7 @@ export class FieldPanel {
     });
     this.light.addEventListener('change', () => {
       const mode = this.light.value;
-      if (!this.saved && (mode === 'day' || mode === 'evening' || mode === 'cloudy')) setLight(mode);
+      if (!this.saved && (mode === 'day' || mode === 'evening' || mode === 'cloudy' || mode === 'night')) setLight(mode);
       this.light.blur();
       this.redraw();
     });

@@ -158,6 +158,7 @@ export class Smoke {
   private trail: Exhaust | undefined;
   private live = false;
   private on = true;
+  private dark = false;
 
   constructor(private readonly scene: Scene) {}
 
@@ -168,7 +169,14 @@ export class Smoke {
     this.live = false;
     if (aircraft.powerplant?.kind !== 'nitro') return;
     this.trail = createExhaust(aircraft);
+    this.night = this.dark;
     this.scene.add(this.trail.object);
+  }
+
+  /** The puffs are drawn without the scene's light. */
+  set night(on: boolean) {
+    this.dark = on;
+    (this.trail?.object.material as PointsMaterial | undefined)?.color.setScalar(on ? .05 : 1);
   }
 
   set enabled(on: boolean) {

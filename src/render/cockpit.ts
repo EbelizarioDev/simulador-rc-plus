@@ -20,6 +20,7 @@ const vertexShader = /* glsl */ `
 `;
 const fragmentShader = /* glsl */ `
   varying vec2 point;
+  uniform float lamp;
   uniform float bank, pitch, reading, kind, lowSpeed;
   const float pi = 3.14159265;
   float inside(float d) {
@@ -104,7 +105,7 @@ const fragmentShader = /* glsl */ `
     }
     color *= 1. - .65 * smoothstep(.85,1.,r);
     color += vec3(.042,.061,.071) * smoothstep(.18,.94,p.y - .22 * p.x);
-    gl_FragColor = vec4(color,1.);
+    gl_FragColor = vec4(color * lamp,1.);
     #include <colorspace_fragment>
   }
 `;
@@ -123,9 +124,11 @@ function finish(color: number, metalness = .12) {
 export class Cockpit {
   readonly group = new Group();
   private readonly cowl = finish(0xb91828);
+  /** The dials are drawn without the scene's light, so at night they keep a dim one of their own. */
+  private readonly lamp = { value: 1 };
   private readonly dials = [0, 1, 2].map(kind => ({
     kind: { value: kind }, bank: { value: 0 }, pitch: { value: 0 },
-    reading: { value: 0 }, lowSpeed: { value: 0 },
+    reading: { value: 0 }, lowSpeed: { value: 0 }, lamp: this.lamp,
   }));
   private readonly braces = new Group();
   private readonly gauges = new Group();
@@ -165,6 +168,8 @@ export class Cockpit {
     }
     this.gauges.add(new Mesh(mergeGeometries(rims), rim), new Mesh(mergeGeometries(buttons), rim));
   }
+
+  set night(on: boolean) { this.lamp.value = on ? .3 : 1; }
 
   place(camera: PerspectiveCamera, r: Indicators, cub: boolean, showGauges: boolean, classic = false): void {
     this.group.visible = true;

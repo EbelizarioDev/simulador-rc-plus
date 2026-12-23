@@ -852,6 +852,7 @@
       </div>
       <div id="actions" aria-label="Vuelo" role="group">
         <button id="camera" title="Cambiar cámara (C)">Cámara</button>
+        <button id="lights" title="Luces del avión (Q)" aria-pressed="false">Luces</button>
         <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
         <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
         <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
@@ -877,6 +878,7 @@
           <b>G / M</b> Viento / taller
           <b>C / J</b> Cámara / puesto de piloto
           <b>K</b> Mover al piloto
+          <b>Q</b> Luces del avión
           <b>Y</b> Cortar motor / quitar fallo
           <b>O</b> Visor ampliado desde tierra
           <b>V / U</b> Teclado suave / silencio
@@ -889,7 +891,7 @@
         <details lang="en"><summary>Manual en inglés</summary><div class="manual">
       <b>W/S</b> throttle &nbsp; <b>&uarr;</b> nose down / <b>&darr;</b> nose up &nbsp; <b>&larr;/&rarr;</b> aileron
       <b>A/D</b> rudder / nose wheel &nbsp; <b>F</b> flaps &nbsp; <b>B</b> brakes on/off (ramps) &nbsp; <b>G</b> wind on/off
-      <b>R</b> reset &nbsp; <b>M</b> garage
+      <b>R</b> reset &nbsp; <b>M</b> garage &nbsp; <b>Q</b> aircraft lights, on the models that have them
       <b>C</b> camera: chase &middot; cockpit &middot; side (ground observer) &middot; free (left-drag orbit, wheel zoom, right-drag pan)
       <b>I</b> calibrate a radio or controller, check axes and optionally save a local copy
       panel: <b>I</b> or <b>Esc</b> closes it &mdash; <b>Esc</b> puts the previous device back
@@ -899,7 +901,7 @@
       lesson: <b>Lección</b> lists the five lessons in order (🔒 locked until the one before is passed; passes and your best attempts are kept in this browser and can be exported to a file or imported from one) and <b>Práctica libre</b>, open from the start
       <b>Empezar</b> sets the stock Ranger (the default configuration), still air and the pilot-station view; lessons 1 and 5 start on the runway, 2&ndash;4 in the air
       the criteria show before the flight and the debrief with measured evidence per phase after it; lessons 4 and 5 end by themselves once the aircraft has stopped after landing
-      during an attempt, reset, wind, camera and aircraft changes are locked (brakes, throttle and sticks are not); finish or cancel to return to free flight
+      during an attempt, reset, wind, camera, lights and aircraft changes are locked (brakes, throttle and sticks are not); finish or cancel to return to free flight
       practice: every version and part is chosen in the garage; a lesson is never passed outside the default Ranger 1220
       nitro: burns fuel (the strip shows it, <b>R</b> refills it), idles with some thrust and takes a moment to pick up; it can flood only if the option in Ajustes is on
       aircraft: <b>M</b> opens the garage; a new model or part puts the flight back on the strip at rest
@@ -1037,6 +1039,7 @@
                 <option value="day">Mediodía</option>
                 <option value="evening">Atardecer</option>
                 <option value="cloudy">Nublado</option>
+                <option value="night">Noche</option>
               </select>
             </label>
             <label id="surface-picker">Aspecto de pista

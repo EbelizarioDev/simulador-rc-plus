@@ -111,6 +111,9 @@ export const CAMERA_KEY = 'KeyC';
  */
 export const AIRCRAFT_KEY = 'KeyM';
 
+/** The aircraft's lamps, navigation lights and strobes. The viewer's own switch: the pilot never sees the key. */
+export const LIGHTS_KEY = 'KeyQ';
+
 /**
  * How close two lever positions have to be to be the same stop. The stops are
  * computed from the same airframe data every time, so this is a guard against a

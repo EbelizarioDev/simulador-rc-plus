@@ -38,6 +38,7 @@ export class FlightDeck {
   touch = matchMedia('(pointer: coarse)').matches;
   private lastPoint: Checkpoint | undefined;
   private school: boolean | undefined;
+  private notice: { readonly text: string; readonly until: number } | undefined;
   private readonly engineAlert = new EngineAlert();
 
   constructor(pilot: () => Pilot, private fields: Fields) {
@@ -64,6 +65,9 @@ export class FlightDeck {
       this.practice(false);
     });
   }
+
+  /** Say something in the banner for a moment. `now` is the page's clock. */
+  notify(text: string, now: number): void { this.notice = { text, until: now + 2200 }; }
 
   bind(id: string, action: () => void): void {
     const target = button(id);
@@ -118,7 +122,8 @@ export class FlightDeck {
   }
 
   update(flight: AppFlight, r: Readings, pilot: Pilot, history: FlightHistory,
-    paused: boolean, slow: boolean, lesson: boolean): void {
+    paused: boolean, slow: boolean, lesson: boolean, now: number): void {
+    if (this.notice && now >= this.notice.until) this.notice = undefined;
     if (lesson) write('attempt-time', Math.floor(r.time) + ' s');
     write('speed', (r.airspeed * 3.6).toFixed(0));
     write('height', Math.max(0, r.altitude).toFixed(1));
@@ -150,7 +155,7 @@ export class FlightDeck {
     const warning = this.engine(flight, r);
     const banner = flight.obstacle ? 'Impacto · '+flight.obstacle
       : flight.collision ? 'Colisión entre aviones' : flight.crashed ? 'Impacto · Z para retroceder'
-      : paused ? 'En pausa' : warning;
+      : this.notice?.text ?? (paused ? 'En pausa' : warning);
     element('banner').hidden = !banner;
     write('state-text', banner);
     button('respawn').hidden = lesson || !flight.crashed;

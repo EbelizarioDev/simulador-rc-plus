@@ -40,7 +40,7 @@ import { heightOf } from '../lessons/measures';
 import type { Aircraft } from '../core/aircraft';
 import type { TelemetryFrame } from '../sim/telemetry';
 import { STRIP_HEADING_RAD } from './flight';
-import { AIRCRAFT_KEY, CAMERA_KEY, KEY_ACTIONS } from './input';
+import { AIRCRAFT_KEY, CAMERA_KEY, KEY_ACTIONS, LIGHTS_KEY } from './input';
 
 /** The menu entry that is not a lesson: the free flight with every configuration. */
 export const PRACTICE_ID = 'practice';
@@ -67,10 +67,10 @@ export interface LessonSessionHost {
   changed(): void;
 }
 
-/** Reset, wind, camera and aircraft change are locked while an attempt runs; brakes, throttle, sticks and flaps are not. */
+/** Reset, wind, camera, lights and aircraft change are locked while an attempt runs; brakes, throttle, sticks and flaps are not. */
 export function lockedDuringAttempt(code: string): boolean {
   const kind = KEY_ACTIONS[code]?.kind;
-  return kind === 'reset' || kind === 'wind' || code === CAMERA_KEY || code === AIRCRAFT_KEY;
+  return kind === 'reset' || kind === 'wind' || code === CAMERA_KEY || code === AIRCRAFT_KEY || code === LIGHTS_KEY;
 }
 
 const PRACTICE_LINES: readonly string[] = [

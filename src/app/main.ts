@@ -200,7 +200,7 @@ import { OnboardingOverlay, OnboardingScreen, answered } from './onboarding';
 import { cycleDialogFocus } from './dialog-focus';
 import { activityById, requiresRanger, type ActivityId } from './activities';
 import { FlightMenu, RingsChoice, StartScreen, leaveFlight } from './home';
-import { AIRCRAFT_KEY, CAMERA_KEY, KEY_ACTIONS, Pilot } from './input';
+import { AIRCRAFT_KEY, CAMERA_KEY, KEY_ACTIONS, LIGHTS_KEY, Pilot } from './input';
 import { FixedStepClock } from './loop';
 import { FrameSampler, PERF_KEY, perfRows } from './perf';
 import { diagnose } from '../diagnosis/engine';
@@ -1124,6 +1124,13 @@ export function startViewer(host: FrameHost): void {
   const changeRate = (): void => {
     if (!lesson.active) slow = !slow;
   };
+  const switchLights = (): void => {
+    if (lesson.active) return;
+    if (viewer.hasLights) viewer.lightsOn = !viewer.lightsOn;
+    deck.notify(!viewer.hasLights ? 'Este avión no tiene luces' : viewer.lightsOn ? 'Luces encendidas' : 'Luces apagadas', host.now());
+    lastDraw = lastHud = -Infinity;
+  };
+  deck.bind('lights', switchLights);
   const keyboardLocked = (): boolean => lesson.active || pilot.gamepadActive || deck.touch;
   let muted = false;
   let economy = false;
@@ -1589,6 +1596,7 @@ export function startViewer(host: FrameHost): void {
     if (lesson.active && lockedDuringAttempt(event.code)) {
       return;
     }
+    if (event.code === LIGHTS_KEY) return switchLights();
     if (event.code === BAG_KEY && bag.release()) return;
     if (event.code === CAMERA_KEY) {
       viewer.cycleCamera();
@@ -1995,7 +2003,10 @@ export function startViewer(host: FrameHost): void {
         menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
         menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
         syncFlooding();
-        deck.update(flight, readings, pilot, history, paused, slow, lesson.active);
+        deck.update(flight, readings, pilot, history, paused, slow, lesson.active, now);
+        const lamps = menuElement('#lights') as HTMLButtonElement;
+        lamps.disabled = lesson.active;
+        lamps.setAttribute('aria-pressed', String(viewer.hasLights && viewer.lightsOn));
         if (multiplayer.rewindBlocked) (menuElement('#rewind') as HTMLButtonElement).disabled = true;
         keyboard.update(keyboardLocked(), pilot.precision);
         practice.update(viewer.cameras.mode);

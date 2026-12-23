@@ -2,6 +2,7 @@ import {
   BufferGeometry, Color, DataTexture, DoubleSide, Float32BufferAttribute,
   LinearFilter, LinearMipmapLinearFilter, MeshBasicMaterial,
 } from 'three';
+import { catchBeams } from './lamps';
 import { variation } from './noise';
 
 const size = 256;
@@ -55,10 +56,12 @@ export function leaves(): MeshBasicMaterial {
   map.magFilter = LinearFilter;
   map.generateMipmaps = true;
   map.needsUpdate = true;
-  return new MeshBasicMaterial({
+  const material = new MeshBasicMaterial({
     color: new Color(1.1, 1.1, 1.1), map, side: DoubleSide,
     alphaTest: .49, toneMapped: false,
   });
+  catchBeams(material, .1);
+  return material;
 }
 
 /** Three intersecting layers and a cap make a crown readable even in a vertical dive. */

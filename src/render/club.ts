@@ -1,6 +1,7 @@
 import { InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type Scene } from 'three';
 import { FieldProps } from './field-props';
 import { parkedCars, parkingShadows } from './parking';
+import type { Daylight } from './sky';
 
 /** Static, visual landmarks. The runway stays level and the pilot station at (10, -11)
  * keeps a clear view. All the furniture shares one draw, all the soft shadows another. */
@@ -121,11 +122,12 @@ export class Club {
     this.props.build(scene, 'club');
   }
 
-  light(sun: Vector3, daylight: 'day' | 'evening' | 'cloudy'): void {
+  light(sun: Vector3, daylight: Daylight): void {
     this.props.light(sun, daylight);
     const afternoon = daylight === 'evening';
     this.leaves.color.setRGB(1.06, 1.10, 1.14);
     if (afternoon) this.leaves.color.setRGB(.94, .64, .60);
+    if (daylight === 'night') this.leaves.color.setRGB(.034, .047, .072);
     if (daylight === 'cloudy') this.leaves.color.setRGB(.77, .82, .96);
   }
 }

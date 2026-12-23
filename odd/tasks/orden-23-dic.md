@@ -13,7 +13,7 @@ S7. Guamúchil, sin estaciones: «en guamúchil podría ser en las gradas cada p
 ## Tasks
 T1 S1 · agente principal · hecho · la estela se acota siempre, como ya se hacía en aviones golpeados
 T2 S2-S3 · worker · hecho · avión de fábrica elegido en la sala, máscara de piezas perdidas, esferas de choque por avión, parrilla escalonada
-T3 S4 · worker · en curso
+T3 S4 · worker · hecho · cuarta luz «Noche», dos focos reales, resplandor de navegación y estrobos, balizas de pista, tecla Q
 T4 S5-S7 · pendiente, tras T3
 T5 · corregir restos duplicados de un avión ajeno ya destruido (L7) · pendiente, tras T3
 
@@ -36,3 +36,4 @@ L15. «Por ahora concentrate en el desarrollo del vuelo nocturno. Lo de los test
 L16. Issues creados con permiso del piloto: #3 (volver a la pista tras chocar en móviles) y #4 (cerrar el menú Lección).
 L17. Idea nueva, para después: «Nuevos agregados que le podemos poner a la personalización de los aviones: Luces de aterrizaje y estrobos (para los que no tengan luces) o Kit de Led.» Anotada en la sección 5 de `docs/plan-plus.md`.
 L18. Luces del taller: «Kit de LED verde y rojo, tal vez un poco de luz blanca. Si, los demás deberían ver las luces.» Al diseñar los datos de sala de T4, dejar sitio para añadir después las piezas de luces.
+L19. T3. RED 16 de 17 en el campo y todas las de focos (faltaba el módulo); las de aviones ajenos se escribieron después del código. GREEN: 2356 aprobadas y 3 omitidas, `tsc` limpio. Diez capturas de día idénticas byte a byte con la versión anterior. Capturas de noche en `build/revision/noche/`, revisadas por el agente principal (Club, Guamúchil, Ranger de 1800 y de 1220). Límites: los focos no proyectan sombra y atraviesan objetos; rendimiento sin medir en una tarjeta gráfica real.

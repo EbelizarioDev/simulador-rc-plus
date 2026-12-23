@@ -52,6 +52,7 @@ import { buildFlightModel } from './ranger';
 import { disposeAirframe, type AirframeModel } from './airframe';
 import { Studio } from './studio';
 import { Sky, type Daylight } from './sky';
+import { AircraftLights, LampPool, type LampState } from './lamps';
 import { FieldSurface } from './surface';
 import { Fields } from './fields';
 import { RcPilot } from './rc-pilot';
@@ -144,6 +145,7 @@ export class Viewer {
 
   inspect(aircraft: Aircraft): Studio {
     const studio = this.studio ??= new Studio(this.environment);
+    this.lights.show('drawn', 0);
     studio.mount(this.airframe, aircraft);
     this.inspecting = true;
     this.chaseState = undefined;
@@ -175,6 +177,7 @@ export class Viewer {
     const canvas = this.renderer.domElement;
     const { clientWidth, clientHeight } = canvas;
     const studio = this.studio ??= new Studio(this.environment);
+    this.lights.show('drawn', 0);
     studio.mount(this.airframe, aircraft);
     // The cut fills the whole buffer; copying it to the tile's shape undoes the stretch.
     studio.camera.setViewOffset(...photoFrame(clientWidth, clientHeight,
@@ -212,6 +215,10 @@ export class Viewer {
   /** The nitro's trail. It follows simulated time, so a pause holds it, and clears itself when the flight jumps. */
   readonly smoke: Smoke;
   private aircraft: Aircraft;
+  private lights: AircraftLights;
+  private readonly lamps: LampPool;
+  /** The pilot's switch. Off by day leaves the lenses as the model was painted. */
+  lightsOn = false;
   readonly surface: FieldSurface;
 
   private readonly windSock: WindSock;
@@ -295,6 +302,8 @@ export class Viewer {
 
     this.airframe = buildFlightModel(aircraft);
     this.scene.add(this.airframe.group);
+    this.lights = new AircraftLights(this.airframe);
+    this.lamps = new LampPool(this.scene);
     this.debris = new Debris(this.scene);
     this.smoke = new Smoke(this.scene);
     this.smoke.fit(aircraft);
@@ -326,8 +335,10 @@ export class Viewer {
     this.wreck?.dispose();
     this.wreck = undefined;
     this.debris.clear();
+    this.lights.dispose();
     disposeAirframe(this.airframe);
     this.airframe = buildFlightModel(aircraft);
+    this.lights = new AircraftLights(this.airframe);
     this.airframe.setClassicPaint?.(this.classicCub);
     this.scene.add(this.airframe.group);
     this.smoke.fit(aircraft);
@@ -340,10 +351,16 @@ export class Viewer {
   /** Appearance only. The weather driving the aircraft stays unchanged. */
   setDaylight(mode: Daylight): void {
     this.fields.light(mode);
+    this.lightsOn = this.cockpit.night = this.smoke.night = this.fields.night;
   }
+
+  get hasLights(): boolean { return this.lights.any; }
+  /** The other pilots' lights: on at night, as painted by day. */
+  get peerLights(): LampState { return this.fields.night ? 'lit' : 'drawn'; }
 
   setEconomy(enabled: boolean): void {
     this.sky.setEconomy(enabled);
+    this.lamps.setEconomy(enabled);
     this.smoke.enabled = !enabled;
     this.renderer.setPixelRatio(enabled ? 0.75 : Math.min(globalThis.devicePixelRatio || 1, 2));
   }
@@ -398,6 +415,8 @@ export class Viewer {
     const airspeed = magnitude(sub(state.velocity, recordedWind ?? this.air().windAt(state.time)));
     const throttle = this.preview ? controls.throttle : propellerLever(engine, airspeed, lost);
     this.airframe.update(state, crashed ? 0 : dt, throttle === controls.throttle ? controls : { ...controls, throttle });
+    this.lights.show(this.lightsOn && !crashed ? 'lit' : this.fields.night ? 'dark' : 'drawn', state.time, damage?.lost);
+    this.lamps.aim(this.lights);
     if (this.debrisField !== this.fields.current) {
       this.debrisField = this.fields.current;
       this.debris.clear();

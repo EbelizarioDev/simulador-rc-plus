@@ -5,13 +5,14 @@ import { variation } from './noise';
 import { parkingShadows } from './parking';
 import { camino, schoolParking } from './guamuchil-layout';
 import { plantTrees } from './guamuchil-trees';
-import { goals, signsAndStands } from './guamuchil-sports';
+import { goals, netColour, signsAndStands } from './guamuchil-sports';
 import type { Daylight } from './sky';
 
 /** An interpretation of the sports grounds by COBAES 21. Relative layout from
  * the aerial view, metre-scale details from the pilot's description and estimates. */
 export class Guamuchil {
   readonly group = new Group();
+  private readonly nets: MeshBasicMaterial;
   private readonly props = new FieldProps();
 
   constructor(private readonly leaves: MeshBasicMaterial) {
@@ -22,7 +23,7 @@ export class Guamuchil {
     ridge.name = 'sierra';
     this.group.add(ridge);
     this.props.obstacle = 'Portería';
-    goals(this.group,this.props);
+    this.nets = goals(this.group,this.props);
     this.props.obstacle = 'Gradas y letreros';
     signsAndStands(this.props);
     this.props.obstacle = 'Edificio';
@@ -138,5 +139,7 @@ export class Guamuchil {
   light(offset: Vector3, mode: Daylight): void {
     this.props.light(offset,mode);
     this.leaves.color.setHex(mode==='cloudy' ? 0xd7dbee : mode==='evening' ? 0xffbfaa : 0xfff6e8);
+    if (mode==='night') this.leaves.color.setRGB(.034,.047,.072);
+    this.nets.color.setHex(mode==='night' ? 0x3c4656 : netColour);
   }
 }

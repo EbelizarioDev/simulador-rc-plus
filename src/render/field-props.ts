@@ -2,6 +2,7 @@ import {
   BoxGeometry, Color, DataTexture, Euler, InstancedMesh, LinearFilter, Matrix4,
   MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3, type Object3D,
 } from 'three';
+import type { Daylight } from './sky';
 
 interface Shade {
   x: number; z: number; height: number; width: number; depth: number;
@@ -63,7 +64,7 @@ export class FieldProps {
   }
 
   /** Recalculate the baked-looking ground patches only when the light changes. */
-  light(sun: Vector3, daylight: 'day' | 'evening' | 'cloudy'): void {
+  light(sun: Vector3, daylight: Daylight): void {
     const m = new Matrix4();
     const afternoon = daylight === 'evening';
     for (const [i, { x, z, width, depth, height }] of this.shades.entries()) {
@@ -74,5 +75,7 @@ export class FieldProps {
     this.shadows.instanceMatrix.needsUpdate = true;
     this.shadows.computeBoundingSphere();
     (this.shadows.material as MeshBasicMaterial).opacity = daylight === 'cloudy' ? .23 : .46;
+    // The moon is too faint for them, and the runway lights take their draw.
+    this.shadows.visible = daylight !== 'night';
   }
 }

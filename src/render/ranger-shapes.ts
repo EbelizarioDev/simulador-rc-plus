@@ -3,6 +3,7 @@ import {
   type BufferGeometry, type Group, type Mesh, type MeshStandardMaterial,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { strobeLens } from './lamps';
 import type { AirframeModel } from './airframe';
 import { local, section, skinAt, type PanelStyle } from './cub-wing';
 import { fitFlapKit } from './flap-kit';
@@ -440,9 +441,7 @@ function fittings(model: AirframeModel, drawing: RangerDrawing, at: Placement, s
     ...model,
     update(state,dt,controls) {
       model.update(state,dt,controls);
-      // A double flash every 1.2 s, read from the flight's own clock.
-      const phase = state.time % 1.2;
-      flash.emissiveIntensity = phase < .05 || (phase > .15 && phase < .2) ? 5 : .15;
+      flash.emissiveIntensity = strobeLens(state.time);
     },
   };
 }

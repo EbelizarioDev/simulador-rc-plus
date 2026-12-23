@@ -3,6 +3,7 @@ import { Color, Mesh, Quaternion, Vector3 } from 'three';
 import { disposeAirframe, type AirframeModel } from '../render/airframe';
 import { buildFlightModel } from '../render/ranger';
 import { attitudeToThree } from '../render/frame';
+import { AircraftLights } from '../render/lamps';
 import { Breakup, Debris } from '../render/breakup';
 import type { Viewer } from '../render/viewer';
 import { createDamageState } from '../core/damage';
@@ -84,6 +85,7 @@ export interface PilotInfo {
 export class Traffic {
   private entry: AircraftEntry;
   private model: AirframeModel;
+  private lights: AircraftLights;
   private readonly debris: Debris;
   /** What the pilot last told, for the pieces that fall off him. */
   private state: FlightState = initialState();
@@ -111,6 +113,7 @@ export class Traffic {
   constructor(private viewer: Viewer, aircraft: string | undefined) {
     this.entry = roomAircraft(aircraft);
     this.model = buildFlightModel(this.entry.aircraft);
+    this.lights = new AircraftLights(this.model);
     this.debris = new Debris(viewer.scene);
     document.getElementById('traffic')!.append(this.label);
     this.label.hidden = true;
@@ -126,9 +129,11 @@ export class Traffic {
     this.wreck?.dispose();
     this.wreck = undefined;
     this.debris.clear();
+    this.lights.dispose();
     disposeAirframe(this.model);
     this.entry = entry;
     this.model = buildFlightModel(entry.aircraft);
+    this.lights = new AircraftLights(this.model);
     this.viewer.scene.add(this.model.group);
     this.mask = 0;
     this.generation = -1;
@@ -203,6 +208,8 @@ export class Traffic {
       this.model.propeller.rotation.x += dt*65*this.throttle;
     }
     this.clock += dt;
+    const lit = this.viewer.peerLights;
+    this.lights.show(this.wreck && lit === 'lit' ? 'dark' : lit, this.clock, this.lost);
     this.debris.draw(this.model,{ ...this.state, time: this.clock },this.lost,dt,this.unseen ? 'still' : 'live');
     this.unseen = false;
   }
@@ -234,6 +241,7 @@ export class Traffic {
   dispose(): void {
     this.wreck?.dispose();
     this.debris.dispose();
+    this.lights.dispose();
     disposeAirframe(this.model);
     this.label.remove();
     this.dot.remove();

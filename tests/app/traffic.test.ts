@@ -1,11 +1,11 @@
 /** The other pilots' aircraft, as each one flies it (S2, S3 of `odd/tasks/orden-23-dic.md`). */
-import { Mesh, Scene, type Object3D } from 'three';
+import { Mesh, Scene, SpotLight, type MeshStandardMaterial, type Object3D, type Points } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { lostMask } from '../../src/app/room-aircraft';
 import { Traffic, type PilotInfo } from '../../src/app/traffic';
 import type { LostPart } from '../../src/core/damage';
-import { AIRCRAFT_REGISTRY, EXTRA_ID, PA18_ID, RANGER_ID, aircraftById } from '../../src/data/aircraft/registry';
+import { AIRCRAFT_REGISTRY, EXTRA_ID, PA18_ID, RANGER_1800_ID, RANGER_ID, aircraftById } from '../../src/data/aircraft/registry';
 import { disposeAirframe } from '../../src/render/airframe';
 import { buildFlightModel } from '../../src/render/ranger';
 import type { Viewer } from '../../src/render/viewer';
@@ -157,6 +157,50 @@ describe('debris of another pilot', () => {
     const whole = bars();
     see(pilot(PA18_ID, ['leftWing']));
     expect(bars()).not.toEqual(whole);
+    peer.dispose();
+  });
+});
+
+describe('the lights of another pilot', () => {
+  const night = (peerLights: string) => {
+    const scene = new Scene(), viewer = { scene, peerLights };
+    const peer = new Traffic(viewer as unknown as Viewer, RANGER_1800_ID);
+    let now = 0;
+    const see = (info: PilotInfo) => { peer.accept(info, now); peer.show(true); now += 20; peer.draw(now, .5); };
+    const model = () => scene.children.find((child) => child.getObjectByName('fuselage'))!;
+    const glow = () => {
+      const points = model().getObjectByName('aircraftGlow') as Points;
+      const level = points.geometry.getAttribute('level'), at = points.geometry.getAttribute('position');
+      return points.visible ? Array.from({ length: level.count }, (_, i) => i).filter((i) => level.getX(i) > 0).map((i) => at.getZ(i)) : [];
+    };
+    const lens = () => ((model().getObjectByName('landing-light') as Mesh).material as MeshStandardMaterial).emissiveIntensity;
+    return { scene, viewer, peer, see, glow, lens };
+  };
+
+  it('glow at night without a real light, go with a lost wing and out with the wreck', () => {
+    const { scene, peer, see, glow, lens } = night('lit');
+    see(pilot(RANGER_1800_ID));
+    expect(glow()).toHaveLength(4);
+    see(pilot(RANGER_1800_ID, ['leftWing']));
+    expect(glow().filter((z) => z < -.05)).toEqual([]);
+    expect(glow()).toHaveLength(3);
+    scene.traverse((object) => { expect(object).not.toBeInstanceOf(SpotLight); });
+    see(pilot(RANGER_1800_ID, ['leftWing'], { crash: 1 }));
+    expect([glow(), lens()]).toEqual([[], 0]);
+    peer.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('are as painted by day, also after a night', () => {
+    const { viewer, peer, see, glow, lens } = night('drawn');
+    see(pilot(RANGER_1800_ID));
+    expect([glow(), lens()]).toEqual([[], 1.5]);
+    viewer.peerLights = 'lit';
+    see(pilot(RANGER_1800_ID));
+    expect(lens()).toBeGreaterThan(1.5);
+    viewer.peerLights = 'drawn';
+    see(pilot(RANGER_1800_ID));
+    expect([glow(), lens()]).toEqual([[], 1.5]);
     peer.dispose();
   });
 });

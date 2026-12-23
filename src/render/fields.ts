@@ -6,6 +6,7 @@ import { Club } from './club';
 import { MesaField } from './mesa-field';
 import { Guamuchil } from './guamuchil';
 import { schoolParking } from './guamuchil-layout';
+import { RunwayLights } from './runway-lights';
 import type { Sky, Daylight } from './sky';
 import type { FieldSurface } from './surface';
 import type { StripSurface } from './world';
@@ -28,6 +29,7 @@ export class Fields {
   readonly spots = new PilotSpots();
   get pilotSpot() { return this.spots.at(this.field); }
   private readonly club: Club;
+  private readonly edge: RunwayLights;
   private mesa?: MesaField;
   private school?: Guamuchil;
   private field: Field = 'club';
@@ -36,9 +38,11 @@ export class Fields {
 
   constructor(private scene: Scene, private sky: Sky, private surface: FieldSurface) {
     this.club = new Club(scene);
+    this.edge = new RunwayLights(scene);
     this.club.light(sky.offset, this.daylight);
   }
 
+  get night(): boolean { return this.daylight === 'night'; }
   get current(): Field { return this.field; }
   get finish(): StripSurface { return this.finishes[this.field]; }
   get parkingOffset() { return this.field === 'guamuchil' ? schoolParking : origin; }
@@ -80,6 +84,7 @@ export class Fields {
   light(daylight: Daylight): void {
     this.daylight = daylight;
     this.sky.set(daylight, this.field === 'mesa');
+    this.edge.show(this.field, this.night);
     if (this.field === 'mesa') this.mesa?.light(this.sky.offset, daylight);
     else if (this.field === 'guamuchil') this.school?.light(this.sky.offset,daylight);
     else this.club.light(this.sky.offset, daylight);

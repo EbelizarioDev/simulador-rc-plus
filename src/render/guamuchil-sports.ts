@@ -1,6 +1,7 @@
 import {
   BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Group,
 } from 'three';
+import { catchBeams } from './lamps';
 import type { FieldProps } from './field-props';
 import { pitch } from './guamuchil-layout';
 import type { Point } from './model-parts';
@@ -78,9 +79,11 @@ export function signsAndStands(props: FieldProps): void {
   letters(props,'COBAES 21',cream,[1,1.6,-85.73],1.2,'east');
 }
 
+export const netColour = 0xece5ce;
+
 /** A single set of lightly coloured nets, including the angled sides.
  * Grid spacing is in metres. The fine strands fade to their area coverage. */
-export function goals(group: Group, props: FieldProps): void {
+export function goals(group: Group, props: FieldProps): MeshBasicMaterial {
   const vertices: number[] = [], uv: number[] = [], indices: number[] = [];
   const net = (a: Point,b: Point,c: Point,d: Point,w: number,h: number) => {
     const n = vertices.length/3;
@@ -112,7 +115,7 @@ export function goals(group: Group, props: FieldProps): void {
   wire.setAttribute('uv',new Float32BufferAttribute(uv,2));
   wire.setIndex(indices);
   const strand = new MeshBasicMaterial({
-    color:0xece5ce, side:DoubleSide, depthWrite:false, transparent:true,
+    color:netColour, side:DoubleSide, depthWrite:false, transparent:true,
   });
   strand.forceSinglePass = true;
   strand.onBeforeCompile = shader => {
@@ -127,7 +130,9 @@ export function goals(group: Group, props: FieldProps): void {
       diffuseColor.a *= max(coverage.x,coverage.y);
     `);
   };
+  catchBeams(strand,.09);
   const nets = new Mesh(wire,strand);
   nets.name = 'footballNets';
   group.add(nets);
+  return strand;
 }
