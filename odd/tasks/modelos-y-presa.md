@@ -1,6 +1,6 @@
 # Modelos nuevos y presa
 
-Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se publica en Sites y GitHub antes de seguir con el próximo.
+Orden del 23 de diciembre de 2026, en la rama `plus`. Solo desarrollo y pruebas locales hasta nueva autorización.
 
 ## Specs
 
@@ -11,7 +11,7 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 - S5. Presa Eustaquio Buelna (Guamúchil) como escenario nuevo con agua. El piloto confirma el lugar.
 - S7. Extra 300: «quiero ajustar el acrobático, vamos a hacerlo como un extra 300, le pones ese nombre también. Y vamos a tocar un poco la física del mismo, necesito que tenga un propwash muy marcado, para poder hacer las caracteríticas 3D».
 - S8. Super Cub V2: «Siento que el Supercub se mira demasiado alto y ancho, en las imágenes se mira como más delgado del fuselaje. Deja ese y empieza uno de 0, supercub v2.»
-- S6. «cada vez que acabemos un punto necesito que ya que esté probado subirlo directamente a sites y github».
+- S6. «no publiques los cambios hasta que yo te diga, no quiero tomar recursos del desarrollo para publicar».
 
 ## Tasks
 
@@ -48,3 +48,7 @@ L20. «sigue con lo que se quedó el perfil anterior». «Seguir con el perfil a
 L21. Entrega conjunta: 5748 líneas en 19 commits, delimitada por T6 (`2907c15`), T2 (`f3b774e`) y T7 (`5d317f8`). Una sola publicación de la página y su servidor para mantener compatibles los aviones y posiciones de sala. Pages `51445530289`, Sites v7 `51849a2`. Verificados ambos paquetes públicos y sala privada por HTTP en Sites.
 L22. Suite conjunta: 2556 aprobadas, 3 omitidas y una fuera del límite de CPU en rodaje. Aislada, `tests/unit/replay.test.ts` pasó 11/11 sin cambiar el límite. Revisiones independientes T2 y T6 sin bloqueos; la de T7 no pudo completarse por HTTP 429.
 L23. Comprobación local de T7: 77/77 en Super Cub V2, luces, selector y salas. No sustituye la revisión independiente.
+
+Cambio de S6 (sustituye la autorización anterior). «no publiques los cambios hasta que yo te diga, no quiero tomar recursos del desarrollo para publicar»
+
+L29. T4 parcial en `plus-otter`, cortes `a5a1a41` (motor), `6eb4f8b` (integración) y `8c56270` (modelo provisional y pruebas), 654 líneas. TypeScript limpio, 2/2 específicas y 19/19 del servidor. HTML aislado `build/worktrees/otter/build/revision/portable/Simulador-RC-Plus.html`. Faltan forma y pinturas definitivas, vuelo, regresiones e integración con V2 y F-16; no publicar.
