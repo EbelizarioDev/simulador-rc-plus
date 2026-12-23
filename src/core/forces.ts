@@ -51,6 +51,7 @@ import {
   wingPitchStiffnessPerRad,
 } from './derivatives';
 import { angleOfAttack, magnitude, sideslipAngle, vec3, type Vec3 } from './frames';
+import { propwashMoment } from './propwash';
 import { zeroLiftPitchMoment } from './trim';
 import { SEA_LEVEL_DENSITY } from './units';
 
@@ -216,6 +217,9 @@ export function aerodynamicMoment(
   thrustNewtons = 0,
   axialSpeedMs = velocityBody.x,
 ): Vec3 {
+  if (aircraft.slipstream.propwash !== undefined) {
+    return washedMoment(aircraft, velocityBody, ratesBody, controls, density, thrustNewtons);
+  }
   const flap = flapPosition(aircraft, controls.flap ?? 0);
   const speed = magnitude(velocityBody);
   if (!(speed > 0)) {
@@ -265,6 +269,59 @@ export function aerodynamicMoment(
     dampingMoment(density, speed, wingArea, wingspan, lateral.yawDampingPerRad, ratesBody.z);
 
   return vec3(roll, pitch, yaw);
+}
+
+/**
+ * The moment of an airframe that flies on its propeller's wash (`propwash.ts`): the freestream's share
+ * plus what the wake adds, which does not need any airspeed.
+ *
+ * Such an airframe is flown at every angle, so its fixed surfaces follow `sin(alpha)` and its controls
+ * `cos(alpha)`: the linear law near zero, no moment left at the tail when the air comes from behind,
+ * and controls that reverse in a tail slide.
+ */
+function washedMoment(
+  aircraft: Aircraft, velocityBody: Vec3, ratesBody: Vec3, controls: ControlInputs, density: number, thrustNewtons: number,
+): Vec3 {
+  const flap = flapPosition(aircraft, controls.flap ?? 0);
+  const speed = magnitude(velocityBody);
+  const sticks = { aileron: stick(controls.aileron), elevator: stick(controls.elevator), rudder: stick(controls.rudder) };
+  const wash = propwashMoment(aircraft, velocityBody, ratesBody, sticks, density, thrustNewtons);
+  const { wingArea, wingspan } = aircraft.geometry;
+  const chord = meanChord(aircraft);
+  const derivatives = stabilityDerivatives(aircraft);
+  const { lateral } = aircraft;
+  const alpha = angleOfAttack(velocityBody);
+  const along = Math.cos(alpha);
+  const slip = speed > 0 ? velocityBody.y / speed : 0;
+  const force = dynamicPressure(density, speed) * wingArea;
+  const deflection = (channel: 'aileron' | 'elevator' | 'rudder') =>
+    flownDeflectionRad(aircraft, channel) * sticks[channel] * along;
+
+  const pitch = force * chord *
+    (zeroLiftPitchMoment(aircraft) +
+      (wingPitchStiffnessPerRad(aircraft) + tailPitchStiffnessPerRad(aircraft)) * Math.sin(alpha) +
+      derivatives.elevatorPitchPerRad * deflection('elevator') + flapPitchMomentIncrement(aircraft, flap)) +
+    dampingMoment(density, speed, wingArea, chord, lateral.pitchDampingPerRad, ratesBody.y);
+  const roll = force * wingspan *
+    (lateral.clBetaPerRad * slip + derivatives.aileronRollPerRad * deflection('aileron')) +
+    dampingMoment(density, speed, wingArea, wingspan, lateral.rollDampingPerRad, ratesBody.x) +
+    paddlingMoment(aircraft, density, speed, ratesBody.x);
+  const yaw = force * wingspan *
+    (lateral.cnBetaPerRad * slip + derivatives.rudderYawPerRad * deflection('rudder')) +
+    dampingMoment(density, speed, wingArea, wingspan, lateral.yawDampingPerRad, ratesBody.z);
+  return vec3(roll + wash.x, pitch + wash.y, yaw + wash.z);
+}
+
+/**
+ * A wing rolling where there is no airspeed beats the air flat: `rho CN S b^3 / 64 * p |p|`. It fades as the
+ * airspeed passes the tip's own speed, where the wing is attached again and `rollDampingPerRad` has it all.
+ */
+function paddlingMoment(aircraft: Aircraft, density: number, speed: number, rollRate: number): number {
+  const plate = aircraft.lift.flatPlateNormalCoefficient ?? 0;
+  if (plate === 0 || rollRate === 0) return 0;
+  const { wingArea, wingspan } = aircraft.geometry;
+  const tip = (rollRate * wingspan / 2) ** 2;
+  return -(density * plate * wingArea * wingspan ** 3 / 64) * rollRate * Math.abs(rollRate) * tip / (tip + speed * speed);
 }
 
 /**
