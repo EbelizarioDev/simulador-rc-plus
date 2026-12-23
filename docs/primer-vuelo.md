@@ -25,9 +25,20 @@ Abre el **Taller** desde el tablero, o con **M** en vuelo, y pulsa la flecha der
 
 El diseño se inspira en la [PA-18 de 1700 mm de FMS](https://www.fmshobby.com/products/fms-1700mm-pa-18-super-cub-v2-rtf-pnp) y en la [reseña del modelo N3817Z de JLC Aviation](https://www.jlc-aviation.fr/a%C3%A9romod%C3%A9lisme/essais/fms-piper-pa-18-super-cub-1700mm/). El fuselaje, las alas, la decoración y el tren se generan en el simulador.
 
-## Una vuelta con el Acrobático 2000
+## Una vuelta con el Extra 300
 
-En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Acrobático 2000**. Es un monoplano acrobático de ala baja con hélice bipala, cabina de burbuja y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Su pintura original es blanca con rayos rojos y azules en el ala y una franja roja y azul a lo largo del fuselaje. En **Práctica → Misiones** usa su propia velocidad de salida, pensada para su crucero más rápido; la escuela y las salas de multijugador siguen usando el Ranger de serie.
+En el **Taller**, avanza dos flechas desde el Ranger para pasar por la Super Cub y llegar al **Extra 300**, de 2000 mm. Es un acrobático de ala media con puntas cuadradas, cabina larga, deriva alta y tren de cola con cubrerruedas; no tiene flaps. Viene con motor nitro y en **Motor** puedes ponerle el eléctrico. Junto a las piezas eliges su pintura: **Blanco, rojo y azul** o **Azul y naranja**. En **Práctica → Misiones** usa su propia velocidad de salida; la escuela usa siempre el Ranger de serie.
+
+Los mandos tienen todo el recorrido de vuelo 3D y responden muy rápido. Para volarlo tranquilo con el teclado, activa **Teclado suave** con **V**: limita el recorrido al 40 %. Con radio o mando, usa movimientos cortos cerca del centro.
+
+La hélice sopla con fuerza sobre la cola. Con gas, el elevador y el timón mandan aunque el avión esté casi parado, y los alerones un poco. Si cierras el gas, ese mando desaparece. Prueba estas figuras con altura:
+
+| Figura | Cómo se hace |
+| --- | --- |
+| Estacionario | Levanta el morro hasta la vertical mientras pierdes velocidad y sujeta el peso con algo más de media potencia. Corrige con toques cortos de elevador y timón. El avión tiende a girar hacia la izquierda por el par del motor: frénalo con alerón derecho. Para salir, todo el gas. |
+| Vuelo lento con el morro alto | Mantén el morro a unos 45° con el elevador y regula el descenso con el gas, cerca de la mitad. |
+| Cuchillo | Con velocidad, inclina las alas 90° y sostén el morro con el timón de arriba. Con todo el gas y más timón, sube. |
+| Rizo cerrado | Todo el gas y elevador a fondo. Da la vuelta en unos diez metros. |
 
 ## Las versiones y las piezas
 
@@ -40,7 +51,7 @@ En el **Taller**, el Ranger tiene tres versiones: 850, 1220 y 1800 mm. La peque�
 | Estructura | La **Balsa** es más ligera y ágil, pero aguanta menos golpes que la espuma. |
 | Motor | El **Eléctrico** responde al instante. El **Nitro** tiene más fuerza y pesa más; no está en el de 850 mm. |
 
-La Super Cub y el Cub clásico vienen con motor eléctrico y también admiten nitro. El Acrobático viene con nitro. El T-28 tiene un solo motor, eléctrico con sonido radial.
+La Super Cub y el Cub clásico vienen con motor eléctrico y también admiten nitro. El Extra 300 viene con nitro. El T-28 tiene un solo motor, eléctrico con sonido radial.
 
 Las barras comparan crucero, pérdida, empuje, alabeo y peso entre todos los aviones, y junto a cada cifra aparece la diferencia con esa misma versión de serie, por ejemplo **−0,13 kg** con balsa. **Volver a las piezas de serie** deshace los cambios. Cada versión conserva sus piezas y su color hasta que cierras la página. **De fábrica**, el primer color, recupera la pintura original. Las lecciones, la escuela y las salas usan el Ranger 1220 de serie y al salir te devuelven tu avión. Los récords de las misiones son de cada avión con sus piezas.
 
@@ -84,6 +95,6 @@ Las proporciones se basan en el [manual del Accord Coupé 1999, página 295](htt
 
 ## Dos vuelos a distinta velocidad
 
-Después del Acrobático, la siguiente flecha del **Taller** elige **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
+Después del Extra 300, la siguiente flecha del **Taller** elige **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
 
 Con otra flecha llegas al **Warbird T-28 · 1400 mm**. Comprueba los flaps en **Inspeccionar → Mandos**. El tren triciclo permanece extendido. En crucero vuela a unos 70 km/h. Ambos se pueden usar en vuelo libre y en Misiones.

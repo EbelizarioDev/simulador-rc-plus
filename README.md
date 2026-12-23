@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -30,9 +30,9 @@ Si es tu primera vez, pulsa **Actividades → Aprende los controles** o **E** en
 
 ## Recorrido de la demo
 
-Para ver la **Super Cub** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se elige en el mismo **Taller**. Con otra flecha llegas al **Acrobático 2000**: monoplano de ala baja con hélice bipala, cabina de burbuja, tren de cola con cubrerruedas y pintura blanca con rayos rojos y azules en el ala; vuela en vuelo libre y en las misiones, mientras la escuela sigue en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
+Para ver la **Super Cub** con matrícula **N3817Z**, abre el **Taller**, pulsa la flecha derecha y elige **Inspeccionar → Perfil** o **Vientre**. Su fuselaje sigue la vista lateral del kit FMS 1700 y las llantas miden 159 mm ([referencias](docs/supercub-referencias.md)). La pintura amarilla y azul se elige en el mismo **Taller**. Con otra flecha llegas al **Extra 300**: acrobático de ala media y puntas cuadradas, cabina larga, deriva alta y cubrerruedas. Se pinta de blanco, rojo y azul o de azul y naranja. Vuela en 3D: sostiene el estacionario colgado de la hélice y el vuelo a cuchillo ([cómo hacerlo](docs/primer-vuelo.md#una-vuelta-con-el-extra-300)). La escuela sigue en el Ranger. Para ver el **Accord Coupé negro** y el **Vento blanco**, abre **Práctica → Campo → Ver estacionamiento** y arrastra para girar la cámara. Sal con **Esc**. El vuelo seguirá en pausa.
 
-1. Pulsa **Taller**. Con las flechas de la pantalla o del teclado recorres los aviones y ves su crucero, pérdida, empuje, alabeo y peso. En el Ranger eliges **Versión** (850, 1220 o 1800 mm), **Tren**, **Flaps**, **Estructura**, **Motor** y color; en la Super Cub, el Cub clásico y el Acrobático, el **Motor**. Las cifras se actualizan y muestran la diferencia con la versión de serie. **Inspeccionar** abre las vistas **Perfil**, **Tren**, **Morro**, **Cotas** y **Mandos**, que mueve las superficies con el motor detenido, y la **Ficha de vuelo**. **Volar** empieza el vuelo libre con ese avión. En vuelo, **M**, **H** o **☰ Menú → Cambiar avión** vuelven al taller; un cambio de avión o de piezas reinicia el vuelo.
+1. Pulsa **Taller**. Con las flechas de la pantalla o del teclado recorres los aviones y ves su crucero, pérdida, empuje, alabeo y peso. En el Ranger eliges **Versión** (850, 1220 o 1800 mm), **Tren**, **Flaps**, **Estructura**, **Motor** y color; en la Super Cub, el Cub clásico y el Extra 300, el **Motor**. Las cifras se actualizan y muestran la diferencia con la versión de serie. **Inspeccionar** abre las vistas **Perfil**, **Tren**, **Morro**, **Cotas** y **Mandos**, que mueve las superficies con el motor detenido, y la **Ficha de vuelo**. **Volar** empieza el vuelo libre con ese avión. En vuelo, **M**, **H** o **☰ Menú → Cambiar avión** vuelven al taller; un cambio de avión o de piezas reinicia el vuelo.
 2. En **Práctica → Campo** elige **Mesa Colorada** y **Atardecer / amanecer**. También están disponibles **Club del Valle**, **Guamúchil · COBAES** (cancha de 96 × 58 m con porterías, gradas, árboles y estacionamiento), luz de mañana, nublado, noche, pasto y asfalto. La mañana, el atardecer y la noche se eligen también en el inicio, en **Hora del día**. El **Volumen** está en la flecha superior derecha y se recuerda. El avión se elige en **Taller** y el campo con el botón **Escenario** del tablero inicial. Puedes regular dirección, intensidad y ráfagas. Las alas, el fuselaje, la hélice, la cola y las ruedas pueden chocar con los obstáculos del campo. Las copas de los árboles usan volúmenes redondeados. En Guamúchil puedes entrar por la boca de las porterías, pero los postes, el travesaño y las redes pueden dañarlo. Cuenta la velocidad perpendicular al contacto: un roce puede no dejar marca, un golpe lateral puede dañar solo el ala y una toma brusca puede romper el tren sin terminar el vuelo. La resistencia depende del modelo y el material; la balsa cede antes que la espuma. Son estimaciones, no ensayos reales. Tras un impacto, pulsa **R** o **Volver a pista**.
 3. En **Práctica → Escuela** elige **Eslalon**. Observa los mandos, cambia a cabina con **C** o el selector y pulsa **Tomar el mando**. **Espacio** continúa desde la muestra elegida. También hay aterrizaje, rizo y tonel. Los cuatro ejemplos se vuelan con el Ranger de serie, sin viento.
 4. En **Práctica → Volar** prueba **Pasada de precisión** y **Eslalon**. Cruza los ocho aros en orden. El ámbar es el siguiente. Se compara por aciertos, puntos y tiempo. El récord es por configuración y recorrido durante la sesión. Retroceder o tomar un ejemplo permite practicar sin sustituir el récord. En **Práctica → Misiones** prueba **Contrarreloj**: diez aros con cuenta atrás de 3 s, cronómetro, parciales en cada aro y +3 s por aro fallado; el récord es por menor total. También está **Concurso de toma**: cinco intentos desde el mismo inicio y con las mismas condiciones, puntuación por distancia de la primera toma a la diana, −25 por rebotar y −50 por irse al aire, con tabla de clasificación y mejor total de la sesión. Y **Limbo**: una barra cada vez más baja entre dos postes; si la tocas, el avión se rompe con el despiece, y la mejor marca de la sesión se ordena por niveles superados y menor margen en el último. Y **Revienta globos**: doce globos repartidos por el campo que estallan al tocarlos, con contador, cronómetro y pista hacia el globo más cercano; la mejor marca de la sesión es la de más globos y, con los doce, la de menor tiempo. Y **Bombardeo de saquito**: cinco saquitos para soltar con la tecla **N** (o el botón **Soltar** en pantalla táctil) sobre una diana en la hierba junto a la pista; puntúa 100, 50 o 20 puntos según la distancia al centro (anillos de 2, 5 y 10 m) y la mejor marca de la sesión es el mayor total.
@@ -66,7 +66,7 @@ Para revisar el Ranger abre el taller con **H**, pulsa **Inspeccionar** y elige 
 | Volar con motor eléctrico | La batería pierde algo de fuerza en el último 20 % y, al agotarse, el motor se corta. **R** la carga. |
 | Probar una parada de motor | **Práctica → Ajustes → Combustible o batería al salir → Casi vacío**. El avión sale con un 10 %: algo menos de un minuto a fondo con nitro y unos 20 s con batería. |
 | Usar los flaps | **F** o el botón **Flaps** en la Super Cub, el T-28, el Ranger de 1800 mm y los Ranger con kit. Tardan unos 2 segundos en extenderse, levantan el morro y frenan el avión. |
-| Volar de noche | **Práctica → Campo → Luz del día → Noche**. Las balizas marcan los bordes de la pista, así que puedes despegar y aterrizar con cualquier avión. Al elegirla se encienden las luces del avión. **Q** o el botón **Luces**, en la flecha superior derecha, las apaga y las enciende, también de día. Los Ranger de 850 y 1800 mm y la Super Cub llevan focos que alumbran el campo. El de 1800 mm lleva además luces de navegación y estrobos; la Super Cub, el Cub clásico, el T-28 y el Acrobático, luces de navegación. El Ranger de 1220 mm no tiene luces y el botón lo indica. Un foco se apaga si se rompe el ala que lo lleva. En una sala, cada piloto elige su propia luz del día. Durante una lección no se pueden cambiar. |
+| Volar de noche | **Práctica → Campo → Luz del día → Noche**. Las balizas marcan los bordes de la pista, así que puedes despegar y aterrizar con cualquier avión. Al elegirla se encienden las luces del avión. **Q** o el botón **Luces**, en la flecha superior derecha, las apaga y las enciende, también de día. Los Ranger de 850 y 1800 mm y la Super Cub llevan focos que alumbran el campo. El de 1800 mm lleva además luces de navegación y estrobos; la Super Cub, el Cub clásico, el T-28 y el Extra 300, luces de navegación. El Ranger de 1220 mm no tiene luces y el botón lo indica. Un foco se apaga si se rompe el ala que lo lleva. En una sala, cada piloto elige su propia luz del día. Durante una lección no se pueden cambiar. |
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Practicar emergencias | **Y** corta el motor en vuelo libre y lo devuelve a la posición actual de las palancas. En **Práctica → Fallos** hay además motor limitado al 35 %, alerones bloqueados y planeo desde 21 m con corte a los 3 s. La repetición y el CSV marcan cada cambio. |
 | Reiniciar | **R** regresa al suelo, **M** abre el taller para cambiar de avión y **C** cambia de vista. |
@@ -114,7 +114,7 @@ Picking a paint replaces the red, the orange or the green and leaves the rest of
 ([decision](docs/adr/0008-ranger-family-of-three-airframes.md)).
 
 The three sizes take parts: a tail wheel conversion, a balsa structure and, on the 850 and the 1220, a
-flap kit. The 1220, the 1800, both Cubs and the Acrobático can be flown with an electric or a nitro engine. `composeAircraft` in `src/data/config/parts.ts` builds the airframe and `partOptions` says what
+flap kit. The 1220, the 1800, both Cubs and the Extra 300 can be flown with an electric or a nitro engine. `composeAircraft` in `src/data/config/parts.ts` builds the airframe and `partOptions` says what
 each one takes ([decision](docs/adr/0010-parts-and-the-flap-position.md)).
 
 ## Run it
@@ -167,10 +167,10 @@ npm run dev        # then open http://localhost:5193
 A ground plane with a 180 m runway strip running north from the origin, a horizon in fog, a sun
 with a shadow, and the owner's aircraft built from the dimensions in its own data file — the Ranger
 from `src/data/aircraft/ranger-v2-1220.json`, the PA-18 Super Cub from
-`src/data/aircraft/pa18-super-cub-1700.json` or the Acrobático 2000 from
+`src/data/aircraft/pa18-super-cub-1700.json` or the Extra 300 from
 `src/data/aircraft/extra-300-2000.json`, whichever he selected: tapered fuselage, high or low wing with
 the published span and area, tailplane, fin, propeller disc at the published diameter, three wheels
-on the published stations and a canopy. The Acrobático 2000 is a low-wing aerobatic monoplane with a
+on the published stations and a canopy. The Extra 300 is a mid-wing aerobatic monoplane with a
 round cowl, bubble canopy, large control surfaces and taildragger gear with wheel pants; the school
 and the multiplayer rooms stay on the Ranger. The finish is generated in code and **shipped as versioned
 images for the airframe**: `src/assets/airframe/` holds a livery, a roughness map and a bump map per
@@ -197,7 +197,7 @@ propeller fall to nothing while the wind stays: that is the glide, and it is the
 exists to say that the numbers do not.
 
 **A combustion engine replaces the motor's tone.** The data names the voice: a raspy two-stroke on the
-Rangers, a slower four-stroke on the Cubs, a large twin on the Acrobático and a radial on the T-28.
+Rangers, a slower four-stroke on the Cubs, a large twin on the Extra 300 and a radial on the T-28.
 Each is two seeded loops of exhaust pulses from `src/core/engine-voice.ts`, one for idle and one for
 full rpm. Their timbre was checked as spectra, not against a recording. Its lever is the engine's own
 speed (`propellerLever` in `src/app/engine-status.ts`), which idles, lags and stops, and the drawn propeller
@@ -254,7 +254,7 @@ aircraft's own data, gear, HUD and physics, back on the strip at rest with the s
 flaps up, and the model rebuilt from the new dimensions. Its HUD row says which aircraft you are
 flying, and a second row says whose **shapes** are on the screen: each airframe is drawn from its own
 profile in `src/render/geometry.ts` — the Ranger's, whose visible shapes come from
-`src/render/ranger-drawings.ts`, the Cub's drawing-measured ones and the Acrobático 2000's low-wing aerobatic proportions — and that row reads
+`src/render/ranger-drawings.ts`, the Cub's drawing-measured ones and the Extra 300's, off a three-view of the type — and that row reads
 the profile the model was built from, so a model that ever
 fell back on another aircraft's shapes would be named as such instead of passed off as its own.
 
@@ -394,7 +394,7 @@ recorded as `unmodelled` in the data files, not faked.
 
 `src/data/config/powerplants.ts` says which engines an airframe takes and fits one to its data file
 (`applyPowerplant`). The Ranger 1220 and 1800 and both Cubs come electric and take nitro. The
-Acrobático comes with nitro and takes electric. The Ranger 850 and the T-28 are electric only. Every
+Extra 300 comes with nitro and takes electric. The Ranger 850 and the T-28 are electric only. Every
 figure below is provisional; nothing was measured. See `docs/adr/0009-engine-and-fuel-state.md`.
 
 - **Electric** answers at once and weighs the same all flight. The battery gives its full thrust for
@@ -560,7 +560,7 @@ interface: no GPU timer, no new dependency, no panel.
    8000 ms. `P` again restarts it. **Resizing the window, changing the aircraft or `R` cancels a run in flight**, because
    the frames would no longer be the ones being measured; an aircraft change after a completed run leaves the result
    on screen, labelled with the aircraft it measured, until the next `P`.
-4. Run it on **each aircraft** — the Ranger V2 1220, the PA-18 Super Cub 1700 and the Acrobático 2000 — and record, next to
+4. Run it on **each aircraft** — the Ranger V2 1220, the PA-18 Super Cub 1700 and the Extra 300 — and record, next to
    the numbers, the machine: browser and version, GPU and driver, CPU, and the two resolutions the row
    printed. Record every number the row reports: `n`, mean frame time, the nearest-rank `p50`/`p95`/`max`
    in milliseconds, the mean fps (`1000 / mean`), the p95-equivalent fps (`1000 / p95`, labelled as

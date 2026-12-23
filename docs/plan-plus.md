@@ -35,7 +35,7 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 ## 4. Entrega del 22 de diciembre de 2026
 
 - [x] Misiones arcade: contrarreloj, concurso de toma, limbo, globos y saquito.
-- [x] Tercer avión, Acrobático 2000, con datos estimados para la clase.
+- [x] Tercer avión, acrobático de 2000 mm (hoy Extra 300), con datos estimados para la clase.
 - [x] Carrera multijugador de tres vueltas en las salas, publicada en [Sites](https://ranger-rc-plus.jokeybutterfly4.chatgpt.site) en la versión 4. Salida sincronizada verificada con dos clientes.
 - [ ] Prueba del piloto en navegador y ajuste de umbrales ([seguimiento](../odd/tasks/misiones-arcade.md)).
 
@@ -60,7 +60,7 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 - [x] **Colisiones según la velocidad de contacto.** En la versión local, un roce con un objeto del campo no destruye automáticamente el avión. Se evalúan la zona y la velocidad perpendicular a la superficie. No cambia el choque entre pilotos.
 - [x] **Resistencia por avión y daño progresivo.** La versión local distingue la masa de diseño, el modelo y el material. El tren puede quedar inutilizado sin destruir todo el avión. Falta ajustar los valores con pruebas de pilotos.
 - [x] **Multijugador con todos los aviones.** En la versión local, desde el 23 de diciembre: cada piloto elige su avión en la sala, con la configuración de fábrica. Publicado en Sites, versión 5. El piloto lo pidió para después: "Multijugador con la variedad completa de aviones, no solo el ranger" (22 dic 2026).
-- [ ] **Flotadores como pieza.** Para todos los aviones salvo el Acrobático y el T-28 (22 dic 2026). El Ranger de 1800 mm real tiene un juego de flotadores opcional con timón de agua; hay fotos en `build/diseno/r1800`. Según el piloto, el Ranger de 1220 mm y la Super Cub también tienen flotadores reales, y el de 850 mm no, "hasta donde yo sé". Buscar las referencias de cada uno antes de modelarlos y confirmar con él si el de 850 mm los lleva.
+- [ ] **Flotadores como pieza.** Para todos los aviones salvo el Extra 300 y el T-28 (22 dic 2026). El Ranger de 1800 mm real tiene un juego de flotadores opcional con timón de agua; hay fotos en `build/diseno/r1800`. Según el piloto, el Ranger de 1220 mm y la Super Cub también tienen flotadores reales, y el de 850 mm no, "hasta donde yo sé". Buscar las referencias de cada uno antes de modelarlos y confirmar con él si el de 850 mm los lleva.
 - [ ] **Agua para los flotadores.** "agregar un mapa cerca de un lago o usar la misma presa de guamúchil". Escenario elegido por el piloto: la **presa Eustaquio Buelna**, en su municipio, como escenario nuevo, "con la intención de tener cosas que yo pueda observar y afirmar que estén correctas". Construirla con mapas y fotos reales, y pedirle que confirme el resultado. El agua "debe de comportarse como tal, pero tampoco como una simulación exacta de un fluído, consumiría demasiados recursos": flotación, resistencia, planeo sobre el agua y salpicaduras simplificadas.
 - [ ] **Avión nuevo: bimotor Twin Otter DHC-6**, también con opción de flotadores. Requiere dos motores en el modelo de vuelo.
 - [x] **Elegir dónde aparece el avión.** En la versión local: ocho lugares por campo, cinco de ellos en las estaciones del Club y de Mesa Colorada para rodar a la pista; R vuelve al elegido. En las salas, cada piloto elige zona y su número le reserva un lugar propio, con 3 m o más entre aviones. Se recuerda por campo, también al cerrar. Pendiente: confirmar si quiere elegirlo en un mapa pequeño; añadir los puntos en el agua cuando exista la presa.
@@ -83,4 +83,4 @@ Las ideas de entrenamiento y revisión se contrastaron con el [manual de RealFli
 - [x] **Flaps y frenos en vuelo.** Dos casillas más en «Mostrar en vuelo»: posición de los flaps y si los frenos están puestos.
 - [x] **Salir con poco combustible.** Práctica → Ajustes, para probar una parada de motor.
 - [x] **Silenciador exterior del motor nitro.** En la versión local, el silenciador metálico gris se ve junto al morro en el taller y en vuelo. El humo sale del tubo. No se instala con motor eléctrico.
-- [ ] Pulido menor del Cub clásico, el T-28 y el Acrobático. Aspecto aprobado por el piloto.
+- [ ] Pulido menor del Cub clásico, el T-28 y el Extra 300. Aspecto aprobado por el piloto.
