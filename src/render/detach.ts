@@ -330,8 +330,8 @@ export class Pieces {
     const widest = (mesh: Mesh, there: (p: Vector3) => boolean) =>
       pointsOf(mesh.geometry,placeOf(mesh,group)).reduce((most,p) => there(p) ? Math.max(most,Math.abs(p.z)) : most,0);
     // Beside the fuselage; either side of the fin, inside the stern; and the break the physics uses.
-    const root = widest(parts.fuselage,(p) => wing.under(p))+.003;
-    const middle = widest(parts.fin,() => true)+.001;
+    const root = d.engines ? .08 : widest(parts.fuselage,(p) => wing.under(p))+.003;
+    const middle = d.engines ? .01 : widest(parts.fin,() => true)+.001;
     const tip = TIP_BREAK_FRACTION*d.wing.span/2;
 
     const cutWing = (skin: BufferGeometry, to: Matrix4, chunks: Chunk[], faces?: Face[]) => {

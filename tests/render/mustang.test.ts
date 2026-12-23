@@ -92,10 +92,10 @@ describe('the decorations', () => {
     disposeAirframe(model);
   });
 
-  it('belong to the Mustang only: the others keep their picker and have nothing to fold', () => {
+  it('belong to the Mustang and Twin Otter: the others keep their picker and have nothing to fold', () => {
     for (const { id } of AIRCRAFT_REGISTRY) {
       const model = build(id), mustang = id === MUSTANG_1450_ID || id === MUSTANG_800_ID;
-      expect(model.liveries !== undefined, id).toBe(mustang);
+      expect(model.liveries !== undefined, id).toBe(mustang || id === 'twin-otter-1800');
       expect(model.setGear !== undefined, id).toBe(id === MUSTANG_1450_ID);
       if (mustang) expect(factoryColour(model)).toBeUndefined();
       disposeAirframe(model);
@@ -273,10 +273,10 @@ describe('in a room', () => {
   beforeEach(() => { vi.stubGlobal('document', { getElementById: element, createElement: element, createElementNS: element }); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('adds two numbers to the pose of a Mustang and none to any other', () => {
+  it('adds two numbers to the pose of models with selectable liveries', () => {
     for (const { id } of AIRCRAFT_REGISTRY) {
       const model = build(id), sent = fittings(model, { gear: .5 }, 2);
-      expect(sent, id).toEqual(id.startsWith('p51d') ? [.5, 2] : []);
+      expect(sent, id).toEqual(id.startsWith('p51d') || id === 'twin-otter-1800' ? [.5, 2] : []);
       disposeAirframe(model);
     }
     expect(fittingsOf([...Array(13).fill(0)])).toEqual({ gear: 1, livery: 0 });

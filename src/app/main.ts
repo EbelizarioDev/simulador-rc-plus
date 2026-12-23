@@ -543,7 +543,7 @@ export function startViewer(host: FrameHost): void {
   };
   for (const [aircraftId, factory, second] of [
     [F16_ID, 'paint-grey', 'paint-display'],
-    [PA18_ID, 'paint-alaska', 'paint-classic'], [EXTRA_ID, 'paint-sunburst', 'paint-flame'],
+    [PA18_V2_ID, 'paint-alaska', 'paint-classic'], [EXTRA_ID, 'paint-sunburst', 'paint-flame'],
   ] as const) for (const id of [factory, second]) {
     deck.bind(id, () => {
       if (id === second) repainted.add(aircraftId);
@@ -936,7 +936,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(missionStart(ringStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(ringStart(selected.id === PA18_V2_ID)));
     pilot.setThrottle(flight.controls.throttle);
     viewer.cameras.setMode('chase');
     reposition();
@@ -1026,7 +1026,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(missionStart(limboStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(limboStart(selected.id === PA18_V2_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -1039,7 +1039,7 @@ export function startViewer(host: FrameHost): void {
   const nextLimboAttempt = (): void => {
     if (!limbo.practice.run) return;
     pilot.centre();
-    flight.startAt(missionStart(limboStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(limboStart(selected.id === PA18_V2_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -1068,7 +1068,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(missionStart(balloonStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(balloonStart(selected.id === PA18_V2_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -1088,7 +1088,7 @@ export function startViewer(host: FrameHost): void {
     balloons.close();
     bag.close();
     pilot.centre();
-    flight.startAt(missionStart(bagStart(selected.id === PA18_ID)));
+    flight.startAt(missionStart(bagStart(selected.id === PA18_V2_ID)));
     pilot.setThrottle(flight.controls.throttle);
     pilot.windOn = flight.windOn;
     viewer.cameras.setMode('chase');
@@ -2049,7 +2049,7 @@ export function startViewer(host: FrameHost): void {
       const listenerDistance = viewer.cameras.listenerDistanceTo(flight.state);
       const lever = propellerLever(flight, readings.airspeed, flight.propellerLost);
       if (!flight.crashed && running && !muted) {
-        audio.update(lever, readings.airspeed, listenerDistance, elapsed);
+        audio.update(lever, readings.airspeed, listenerDistance, elapsed, flight.state.leftShare);
       }
 
       if (now - lastHud >= HUD_PERIOD_MS) {

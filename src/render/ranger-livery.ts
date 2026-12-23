@@ -12,6 +12,7 @@ const ACCENTS: Readonly<Record<RangerSize, string>> = {
 
 /** A model's factory accent as a CSS colour, or nothing when its paint has none to change. */
 export function factoryAccent(model: Pick<AirframeModel, 'dimensions'>): string | undefined {
+  if (model.dimensions.engines) return undefined;
   return (ACCENTS as Readonly<Record<string, string>>)[model.dimensions.profile.textureStem];
 }
 

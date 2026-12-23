@@ -71,7 +71,7 @@ describe('the server’s table of aircraft', () => {
 
 describe('the lost pieces of a pilot', () => {
   it('are one bit each, in the server’s order, and come back the same', () => {
-    expect(new Set(LOST_PARTS).size).toBe(10);
+    expect(new Set(LOST_PARTS).size).toBe(12);
     LOST_PARTS.forEach((part, i) => expect(lostMask([part])).toBe(2 ** i));
     expect(lostMask(undefined)).toBe(0);
     for (let mask = 0; mask < 2 ** LOST_PARTS.length; mask++) expect(lostMask(lostParts(mask))).toBe(mask);
@@ -89,6 +89,6 @@ describe('the aircraft of a pilot', () => {
 
   it('is named shortly, with its size, and never twice the same', () => {
     expect(AIRCRAFT_REGISTRY.map(aircraftName)).toEqual(['Ranger V2 1220', 'PA-18 Super Cub 1700', 'Super Cub V2', 'Extra 300',
-      'Cub clásico 1300', 'Warbird T-28 1400', 'F-16', 'Ranger 850', 'Ranger 1800', 'Mustang P-51D 1450', 'Mustang P-51D 800']);
+      'Cub clásico 1300', 'Warbird T-28 1400', 'F-16', 'Ranger 850', 'Ranger 1800', 'Mustang P-51D 1450', 'Mustang P-51D 800', 'Twin Otter']);
   });
 });

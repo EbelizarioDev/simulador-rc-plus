@@ -8,7 +8,7 @@ import { RaceClient, type RaceHooks, type RaceReport, type RaceState } from './r
 import { aircraftName, fittings, lostMask, modelName, roomAircraft, spanMm } from './room-aircraft';
 import { lookOf } from './pilot-look';
 import { stationSpot } from '../render/stations';
-import { AIRCRAFT_REGISTRY } from '../data/aircraft/registry';
+import { PLAYABLE_AIRCRAFT } from '../data/aircraft/registry';
 
 const el = (id:string) => document.getElementById(id)!;
 const input = (id:string) => el(id) as HTMLInputElement;
@@ -104,7 +104,7 @@ export class Multiplayer {
     el('online-mode').hidden = false;
     el('online-mode').onclick = () => this.browse(true);
     const aircraft = el('room-aircraft') as HTMLSelectElement;
-    aircraft.replaceChildren(...AIRCRAFT_REGISTRY.map(entry => new Option(aircraftName(entry),entry.id)));
+    aircraft.replaceChildren(...PLAYABLE_AIRCRAFT.map(entry => new Option(aircraftName(entry),entry.id)));
     aircraft.onchange = () => this.lend(aircraft.value);
     el('solo-mode').onclick = () => this.browse(false);
     el('new-room').onclick = () => {

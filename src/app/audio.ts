@@ -298,6 +298,7 @@ export class AudioRig {
     airspeedMs: number,
     listenerDistanceM: number,
     dtSeconds: number,
+    leftShare = .5,
   ): void {
     if (this.voice === null) {
       return;
@@ -325,6 +326,12 @@ export class AudioRig {
     }
     envelope.windGain = smoothParameter(envelope.windGain, targets.windGain, dt);
     this.write();
+    if (this.aircraft.twin) {
+      // Two close blade-pass tones beat together; a failed side falls silent.
+      this.voice.motor.frequency.value = envelope.propellerHz * .993;
+      this.voice.motorGain.gain.value = envelope.propellerGain * Math.sqrt(leftShare);
+      this.voice.propellerGain.gain.value = envelope.propellerGain * Math.sqrt(1 - leftShare);
+    }
   }
 
   /**

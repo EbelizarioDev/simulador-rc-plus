@@ -15,7 +15,7 @@ import { wingLoading, type Aircraft } from '../core/aircraft';
 import { hasRetracts } from '../core/gear';
 import { airframeDimensions } from '../render/geometry';
 import {
-  AIRCRAFT_REGISTRY,
+  AIRCRAFT_REGISTRY, PLAYABLE_AIRCRAFT, TWIN_OTTER_ID,
   EXTRA_ID, F16_ID,
   withoutSize,
   J3_ID,
@@ -178,7 +178,7 @@ const FAMILY_ROLES: Readonly<Record<string, string>> = {
   [EXTRA_ID]: 'Acrobacia',
   [F16_ID]: 'Jet eléctrico',
   [J3_ID]: 'Clásico',
-  [T28_ID]: 'Warbird',
+  [T28_ID]: 'Warbird', [TWIN_OTTER_ID]: 'Bimotor',
   p51d: 'Warbird',
 };
 
@@ -217,7 +217,7 @@ export interface GarageHeading {
 export class SelectorPanel {
   private state: SelectorState;
   private locked = false;
-  private readonly families: readonly AircraftFamily[] = aircraftFamilies();
+  private readonly families: readonly AircraftFamily[] = aircraftFamilies(PLAYABLE_AIRCRAFT);
   /** The parts each airframe was left with, for the way back. */
   private readonly left = new Map<string, PartSelection>();
   /** The airframes whose parts the pilot chose himself: these take none from another version. */
@@ -266,6 +266,7 @@ export class SelectorPanel {
 
   /** Choose an airframe, as a click would: as it was left, or with what the present version shares. */
   chooseAircraft(aircraftId: string): void {
+    if (aircraftId === PA18_ID) aircraftId = PA18_V2_ID;
     const left = this.left.get(aircraftId);
     const sibling = this.family.versions.some(({ id }) => id === aircraftId);
     this.pick(left !== undefined && (!sibling || this.shaped.has(aircraftId)) ? { aircraftId, parts: left }

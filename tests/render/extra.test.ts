@@ -228,10 +228,10 @@ describe('the school stays on the Ranger and a room on the aircraft the pilot ta
     expect(MAIN).toContain('[RANGER_ID]: 13.5');
     expect(MAIN).toContain('[PA18_ID]: 16.1');
     expect(MAIN.match(/flight.startAt\(missionStart\(/g)).toHaveLength(5);
-    expect(MAIN).toMatch(/ringStart\(selected\.id === PA18_ID\)/);
-    expect(MAIN).toMatch(/limboStart\(selected\.id === PA18_ID\)/);
-    expect(MAIN).toMatch(/balloonStart\(selected\.id === PA18_ID\)/);
-    expect(MAIN).toMatch(/bagStart\(selected\.id === PA18_ID\)/);
+    expect(MAIN).toMatch(/ringStart\(selected\.id === PA18_V2_ID\)/);
+    expect(MAIN).toMatch(/limboStart\(selected\.id === PA18_V2_ID\)/);
+    expect(MAIN).toMatch(/balloonStart\(selected\.id === PA18_V2_ID\)/);
+    expect(MAIN).toMatch(/bagStart\(selected\.id === PA18_V2_ID\)/);
   });
 
   it('flies the factory version of the chosen aircraft in a room, and gives the pilot’s own back', () => {

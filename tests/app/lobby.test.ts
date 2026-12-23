@@ -9,7 +9,7 @@ describe('the lobby', () => {
   it('asks for the aircraft with the pilot’s name, before the room is created or joined', () => {
     const directory = INDEX.slice(INDEX.indexOf('<div id="directory">'), INDEX.indexOf('id="options"'));
     expect(directory).toMatch(/<label for="room-aircraft">Avión<\/label>\s*<select id="room-aircraft"><\/select>/);
-    expect(MULTIPLAYER).toMatch(/AIRCRAFT_REGISTRY\.map/);
+    expect(MULTIPLAYER).toMatch(/PLAYABLE_AIRCRAFT\.map/);
     expect(MULTIPLAYER).toMatch(/aircraft:this\.host\.aircraft\(\)/);
   });
 

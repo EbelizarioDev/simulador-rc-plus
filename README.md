@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Super Cub V2, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el F-16 de 740 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el Twin Otter de 1800 mm, el Super Cub V2, el Extra 300 de 2000 mm, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el F-16 de 740 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 

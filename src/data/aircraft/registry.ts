@@ -158,6 +158,9 @@ export function aircraftPayload(id: string): unknown {
 }
 
 /** The airframe the page and the terminal demo open with: the first in the list. */
+// Retain the original Cub only for old room poses and regression references.
+export const PLAYABLE_AIRCRAFT = AIRCRAFT_REGISTRY.filter(({ id }) => id !== PA18_ID);
+
 export function defaultAircraft(): AircraftEntry {
   return AIRCRAFT_REGISTRY[0] as AircraftEntry;
 }

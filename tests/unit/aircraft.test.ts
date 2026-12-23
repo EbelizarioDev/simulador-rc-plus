@@ -1148,6 +1148,7 @@ describe('the aircraft registry', () => {
       'ranger-1800',
       'p51d-1450',
       'p51d-800',
+      'twin-otter-1800',
     ]);
     // Each entry is the validated, frozen object the loader produces from that
     // file: the registry carries no second copy of any number.
@@ -1213,7 +1214,9 @@ describe('the aircraft registry', () => {
     const mustang = nextAircraft(large);
     expect(aircraftLabel(mustang.aircraft)).toBe('Mustang P-51D · 1450 mm');
     expect(nextAircraft(mustang).id).toBe('p51d-800');
-    expect(nextAircraft(nextAircraft(mustang)).id).toBe('ranger-v2-1220');
+    const twin = nextAircraft(nextAircraft(mustang));
+    expect(twin.id).toBe('twin-otter-1800');
+    expect(nextAircraft(twin).id).toBe('ranger-v2-1220');
   });
 
   it('names the airframe in words, and falls back to its own name when it is not one of ours', () => {

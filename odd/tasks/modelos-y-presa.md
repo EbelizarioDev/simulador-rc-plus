@@ -62,3 +62,5 @@ Cambio de S6 (sustituye la autorización anterior). «no publiques los cambios h
 
 L29. T4 parcial en `plus-otter`, cortes `a5a1a41` (motor), `6eb4f8b` (integración) y `8c56270` (modelo provisional y pruebas), 654 líneas. TypeScript limpio, 2/2 específicas y 19/19 del servidor. HTML aislado `build/worktrees/otter/build/revision/portable/Simulador-RC-Plus.html`. Faltan forma y pinturas definitivas, vuelo, regresiones e integración con V2 y F-16; no publicar.
 L30. «¿Crees poder acabar el Twin Otter y juntarlo con el F16, y eliminar el SuperCubv1 para dejar solo el V2 antes de quedarnos sin uso?» «ok dale hata le 95». Solo esta ventana, sin publicación.
+
+L31. T4/T8 avance local: `b60550c` integra los modelos. V1 no seleccionable; se conserva para compatibilidad. HTML de prueba `build/flota/portable/Simulador-RC-Plus.html`. Chromium llegó al Twin Otter y abrió Volar. Revisar flaps y daños, repetir suite tras correcciones y verificar independientemente antes de darlo por terminado. No publicar.

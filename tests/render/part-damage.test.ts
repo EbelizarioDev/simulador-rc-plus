@@ -182,7 +182,7 @@ describe('pieces come off one by one', () => {
         const east = side * dims.wing.span * .35;
         const flight = among([post(dims.wing.leadingEdgeX + .1, east)], flying(11), aircraft);
         run(flight, .06);
-        expect(flight.damage.lost, id).toEqual([T28_ID, MUSTANG_1450_ID, MUSTANG_800_ID].includes(id) ? [wing, wheel] : [wing]);
+        expect(flight.damage.lost, id).toEqual([T28_ID, MUSTANG_1450_ID, MUSTANG_800_ID].includes(id) ? [wing, wheel] : aircraft.twin ? [wing, side < 0 ? 'leftPropeller' : 'rightPropeller'] : [wing]);
         expect(flight.crashed, id).toBe(false);
       }
     }
