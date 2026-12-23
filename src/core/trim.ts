@@ -93,6 +93,7 @@ import {
   tailPitchStiffnessPerRad,
   wingPitchStiffnessPerRad,
 } from './derivatives';
+import { washPitchStiffnessMoment } from './propwash';
 import { SEA_LEVEL_DENSITY } from './units';
 
 /** A flight condition the airframe holds with the sticks centred. */
@@ -291,6 +292,13 @@ export function zeroLiftPitchMoment(aircraft: Aircraft): number {
     thrust,
     trim.speedMs * Math.cos(trim.alphaRad),
   );
+  if (aircraft.slipstream.propwash !== undefined) {
+    // The same terms the flight model flies this airframe with (`forces.ts`).
+    const washed = washPitchStiffnessMoment(aircraft, thrust,
+      trim.speedMs * Math.cos(trim.alphaRad), trim.speedMs * Math.sin(trim.alphaRad));
+    const stiffness = wingPitchStiffnessPerRad(aircraft) + tailPitchStiffnessPerRad(aircraft);
+    return -(stiffness * Math.sin(trim.alphaRad) + (thrustMoment(aircraft, thrust).y + washed) / reference);
+  }
   const restingMoment =
     wingPitchStiffnessPerRad(aircraft) * trim.alphaRad +
     slipstream * tailPitchStiffnessPerRad(aircraft) * trim.alphaRad +

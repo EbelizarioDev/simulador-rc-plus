@@ -199,12 +199,23 @@ function attachedLift(
  * one, and a flap that could raise a ceiling nobody measured would be a guess
  * dressed as data. The curve is continuous at alpha_stall, and |CL| never exceeds
  * CL_max.
+ *
+ * - An airframe with `lift.flatPlateNormalCoefficient` hands over past the stall to a
+ *   plate: normal force `CN sin(alpha)`, so lift `CN sin cos` and drag `CN sin^2`.
  */
 export function liftCoefficient(
   aircraft: Aircraft,
   alphaRad: number,
   flap = 0,
 ): number {
+  const wing = attachedOrDecayedLift(aircraft, alphaRad, flap);
+  const plate = plateShare(aircraft, alphaRad);
+  if (plate === 0) return wing;
+  const square = aircraft.lift.flatPlateNormalCoefficient! * Math.sin(alphaRad) * Math.cos(alphaRad);
+  return wing + plate * (square - wing);
+}
+
+function attachedOrDecayedLift(aircraft: Aircraft, alphaRad: number, flap: number): number {
   const flapLift = flapLiftIncrement(aircraft, flap);
   const { alphaStall, postStallSlopePerRad } = aircraft.lift;
   if (Math.abs(alphaRad) <= alphaStall) {
@@ -240,6 +251,16 @@ export function dragCoefficient(
   );
 }
 
+/** The stalled wing hands over to the flat plate across this angle past the stall. Provisional. */
+const PLATE_BLEND_RAD = 0.25;
+
+/** How much of the wing is a flat plate: 0 up to the stall, 1 a little past it, and always 0 undeclared. */
+function plateShare(aircraft: Aircraft, alphaRad: number): number {
+  if (aircraft.lift.flatPlateNormalCoefficient === undefined) return 0;
+  const past = Math.min(1, Math.max(0, (Math.abs(alphaRad) - aircraft.lift.alphaStall) / PLATE_BLEND_RAD));
+  return past * past * (3 - 2 * past);
+}
+
 /** Drag coefficient as a function of alpha, through the lift curve and the flap. */
 export function dragCoefficientAtAlpha(
   aircraft: Aircraft,
@@ -247,7 +268,13 @@ export function dragCoefficientAtAlpha(
   flap = 0,
   inducedScale = 1,
 ): number {
-  return dragCoefficient(aircraft, liftCoefficient(aircraft, alphaRad, flap), flap, inducedScale);
+  const plate = plateShare(aircraft, alphaRad);
+  if (plate === 0) {
+    return dragCoefficient(aircraft, liftCoefficient(aircraft, alphaRad, flap), flap, inducedScale);
+  }
+  const attached = dragCoefficient(aircraft, attachedOrDecayedLift(aircraft, alphaRad, flap), flap, inducedScale);
+  const square = aircraft.drag.cd0 + aircraft.lift.flatPlateNormalCoefficient! * Math.sin(alphaRad) ** 2;
+  return attached + plate * (square - attached);
 }
 
 /**

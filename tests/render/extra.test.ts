@@ -2,7 +2,7 @@
  * T7: the 2 m aerobatic monoplane (spec S3, S5 of `odd/tasks/misiones-arcade.md`).
  *
  * The third airframe is a selectable, modelled and painted aircraft: fixed (no variants like the
- * Cub), low-wing, taildragger, no flaps, with its own shape profile and generated livery assets.
+ * Cub), mid-wing, taildragger, no flaps, with its own shape profile and generated livery assets.
  * Free flight and the missions fly it; the school and the multiplayer rooms stay on the Ranger.
  */
 import { readFileSync } from 'node:fs';
@@ -37,22 +37,22 @@ function boxOf(geometry: BufferGeometry, matrix?: Matrix4): Box3 {
   return box;
 }
 
-describe('the Acrobático 2000 is registered and selectable', () => {
-  it('is the third registry entry, with its Spanish label and no brand', () => {
+describe('the Extra 300 is registered and selectable', () => {
+  it('is the third registry entry, under the name the pilot gave it', () => {
     expect(AIRCRAFT_REGISTRY.map((entry) => entry.id)).toContain(EXTRA_ID);
     const entry = aircraftById(EXTRA_ID);
-    expect(entry.label).toBe('Acrobático 2000');
-    expect(aircraftLabel(entry.aircraft)).toBe('Acrobático 2000');
-    expect(entry.aircraft.name.startsWith('Aerobático deportivo 2000 mm')).toBe(true);
+    expect(entry.label).toBe('Extra 300');
+    expect(aircraftLabel(entry.aircraft)).toBe('Extra 300');
+    expect(entry.aircraft.name.startsWith('Extra 300')).toBe(true);
     expect(entry.aircraft.geometry.wingspan).toBeCloseTo(2, 2);
     // The published-class 5.4 kg is the electric build; it now comes with the nitro engine and a full tank.
     expect(entry.aircraft.powerplant?.kind).toBe('nitro');
     expect(entry.aircraft.mass.allUpMass).toBeCloseTo(6, 2);
   });
 
-  it('is a low-wing taildragger with no flaps and no struts, drawn from its own profile', () => {
-    expect(EXTRA_DIMENSIONS.profile.aircraftNamePrefix).toBe('Aerobático deportivo 2000 mm');
-    expect(EXTRA_DIMENSIONS.profile.label).toBe('Acrobático 2000');
+  it('is a mid-wing taildragger with no flaps and no struts, drawn from its own profile', () => {
+    expect(EXTRA_DIMENSIONS.profile.aircraftNamePrefix).toBe('Extra 300');
+    expect(EXTRA_DIMENSIONS.profile.label).toBe('Extra 300');
     expect(EXTRA_DIMENSIONS.profile.wing.mount).toBe('lowWing');
     expect(EXTRA_DIMENSIONS.profile.markings.wingTipCheckers).toBe(false);
     expect(EXTRA_DIMENSIONS.wing.midPlaneY).toBeLessThan(EXTRA_DIMENSIONS.cabin.roofY);
@@ -82,7 +82,7 @@ describe('the Acrobático 2000 is registered and selectable', () => {
   });
 });
 
-describe('the Acrobático 2000 live model', () => {
+describe('the Extra 300 live model', () => {
   const model = buildFlightModel(extra);
   model.update(stripState(extra), 0, { ...NEUTRAL_CONTROLS });
 
@@ -143,12 +143,40 @@ describe('the Acrobático 2000 live model', () => {
     expect(model.parts.canopy.visible).toBe(false);
     expect(model.group.getObjectByName('wheelPants')).toBeDefined();
     const wing = model.parts.wing.material as MeshStandardMaterial;
-    expect(wing.name).toContain('Acrobático');
+    expect(wing.name).toContain('Extra 300');
     expect(wing.name).not.toContain('Ranger');
     const body = model.parts.fuselage.material as MeshStandardMaterial;
-    expect(body.name).toContain('Acrobático');
+    expect(body.name).toContain('Extra 300');
     // The wing is not the Ranger's red over white.
     expect((wing.color as Color).getHex()).not.toBe(0xb3261c);
+  });
+
+  it('has a second paint on every painted piece, and takes the factory one back', () => {
+    const colours = () => ['spinner', 'wheelPants', 'mainGear'].map((name) =>
+      ((model.group.getObjectByName(name) as Mesh).material as MeshStandardMaterial).color.getHex());
+    const factory = colours();
+    model.setClassicPaint!(true);
+    for (const [i, colour] of colours().entries()) expect(colour).not.toBe(factory[i]);
+    model.setClassicPaint!(false);
+    expect(colours()).toEqual(factory);
+  });
+
+  it('keeps every part joined to the hull: no gap at the wing, the tail or the legs', () => {
+    model.update(stripState(extra), 0, { ...NEUTRAL_CONTROLS });
+    model.group.updateMatrixWorld(true);
+    const inverse = model.group.matrixWorld.clone().invert();
+    const box = (name: string) => {
+      const mesh = model.group.getObjectByName(name) as Mesh;
+      return boxOf(mesh.geometry, new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
+    };
+    const hull = box('fuselage');
+    for (const name of ['wing', 'tailplane', 'fin', 'rudder', 'mainGear', 'spinner']) {
+      expect(box(name).intersectsBox(hull), name).toBe(true);
+    }
+    // The wing sits on the thrust line and the tailplane above it, as on the three-view.
+    const middle = (name: string) => (box(name).max.y + box(name).min.y) / 2;
+    expect(middle('wing')).toBeCloseTo(0, 3);
+    expect(middle('tailplane')).toBeGreaterThan(0.03);
   });
 
   it('moves the control surfaces at the core throws like the other aircraft', () => {
@@ -189,10 +217,10 @@ describe('the school stays on the Ranger and a room on the aircraft the pilot ta
   const INDEX = read('../../index.html');
 
   it('names the third aircraft in the preview, the selector and the documents', () => {
-    expect(MAIN).toContain('Acrobático · 2000 mm');
-    expect(INDEX).toMatch(/Acrobático 2000/);
-    expect(README).toMatch(/Acrobático 2000/);
-    expect(PRIMER).toMatch(/Acrobático 2000/);
+    expect(MAIN).toContain('Extra 300 · 2000 mm');
+    expect(INDEX).toMatch(/Extra 300/);
+    expect(README).toMatch(/Extra 300/);
+    expect(PRIMER).toMatch(/Extra 300/);
   });
 
   it('gives the third aircraft its own mission start speed without touching the other two', () => {

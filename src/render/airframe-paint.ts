@@ -24,7 +24,7 @@ export function paintPanels(
   family: string,
   dye: string,
   ...meshes: Mesh[]
-): void {
+): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ roughness: 0.58 });
   material.name = dimensions.profile.label + ' · ' + family;
   material.customProgramCacheKey = () => dimensions.profile.textureStem + '-skin-' + family;
@@ -82,4 +82,5 @@ export function paintPanels(
     mesh.geometry.setAttribute('paintPoint', paint);
     mesh.material = material;
   }
+  return material;
 }

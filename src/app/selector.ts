@@ -16,6 +16,7 @@ import { airframeDimensions } from '../render/geometry';
 import {
   AIRCRAFT_REGISTRY,
   EXTRA_ID,
+  withoutSize,
   J3_ID,
   PA18_ID,
   RANGER_ID,
@@ -174,7 +175,9 @@ const FAMILY_ROLES: Readonly<Record<string, string>> = {
 const BLADES: Readonly<Record<number, string>> = { 2: 'bipala', 3: 'tripala' };
 
 function wingPlacement(aircraft: Aircraft): string {
-  return airframeDimensions(aircraft).wing.midPlaneY > 0 ? 'ala alta' : 'ala baja';
+  const { wing, fuselageHeight } = airframeDimensions(aircraft);
+  if (Math.abs(wing.midPlaneY) < .05 * fuselageHeight) return 'ala media';
+  return wing.midPlaneY > 0 ? 'ala alta' : 'ala baja';
 }
 
 /** The features every aircraft can be read by, whether they can be changed or not. */
@@ -233,7 +236,7 @@ export class SelectorPanel {
     const role = FAMILY_ROLES[family.id];
     return {
       // The size is among the features, and in the version row of a family with several.
-      name: family.label.replace(/[\s·]*\d{3,4}(?: mm)?$/, ''),
+      name: withoutSize(family.label),
       role: role === undefined ? wing[0]!.toUpperCase() + wing.slice(1) : `${role} · ${wing}`,
       position: this.families.indexOf(family) + 1,
       total: this.families.length,

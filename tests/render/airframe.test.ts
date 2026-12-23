@@ -2879,7 +2879,7 @@ describe('all registered airframes are assembled from their own shapes', () => {
   it('carries each model the profile its airframe declares', () => {
     expect(ranger.dimensions.profile.label).toBe('Ranger V2 1220');
     expect(cub.dimensions.profile.label).toBe('PA-18 Super Cub 1700');
-    expect(extra.dimensions.profile.label).toBe('Acrobático 2000');
+    expect(extra.dimensions.profile.label).toBe('Extra 300');
     // Not one set of shapes at two scales: the hulls are different sections, the cabins are
     // different volumes, and the tail is the drawing's.
     expect(cub.dimensions.fuselageWidth).not.toBeCloseTo(

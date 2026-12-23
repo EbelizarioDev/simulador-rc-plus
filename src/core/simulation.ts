@@ -65,6 +65,7 @@ import { advanceFlaps } from './flaps';
 import { groundEffectFactor } from './ground-effect';
 import { resolveGround, restHeight } from './ground';
 import { runEngine, weighed, type EngineState, type EngineSwitches } from './powerplant';
+import { propellerTorque } from './propwash';
 import { angularAcceleration } from './rigid-body';
 import { G } from './units';
 
@@ -194,7 +195,7 @@ export function step(
   // the slipstream over the tail (it needs the thrust the motor is making) and
   // the thrust line adds its own `r x F`: the motor sits above the CG, so pull
   // also pitches the nose down.
-  const moment = add(
+  const inTheAir = add(
     aerodynamicMoment(
       aircraft,
       airspeedBody,
@@ -208,6 +209,11 @@ export function step(
     ),
     thrustMoment(aircraft, thrust),
   );
+  // Standing on its wheels, the gear carries the propeller's reaction; otherwise it would steer the takeoff.
+  const standing = aircraft.slipstream.propwash !== undefined && -state.position.z < restHeight(aircraft) + 0.05;
+  const moment = standing
+    ? sub(inTheAir, vec3(propellerTorque(aircraft, airspeedBody, thrust), 0, 0))
+    : inTheAir;
   const angularAccelerationBody = angularAcceleration(
     inertiaTensor(loaded),
     moment,

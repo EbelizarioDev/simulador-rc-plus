@@ -1,6 +1,6 @@
 {
   "toWingspan": 0.033,
-  "byName": { "Aerobático": 0.063, "T-28": 0.083 },
+  "byName": { "Extra 300": 0.063, "T-28": 0.083 },
   "legsOnWing": ["T-28"],
   "assumption": "`legsOnWing` names the aircraft whose main legs hang from the wing and leave with it; the other six carry them on the fuselage. Belly below the CG over the wingspan, for an airframe that has lost a wheel. Read off the drawn fuselage of the seven models: the five high wings sit within 0.002 of the first number, the two low wings hang their CG higher over the belly and are matched by the start of their name."
 }
