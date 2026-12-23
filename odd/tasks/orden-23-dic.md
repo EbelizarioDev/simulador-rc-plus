@@ -6,11 +6,16 @@ S1. «Acrobático que sale despedido al girar muy rápido en el suelo». Hallazg
 S2. «multijugador con todos los aviones»: «Multijugador con la variedad completa de aviones, no solo el ranger».
 S3. «piezas perdidas visibles para los demás»: «Mostrar a los demás pilotos de una sala las piezas perdidas (cambia los datos del servidor)».
 S4. «Vuelo nocturno y funcionalidad real de los focos de los modelos que tengan». Los focos deben alumbrar de verdad en los modelos que los tienen de serie, como el Ranger de 1800 mm, además de luces de navegación y estrobos.
+S5. Aspecto: «Cada persona debe de tener su propio piloto, y poder escoger características generales, sexo, color de piel, cabello y atuendos predefinidos de ropa». Se recuerda al cerrar el juego (confirmado).
+S6. Lugar y vista: «Cada piloto debe de estar en su estación y tener la perspectiva desde su estación». En las salas los demás ven a tu piloto, cada uno en una estación distinta (confirmado).
+S7. Guamúchil, sin estaciones: «en guamúchil podría ser en las gradas cada piloto al lado del otro, y rodar los aviones desde frente a las gradas al campo para volar». No usar la pista como lugar del piloto.
 
 ## Tasks
 T1 S1 · agente principal · hecho · la estela se acota siempre, como ya se hacía en aviones golpeados
 T2 S2-S3 · worker · hecho · avión de fábrica elegido en la sala, máscara de piezas perdidas, esferas de choque por avión, parrilla escalonada
 T3 S4 · worker · en curso
+T4 S5-S7 · pendiente, tras T3
+T5 · corregir restos duplicados de un avión ajeno ya destruido (L7) · pendiente, tras T3
 
 ## Log
 L1. «Lee odd/HANDOFF.md y continúa con el orden propuesto.»
@@ -21,3 +26,5 @@ L5. Decisiones de S4, del agente: noche como cuarta luz del campo; focos que alu
 L6. «me dices como subir a sites todo ya que termines.» Guía al cierre; no es permiso para publicar.
 L7. Verificación independiente de T2 sobre `795ba43`: S2 y S3 cumplidos, sin bloqueos. Con la migración 0002 aplicada, el servidor anterior sigue funcionando, así que conviene migrar antes de publicar. Por corregir cuando T3 libere `src/app/traffic.ts`: si un avión ajeno ya está destruido y llega después una pieza perdida, esa pieza cae por duplicado. Vitest terminó con 2313 aprobadas, pero salida 1 por dos avisos de comunicación del propio ejecutor (`onTaskUpdate`), probablemente por carga; se repite al cierre.
 L8. Verificación independiente de T1 sobre `0d272ba`: S1 cumplido, sin bloqueos. 1018 recorridos por avión, sin NaN; vuelos idénticos hasta que el aire pasa de 60° del morro. Se añade la prueba de rodaje con viento cruzado de 5 m/s que propuso. Observación abierta: el Ranger de 850, muy ligero, aún puede girar deprisa desde parado con 5,8 m/s de viento cruzado y todo el motor (hasta 25,8 rad/s, siempre finito).
+L9. «Cada persona debe de tener su propio piloto, y poder escoger características generales, sexo, color de piel, cabello y atuendos predefinidos de ropa. Cada piloto debe de estar en su estación y tener la perspectiva desde su estación (en caso de ser un mapa sin estación, solamente su spawn predeterminado). Nueva feature»
+L10. Preguntas: 1) ¿los demás ven a tu piloto en las salas?; 2) ¿se guarda el aspecto al cerrar?; 3) ¿la subida a Sites espera a esta función? Respuesta: «1. Si 2. Si 3. Si, aun queda mucho uso, nos lo podemos costear. No estoy seguro de usar la misma salida predeterminada, porque en ese caso puede que sea en la misma pista, en guamúchil podría ser en las gradas cada piloto al lado del otro, y rodar los aviones desde frente a las gradas al campo para volar.»
