@@ -77,13 +77,17 @@ it('preserves high-speed limbo crashes with the full surface contact', () => {
   expect(flight.damage.motorMount).toBe(1);
 });
 
-for (const aircraft of [AIRCRAFT, aircraftById(EXTRA_ID).aircraft]) {
+for (const [aircraft, wheel] of [[AIRCRAFT, 'nose'], [aircraftById(EXTRA_ID).aircraft, 'main(Left|Right)']] as const) {
   it(`can break just the landing gear of ${aircraft.name}`, () => {
     const flight = new AppFlight(false, aircraft);
     const rest = stripState(aircraft);
     flight.state = { ...rest, position: vec3(0, 0, rest.position.z - .005), velocity: vec3(10, 0, 5.5) };
-    for (let i = 0; i < 25; i++) flight.stepOnce();
-    expect(flight.damage).toEqual({ ...createDamageState(), gear: 1 });
+    let steps = 0;
+    while (!flight.damage.gear && steps++ < 25) flight.stepOnce();
+    // The wheel under the hardest hit comes off; what the airframe then falls on is its own story.
+    expect(flight.damage).toEqual({ ...createDamageState(), gear: 1, lost: [expect.stringMatching(wheel)] });
+    for (; steps < 25; steps++) flight.stepOnce();
+    expect(flight.damage).toMatchObject({ gear: 1, wing: 0, motorMount: 0, tail: 0 });
     expect(flight.crashed).toBe(false);
   });
 }

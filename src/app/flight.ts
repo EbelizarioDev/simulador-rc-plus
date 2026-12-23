@@ -43,7 +43,7 @@ import { initialState, type FlightState } from '../core/simulation';
 import { aircraftById, defaultAircraft, PA18_ID, RANGER_1800_ID } from '../data/aircraft/registry';
 import type { LessonStartPlacement } from '../lessons/lesson';
 import { createTelemetryRecorder, type TelemetryRecorder } from '../sim/telemetry';
-import { applyObstacleImpact, groundDamage, obstacleImpact, type ObstacleContact } from '../core/contact-damage';
+import { groundDamage, strikeObstacles, type ObstacleContact } from '../core/contact-damage';
 import { damageScale } from './impact-damage';
 import { ORIGIN, type StartPoint } from './start-points';
 import { hasChangedParts } from './configuration';
@@ -234,7 +234,9 @@ export class AppFlight {
   generation = 0;
   collision = false;
   obstacle: string | undefined;
-  obstacleTest?: (before: FlightState, after: FlightState) => ObstacleContact | string | undefined;
+  /** What the step touched. A bare label hurts the aircraft but has no surface to push it with. */
+  obstacleTest?: (before: FlightState, after: FlightState) => readonly ObstacleContact[] | ObstacleContact | string | undefined;
+  private encounters: ReadonlySet<string> = new Set();
 
   /** Only accept a shared impact for the current sortie. A delayed packet must
    * never undo a reset, rewind or new start. */
@@ -316,6 +318,7 @@ export class AppFlight {
     this.generation++;
     this.collision = false;
     this.obstacle = undefined;
+    this.encounters = new Set();
     this.state = state;
     this.fault = fault;
     this.controls = controls;
@@ -348,21 +351,19 @@ export class AppFlight {
     const step = stepWithDamage(
       this.aircraft, this.state, this.controls, this.zoneDamage, this.air, this.brakes, this.thresholdScale, this.wingAboveCg,
     );
-    const { state, impacts } = step;
-    const mass = this.aircraft.mass.allUpMass;
     const before = this.state;
-    const contact = this.obstacleTest?.(before, state);
-    const label = typeof contact === 'string' ? contact : contact?.label;
+    const found = this.obstacleTest?.(before, step.state) ?? [];
+    const contacts = typeof found === 'string' || !('length' in found) ? [found] : found;
+    const damage = groundDamage(step, before, this.zoneDamage, this.aircraft, this.thresholdScale);
+    const { state, ...struck } = strikeObstacles(
+      this.aircraft, before, step.state, contacts, damage, this.thresholdScale, this.encounters,
+    );
     this.state = state;
-    this.zoneDamage = groundDamage(step, before, mass, this.thresholdScale);
-    this.stepImpacts = impacts;
-    // One event per uninterrupted encounter, not one per mesh or physics tick.
-    if (contact && label !== this.obstacle) {
-      const hit = obstacleImpact(contact, before, mass);
-      this.zoneDamage = applyObstacleImpact(this.zoneDamage, hit, this.thresholdScale);
-      this.stepImpacts = [...impacts, hit];
-    }
-    this.obstacle = label;
+    this.zoneDamage = struck.damage;
+    this.stepImpacts = struck.impacts.length ? [...step.impacts, ...struck.impacts] : step.impacts;
+    this.encounters = struck.counted;
+    const [first] = contacts;
+    this.obstacle = typeof first === 'string' ? first : first?.label;
     if (state.thrust && (this.crashed || this.propellerLost)) this.state = { ...state, thrust: 0 };
     // Change the command at the exact boundary. Thrust decays through the
     // motor model on the subsequent steps, including after a rewind.

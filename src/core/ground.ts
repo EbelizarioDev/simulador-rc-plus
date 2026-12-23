@@ -100,7 +100,9 @@
  * Not modelled, deliberately: the friction circle (lateral and longitudinal
  * demand are each capped by `mu * N`, which over-states what a tyre can do in
  * combination), tyre slip ratio and slip angle, wheel spin-up inertia, and
- * anything that breaks. If a bad input flips the airframe, it flips.
+ * anything that breaks. A flight that has already lost a wheel hands over an airframe
+ * with `gear.torn`: the belly, the ends of the wings, the spinner and the tail cap then
+ * drag where they touch. If a bad input flips the airframe, it flips.
  */
 
 import {
@@ -112,6 +114,7 @@ import {
   wheelbase,
   type Aircraft,
   type WheelId,
+  type WheelStation,
 } from './aircraft';
 
 export type { WheelId };
@@ -238,7 +241,7 @@ const UP: Vec3 = vec3(0, 0, -1);
  * net that shoots a broken airframe back out — not for one that was spawned
  * inside the ground, and not for one that tumbled its way there.
  */
-const CONTACT_ENVELOPE_M = 0.005;
+export const CONTACT_ENVELOPE_M = 0.005;
 
 /**
  * The speed below which a grounded contact is at rest, m/s: ten micrometres per
@@ -294,6 +297,9 @@ const REST_SPEED_M = 1e-5;
  */
 const CONTACT_SWEEPS = 30;
 
+/** Belly on grass, both ways. Provisional: a bit less than a locked tyre. */
+const SKID_FRICTION = 0.5;
+
 /** A unit direction with the answer to "what does a unit impulse along it do?". */
 interface Response {
   readonly direction: Vec3;
@@ -317,13 +323,16 @@ interface NormalContact {
 }
 
 interface WheelContact extends NormalContact {
-  readonly id: WheelId;
+  /** Absent on a wing or a spinner the airframe rests on without a wheel. */
+  readonly id: WheelId | undefined;
   /** Along the wheel's own rolling direction, tangent to the contact plane. */
   readonly heading: Response;
   /** Across it, also tangent: the direction a rolling tyre refuses to travel. */
   readonly lateral: Response;
   /** What the brake can ask the tyre for, newtons. Zero on an unbraked wheel. */
   readonly brakeForce: number;
+  /** Where a torn wheel was: drags in every direction. */
+  readonly skid: boolean;
   forwardImpulse: number;
   lateralImpulse: number;
 }
@@ -701,6 +710,7 @@ function contactReach(aircraft: Aircraft): number {
   if (tail !== undefined) {
     reach = Math.max(reach, magnitude(tail));
   }
+  for (const rest of aircraft.gear.torn?.rests ?? []) reach = Math.max(reach, magnitude(rest));
   return reach;
 }
 
@@ -760,9 +770,14 @@ export function resolveGround(
   const wheels: WheelContact[] = [];
   const tensor = inertiaTensor(aircraft);
   const inverseMass = 1 / aircraft.mass.allUpMass;
-  for (const station of gearStations(aircraft)) {
-    const id = station.id;
-    const offset = offsets[id];
+  const supports: { id?: WheelId; offset: Vec3; station?: WheelStation }[] =
+    gearStations(aircraft).map((station) => ({ id: station.id, offset: offsets[station.id], station }));
+  for (const offset of gear.torn?.rests ?? []) supports.push({ offset });
+  // Dragged without a wheel, the tail cap scrapes like the rest of the belly.
+  const tailPoint = tailContactOffset(aircraft);
+  const tailDown = rotateBodyToWorld(motion.attitude, vec3(0, 0, 1)).z > 0;
+  if (gear.torn && tailPoint && tailDown) supports.push({ offset: tailPoint });
+  for (const { id, offset, station } of supports) {
     const height = pointClearance(motion.position, motion.attitude, offset);
     if (height < -CONTACT_ENVELOPE_M) {
       // Outside the envelope: not solved, skipped. That is broken initial data or
@@ -781,8 +796,8 @@ export function resolveGround(
     // the pedal, straight ahead for the two mains.
     const axes = tyreAxes(
       up,
-      station.steers ? steeredHeading : FORWARD,
-      station.steers ? steeredLateral : RIGHT,
+      station?.steers ? steeredHeading : FORWARD,
+      station?.steers ? steeredLateral : RIGHT,
     );
     wheels.push({
       id,
@@ -791,7 +806,8 @@ export function resolveGround(
       normal: response(tensor, inverseMass, offset, up),
       heading: response(tensor, inverseMass, offset, axes.forward),
       lateral: response(tensor, inverseMass, offset, axes.lateral),
-      brakeForce: station.braked ? gear.brakeTorquePerWheelNm / station.tyreRadius : 0,
+      brakeForce: station?.braked ? gear.brakeTorquePerWheelNm / station.tyreRadius : 0,
+      skid: station === undefined || station.skid === true,
       normalImpulse: 0,
       forwardImpulse: 0,
       lateralImpulse: 0,
@@ -809,20 +825,19 @@ export function resolveGround(
    * part the geometry supports: it bears load, and it holds the airframe's rotation the
    * way a rigid point does.
    */
-  const tailOffset = tailContactOffset(aircraft);
   let tail: NormalContact | undefined;
   // The hard point is the bottom of the tail cap, so it can only meet the strip while the body's
   // down axis points down: rolled or pitched past 90 deg that face looks at the sky, and a
   // one-sided push there would launch an airframe already lying through the plane.
-  if (tailOffset !== undefined && rotateBodyToWorld(motion.attitude, vec3(0, 0, 1)).z > 0) {
-    const height = pointClearance(motion.position, motion.attitude, tailOffset);
+  if (tailPoint !== undefined && gear.torn === undefined && tailDown) {
+    const height = pointClearance(motion.position, motion.attitude, tailPoint);
     if (height >= -CONTACT_ENVELOPE_M) {
-      const point = add(velocity, cross(rates, tailOffset));
+      const point = add(velocity, cross(rates, tailPoint));
       if (height + dt * dot(point, up) <= 0) {
         tail = {
-          offset: tailOffset,
+          offset: tailPoint,
           height,
-          normal: response(tensor, inverseMass, tailOffset, up),
+          normal: response(tensor, inverseMass, tailPoint, up),
           normalImpulse: 0,
         };
       }
@@ -873,7 +888,8 @@ export function resolveGround(
       const demand =
         gear.rollingResistanceCoefficient * wheel.normalImpulse +
         wheel.brakeForce * brakes * dt;
-      const cap = Math.min(gear.tyreFrictionCoefficient * wheel.normalImpulse, demand);
+      const cap = wheel.skid ? SKID_FRICTION * wheel.normalImpulse
+        : Math.min(gear.tyreFrictionCoefficient * wheel.normalImpulse, demand);
       const rolling = add(velocity, cross(rates, wheel.offset));
       const forwardSlip = dot(rolling, wheel.heading.direction);
       const forward = Math.min(
@@ -891,7 +907,7 @@ export function resolveGround(
       // which is where steering authority comes from.
       const sliding = add(velocity, cross(rates, wheel.offset));
       const sidewaysSlip = dot(sliding, wheel.lateral.direction);
-      const lateralCap = gear.tyreFrictionCoefficient * wheel.normalImpulse;
+      const lateralCap = (wheel.skid ? SKID_FRICTION : gear.tyreFrictionCoefficient) * wheel.normalImpulse;
       const lateral = Math.min(
         lateralCap,
         Math.max(
@@ -939,7 +955,8 @@ export function resolveGround(
   // strip only in the 11.4-degree pose a pilot is rotating through. Including it would
   // turn the one pose that must stay live — a tail held on the strip mid-rotation —
   // into a frozen one.
-  if (wheels.length === gearStations(aircraft).length) {
+  // An airframe without a wheel lies on any three points instead.
+  if (wheels.length >= 3) {
     let resting = true;
     for (const wheel of wheels) {
       const point = add(velocity, cross(rates, wheel.offset));
@@ -956,7 +973,7 @@ export function resolveGround(
 
   const loads: Record<WheelId, number> = { mainLeft: 0, mainRight: 0, nose: 0, tail: 0 };
   for (const wheel of wheels) {
-    loads[wheel.id] = wheel.normalImpulse / dt;
+    if (wheel.id !== undefined) loads[wheel.id] = wheel.normalImpulse / dt;
   }
 
   return {

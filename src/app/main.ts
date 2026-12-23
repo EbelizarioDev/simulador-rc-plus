@@ -352,7 +352,7 @@ export function startViewer(host: FrameHost): void {
     return;
   }
 
-  flight.obstacleTest = (before,after) => viewer.fields.obstacles.contact(before,after,viewer.airframe.dimensions);
+  flight.obstacleTest = (before,after) => viewer.fields.obstacles.contacts(before,after,viewer.airframe.dimensions,flight.damage.lost);
   const panel = new CalibrationOverlay(calibrationElement, calibration);
 
   // Readings are independent choices, not mutually exclusive menus. The input menu is the calibration panel, which `I` and `Esc`

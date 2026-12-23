@@ -4,8 +4,8 @@ import {
 } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
 import type { ObstacleContact } from '../core/contact-damage';
-import type { DamageZone } from '../core/damage';
-import { vec3 } from '../core/frames';
+import { TIP_BREAK_FRACTION, type DamageZone, type LostPart } from '../core/damage';
+import { add, cross, dot, rotateBodyToWorld, rotateWorldToBody, sub, vec3, type Vec3 } from '../core/frames';
 import type { FlightState } from '../core/simulation';
 import type { AirframeDimensions } from './geometry';
 import { attitudeToThree } from './frame';
@@ -74,31 +74,59 @@ function readMesh(mesh: Mesh, label:string, emit:(solid:Solid)=>void): void {
 
 /** Local axes are forward, up and right. Keep the space between the wheels,
  * below the tips and above the tail empty, even in a bank. */
-function airframeBoxes(d:AirframeDimensions) {
-  const boxes: {zone:DamageZone; box:Box3}[] = [];
-  const add = (zone:DamageZone,x:number,y:number,z:number,w:number,h:number,span:number) =>
-    boxes.push({zone,box:new Box3().setFromCenterAndSize(new Vector3(x,y,z),new Vector3(w,h,span))});
+type Part = { zone:DamageZone; box:Box3; part?:LostPart|undefined; /** The whole remaining panel it belongs to. */ panel:Box3 };
+function airframeBoxes(d:AirframeDimensions, lost:readonly LostPart[] = []): Part[] {
+  const boxes: Part[] = [];
+  const add = (zone:DamageZone,x:number,y:number,z:number,w:number,h:number,span:number,part?:LostPart) => {
+    if (part && lost.includes(part)) return;
+    const box = new Box3().setFromCenterAndSize(new Vector3(x,y,z),new Vector3(w,h,span));
+    boxes.push({zone,box,part,panel:box});
+  };
   const { wing, tailplane, fin, gear, propeller, noseX, tailX, fuselageWidth:w, fuselageHeight:h } = d;
-  for (const p of [wing,tailplane]) {
-    add(p===wing?'wing':'tail',p.leadingEdgeX-p.rootChord/2,p.midPlaneY,0,p.rootChord,p.thickness,p.span);
-  }
+  // One box per piece that can come off, over the panel that remains of the wing or the tailplane.
+  const pieces = (zone:DamageZone,p:typeof wing|typeof tailplane,cuts:readonly [LostPart,number,number][]) => {
+    const first = boxes.length;
+    for (const [part,from,to] of cuts) {
+      if (part==='leftTip' && lost.includes('leftWing') || part==='rightTip' && lost.includes('rightWing')) continue;
+      add(zone,p.leadingEdgeX-p.rootChord/2,p.midPlaneY,(from+to)*p.span/4,p.rootChord,p.thickness,(to-from)*p.span/2,part);
+    }
+    const panel = new Box3();
+    for (const piece of boxes.slice(first)) {
+      panel.union(piece.box);
+      piece.panel = panel;
+    }
+  };
+  const cut = TIP_BREAK_FRACTION;
+  pieces('wing',wing,[['leftTip',-1,-cut],['leftWing',-cut,0],['rightWing',0,cut],['rightTip',cut,1]]);
+  pieces('tail',tailplane,[['leftStabilizer',-1,0],['rightStabilizer',0,1]]);
   add('tail',fin.leadingEdgeX-fin.rootChord/2,fin.baseY+fin.height/2,0,fin.rootChord,fin.height,fin.thickness);
   add('motorMount',(noseX+tailX)/2,0,0,d.length,h*.52,w*.5);
   add('motorMount',0,wing.midPlaneY*.24,0,d.length*.38,h,w);
   // Approximate the swept propeller disc with two overlapping rectangles.
   for (const scale of [.62,1]) add('propeller',propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
   for (const side of [-1,1]) {
-    add('gear',gear.mainStationX,gear.axleY,side*gear.halfTrack,2*gear.wheelRadius,2*gear.wheelRadius,gear.wheelWidth);
+    add('gear',gear.mainStationX,gear.axleY,side*gear.halfTrack,2*gear.wheelRadius,2*gear.wheelRadius,gear.wheelWidth,
+      side<0?'mainLeft':'mainRight');
   }
-  add('gear',gear.thirdStationX,gear.thirdAxleY,0,2*gear.thirdWheelRadius,2*gear.thirdWheelRadius,gear.thirdWheelWidth);
+  add('gear',gear.thirdStationX,gear.thirdAxleY,0,2*gear.thirdWheelRadius,2*gear.thirdWheelRadius,gear.thirdWheelWidth,
+    gear.thirdStationId);
   return boxes;
+}
+
+const none: readonly ObstacleContact[] = [];
+
+/** How fast the aircraft runs into a contact, m/s. */
+function closing({position,velocity,attitude,rates}:FlightState, {point,normal}:{point:Vec3;normal:Vec3}): number {
+  const arm = rotateWorldToBody(attitude,sub(point,position));
+  return -dot(add(velocity,rotateBodyToWorld(attitude,cross(rates,arm))),normal);
 }
 
 export class FieldObstacles {
   private readonly cells = new Map<number,Solid[]>();
   private readonly moving: {root:Object3D;label:string;reach:number}[] = [];
   private dimensions?:AirframeDimensions;
-  private boxes: ReturnType<typeof airframeBoxes> = [];
+  private lost: readonly LostPart[] | undefined;
+  private boxes: readonly Part[] = [];
   private readonly candidates: Solid[] = [];
   private readonly from = new Vector3();
   private readonly to = new Vector3();
@@ -107,6 +135,7 @@ export class FieldObstacles {
   private readonly inverse = new Matrix4();
   private readonly triangle = new Triangle();
   private readonly body = new OBB();
+  private readonly panel = new OBB();
   private readonly temp = new Vector3();
   private readonly closest = new Vector3();
   private readonly partBounds = new Box3();
@@ -139,7 +168,13 @@ export class FieldObstacles {
     return this.contact(before,after,d)?.label;
   }
 
+  /** The first contact of the step: the frame of a goal before its net. */
   contact(before:FlightState, after:FlightState, d:AirframeDimensions): ObstacleContact | undefined {
+    return this.contacts(before,after,d)[0];
+  }
+
+  /** Everything the first part of the step to touch anything touches, at most once per airframe box. */
+  contacts(before:FlightState, after:FlightState, d:AirframeDimensions, lost?:readonly LostPart[]): readonly ObstacleContact[] {
     const a=before.position,b=after.position;
     this.from.set(a.x,-a.z,a.y);
     this.to.set(b.x,-b.z,b.y);
@@ -155,10 +190,11 @@ export class FieldObstacles {
       if (this.area.distanceToPoint(part.root.position)>part.reach) continue;
       part.root.traverseVisible(node=>{if (node instanceof Mesh) readMesh(node,part.label,this.consider);});
     }
-    if (!this.candidates.length) return;
-    if (d!==this.dimensions) {
-      this.boxes = airframeBoxes(d);
+    if (!this.candidates.length) return none;
+    if (d!==this.dimensions || lost!==this.lost) {
+      this.boxes = airframeBoxes(d,lost);
       this.dimensions = d;
+      this.lost = lost;
     }
     // Cover the complete 4 ms step, subdividing fast passes to bound the
     // excess at diagonal corners. Rotation padding covers both endpoints.
@@ -172,52 +208,68 @@ export class FieldObstacles {
       this.inverse.copy(this.matrix).invert();
       const delta = this.temp.subVectors(this.to,this.from).applyQuaternion(this.orientation.invert());
       delta.set(Math.abs(delta.x),Math.abs(delta.y),Math.abs(delta.z)).addScalar(turn).multiplyScalar(.5/n);
-      let net: ObstacleContact | undefined;
-      for (const {zone,box} of this.boxes) {
+      const frame: ObstacleContact[] = [], nets: ObstacleContact[] = [];
+      for (const {zone,part,box,panel} of this.boxes) {
         this.swept.copy(box).expandByVector(delta);
         this.partBounds.copy(this.swept).applyMatrix4(this.matrix);
         this.body.fromBox3(this.swept);
         this.body.center.applyMatrix4(this.matrix);
         this.body.rotation.setFromMatrix4(this.matrix);
+        let solidHit: ObstacleContact | undefined, netHit: ObstacleContact | undefined, fastest = -Infinity;
         for (const solid of this.candidates) {
           if (!this.partBounds.intersectsBox(solid.bounds) || !this.touches(solid.shape)) continue;
           // The net ends inside the frame. Report the post or crossbar at a seam.
-          if (solid.label !== solids.footballNets) return this.describe(solid,zone);
-          net = this.describe(solid,zone);
+          this.panel.fromBox3(this.swept.copy(panel).expandByVector(delta));
+          this.panel.center.applyMatrix4(this.matrix);
+          this.panel.rotation.copy(this.body.rotation);
+          this.swept.copy(box).expandByVector(delta);
+          const found = this.describe(solid,zone,part);
+          if (solid.label === solids.footballNets) { netHit ??= found; continue; }
+          // Of the faces of a trunk or a corner, the one the piece is running into.
+          const approach = closing(after,found);
+          if (approach > fastest) { fastest = approach; solidHit = found; }
         }
+        if (solidHit) frame.push(solidHit);
+        else if (netHit) nets.push(netHit);
       }
-      if (net) return net;
+      if (frame.length || nets.length) return frame.length ? frame : nets;
     }
+    return none;
   }
 
-  private describe({label,shape}:Solid, zone:DamageZone): ObstacleContact {
+  private describe({label,shape}:Solid, zone:DamageZone, part?:LostPart): ObstacleContact {
     const normal = new Vector3();
     const point = new Vector3();
     if (shape instanceof OBB) {
       // Choose the obstacle face with least penetration, accounting for the
-      // rotated part's extent. A wingtip sliding along a wall hits its side.
-      const offset = this.body.center.clone().sub(shape.center);
+      // rotated panel's extent. A wingtip sliding along a wall hits its side, and
+      // the cut between two pieces of one wing is not a face to push on.
+      const offset = this.panel.center.clone().sub(shape.center);
       const axis = new Vector3();
       const local = new Vector3();
-      const inverse = this.body.rotation.clone().transpose();
+      const inverse = this.panel.rotation.clone().transpose();
       let least = Infinity;
       for (let i=0;i<3;i++) {
         axis.setFromMatrix3Column(shape.rotation,i);
         local.copy(axis).applyMatrix3(inverse);
         local.set(Math.abs(local.x),Math.abs(local.y),Math.abs(local.z));
-        const depth = shape.halfSize.getComponent(i)+local.dot(this.body.halfSize)-Math.abs(offset.dot(axis));
-        if (depth < least) { least=depth; normal.copy(axis); }
+        const depth = shape.halfSize.getComponent(i)+local.dot(this.panel.halfSize)-Math.abs(offset.dot(axis));
+        if (depth < least) { least=depth; normal.copy(axis).multiplyScalar(offset.dot(axis)<0?-1:1); }
       }
       shape.clampPoint(this.body.center,point);
     } else if (shape instanceof Triangle) {
       shape.getNormal(normal);
       shape.closestPointToPoint(this.body.center,point);
+      // A sheet has two sides: push toward the one the aircraft comes from.
+      if (this.closest.setFromMatrixPosition(this.matrix).sub(point).dot(normal) < 0) normal.negate();
     } else {
       this.body.clampPoint(shape.center,point);
-      normal.subVectors(point,shape.center).divide(shape.radii).divide(shape.radii).normalize();
+      normal.subVectors(point,shape.center);
+      if (normal.lengthSq() < 1e-12) normal.subVectors(this.body.center,shape.center);
+      normal.divide(shape.radii).divide(shape.radii).normalize();
     }
     const ned = (p:Vector3) => vec3(p.x,p.z,-p.y);
-    return {label,zone,normal:ned(normal),point:ned(point)};
+    return {label,zone,normal:ned(normal),point:ned(point),...(part && {part})};
   }
 
   private touches(shape:Solid['shape']): boolean {

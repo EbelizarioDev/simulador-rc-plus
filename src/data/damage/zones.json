@@ -3,13 +3,13 @@
     "thresholdJ": 0.18,
     "critical": false,
     "degradation": { "liftLoss": 0.4, "extraCd0": 0.025 },
-    "assumption": "Provisional: rigid tips at three quarters of the mean chord behind the leading edge; load threshold and symmetric lift loss approximate local tip damage until measured."
+    "assumption": "Provisional: rigid tips at three quarters of the mean chord behind the leading edge; load threshold and symmetric lift loss approximate local tip damage until measured. Once a tip or a wing is off, its one-sided force replaces the symmetric loss."
   },
   "gear": {
     "thresholdJ": 1.25,
     "critical": false,
     "degradation": { "extraRollingResistance": 0.1, "steeringLoss": 0.75 },
-    "assumption": "Provisional: hard landings bend the gear; no wheel detachment or suspension. Calibrate with hard-drop and rollout trials."
+    "assumption": "Provisional: hard landings bend the gear, and at full severity the wheel under the hit comes off (`contact-damage.ts`); no suspension. Calibrate with hard-drop and rollout trials."
   },
   "motorMount": {
     "thresholdJ": 0.6,
@@ -27,6 +27,6 @@
     "thresholdJ": 0.15,
     "critical": false,
     "degradation": { "elevatorLoss": 0.35, "rudderLoss": 0.35 },
-    "assumption": "Provisional, and only on an airframe that declares a tail hard point: the strike is scored at that point (the aft-most, lowest point of the fuselage tail cap today, 0.0148 m below the CG and 0.6079 m behind it), through the full inertia tensor, which gives that point 0.0693 kg of effective mass and so 0.15 J at a normal approach of 2.08 m/s. A takeoff rotation drives the point down at about 0.36 m/s (a 0.6 rad/s pitch rate on a 0.6 m arm), 0.0045 J, so rotating the model onto its tail cannot damage it; arriving on it from a real over-rotation or a tail-first landing does. What the damage costs is control effectiveness — a bent elevator or rudder hinge line — 35 % of each at full severity, the same order as the wing's 40 % and on the same provisional footing; no debris, no departing surface, no stationary CG. Settled by tail-drop trials on the owner's airframe: the height at which the aft fuselage dents, and the throw and free play the elevator and rudder lose afterwards."
+    "assumption": "Provisional, and only on an airframe that declares a tail hard point: the strike is scored at that point (the aft-most, lowest point of the fuselage tail cap today, 0.0148 m below the CG and 0.6079 m behind it), through the full inertia tensor, which gives that point 0.0693 kg of effective mass and so 0.15 J at a normal approach of 2.08 m/s. A takeoff rotation drives the point down at about 0.36 m/s (a 0.6 rad/s pitch rate on a 0.6 m arm), 0.0045 J, so rotating the model onto its tail cannot damage it; arriving on it from a real over-rotation or a tail-first landing does. What the damage costs is control effectiveness — a bent elevator or rudder hinge line — 35 % of each at full severity, the same order as the wing's 40 % and on the same provisional footing; the CG stays put. An obstacle can take off half the tailplane, and that replaces this loss. Settled by tail-drop trials on the owner's airframe: the height at which the aft fuselage dents, and the throw and free play the elevator and rudder lose afterwards."
   }
 }
