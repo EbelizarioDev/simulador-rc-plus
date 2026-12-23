@@ -40,6 +40,8 @@ En el **Taller**, el Ranger tiene tres versiones: 850, 1220 y 1800 mm. La peque�
 | Estructura | La **Balsa** es más ligera y ágil, pero aguanta menos golpes que la espuma. |
 | Motor | El **Eléctrico** responde al instante. El **Nitro** tiene más fuerza y pesa más; no está en el de 850 mm. |
 
+El Mustang tiene además **Depósitos**: un par bajo las alas, sin combustible, que pesan y frenan un poco.
+
 La Super Cub y el Cub clásico vienen con motor eléctrico y también admiten nitro. El Acrobático viene con nitro. El T-28 tiene un solo motor, eléctrico con sonido radial.
 
 Las barras comparan crucero, pérdida, empuje, alabeo y peso entre todos los aviones, y junto a cada cifra aparece la diferencia con esa misma versión de serie, por ejemplo **−0,13 kg** con balsa. **Volver a las piezas de serie** deshace los cambios. Cada versión conserva sus piezas y su color hasta que cierras la página. **De fábrica**, el primer color, recupera la pintura original. Las lecciones, la escuela y las salas usan el Ranger 1220 de serie y al salir te devuelven tu avión. Los récords de las misiones son de cada avión con sus piezas.
@@ -87,3 +89,19 @@ Las proporciones se basan en el [manual del Accord Coupé 1999, página 295](htt
 Después del Acrobático, la siguiente flecha del **Taller** elige **Cub clásico · 1300 mm**. Es amarillo, de rueda de cola y sin flaps. Dale tiempo para acelerar y tira de profundidad con suavidad. En crucero vuela a unos 39 km/h.
 
 Con otra flecha llegas al **Warbird T-28 · 1400 mm**. Comprueba los flaps en **Inspeccionar → Mandos**. El tren triciclo permanece extendido. En crucero vuela a unos 70 km/h. Ambos se pueden usar en vuelo libre y en Misiones.
+
+## El Mustang y su tren retráctil
+
+La última flecha del **Taller** elige el **Mustang P-51D**, en 1450 y 800 mm. En **Decoración** hay cinco, las mismas en los dos tamaños: **Duchess Arlene**, la de fábrica, **Big Beautiful Doll**, **Petie 2nd**, **Old Crow** y **Kimberly Kaye**. Cambiarla no reinicia el vuelo.
+
+El de 1450 mm es rápido y pesado, con flaps y tren retráctil. El de 800 mm es ligero, de tren fijo y sin flaps.
+
+1. Alinea el avión con la pista y acelera a fondo. Corrige con **A** y **D**: es de rueda de cola.
+2. A unos 45 km/h tira con suavidad y deja que suba.
+3. Pulsa **,** (coma) o el botón **Tren abajo**. Las ruedas se pliegan hacia dentro en 4 segundos y el avión gana velocidad. En tierra el tren no se recoge.
+4. Antes de la final pulsa otra vez y espera a leer **Tren abajo**. Si bajas despacio y cerca del suelo con el tren arriba, un aviso te lo recuerda.
+5. Pon los flaps, entra a unos 45–50 km/h y toca con las ruedas principales.
+
+Si olvidas el tren, el avión se arrastra sobre la panza: se rompe la hélice y el resto suele aguantar. Con el avión en la panza el tren no puede levantarlo; pulsa **R** para volver a la pista con las ruedas abajo.
+
+El de 800 mm no lleva luces, porque su ficha no las menciona. El de 1450 mm tiene luces de navegación y un faro en el ala izquierda.

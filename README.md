@@ -1,6 +1,6 @@
 # Simulador RC Plus
 
-Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
+Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-18 Super Cub 1700, el Acrobático 2000, el Cub clásico de 1300 mm, el Warbird T-28 de 1400 mm, el Mustang P-51D de 1450 y 800 mm y otros dos tamaños del Ranger, de 850 y 1800 mm, con la simulación física original de 250 Hz.
 
 [Abrir en GitHub Pages](https://ebelizariodev.github.io/simulador-rc-plus/) · [Guía de mandos y novedades](docs/primer-vuelo.md) · [Plan de Plus](docs/plan-plus.md) · [Estado del desarrollo](odd/HANDOFF.md) · [Validación](docs/validacion-plus.md)
 
@@ -12,7 +12,7 @@ Fork local de `simulador-rc` desde `cd5a493`. Incluye el Ranger V2 1220, el PA-1
 - Cada piloto elige sus controles. Hay ocho plazas y un color por plaza. Si el color ya está en uso, la sala asigna otro y lo indica antes de volar. Los aviones que no son Ranger conservan su pintura y la sala les da un color para la etiqueta y el mapa.
 - Busca el número, el nombre y la distancia sobre cada compañero, o su color en el mapa. En **Sala** ves qué avión vuela cada piloto y puedes enviar avisos de pista, copiar la invitación y salir.
 - El contacto entre aviones puede romper ambos en vuelo o durante el rodaje. Un golpe fuerte contra el suelo también puede separar las piezas. **R** devuelve el avión a su posición de salida. El servidor compara trayectorias en intervalos de tiempo compartidos. La calidad de la conexión y la frecuencia de cuadros afectan la precisión. Las piezas sueltas son visuales y no causan daños posteriores. Si un avión pierde una punta, un ala o una rueda, los demás pilotos lo ven sin ella. Quien entra después lo ve igual, sin los restos en el suelo.
-- Las salas aceptan todos los aviones, siempre con sus piezas de serie. El avión se elige antes de entrar y no cambia dentro de la sala. Al salir recuperas tu avión con sus piezas y su color.
+- Las salas aceptan todos los aviones, siempre con sus piezas de serie. El avión se elige antes de entrar y no cambia dentro de la sala. Al salir recuperas tu avión con sus piezas y su color. El Mustang se elige con su decoración, y los demás ven cómo sube y baja el tren.
 - Pulsa **Aspecto de tu piloto** antes de entrar para elegir cómo se ve tu figura. Cada plaza tiene su propia estación: ahí ves a los demás pilotos, con su aspecto, desde que entran en la sala, aunque aún no hayan sacado el avión. Siguen a su avión con la mirada y no son obstáculos. Si alguien mueve a su piloto con **K**, los demás lo siguen viendo en su estación.
 - En **Guamúchil** los pilotos están de pie, uno al lado del otro, delante de las gradas y fuera de su techo. Los aviones salen frente a ellos y ruedan en línea recta hasta la cancha. En **Sala → Salir desde** puedes elegir **Cancha**.
 - **Volar solo** conserva las lecciones y todos los aviones. En el HTML portátil puedes cambiar la pintura del Ranger sin conexión. El botón **Multijugador** abre Sites y requiere internet.
@@ -66,6 +66,7 @@ Para revisar el Ranger abre el taller con **H**, pulsa **Inspeccionar** y elige 
 | Volar con motor eléctrico | La batería pierde algo de fuerza en el último 20 % y, al agotarse, el motor se corta. **R** la carga. |
 | Probar una parada de motor | **Práctica → Ajustes → Combustible o batería al salir → Casi vacío**. El avión sale con un 10 %: algo menos de un minuto a fondo con nitro y unos 20 s con batería. |
 | Usar los flaps | **F** o el botón **Flaps** en la Super Cub, el T-28, el Ranger de 1800 mm y los Ranger con kit. Tardan unos 2 segundos en extenderse, levantan el morro y frenan el avión. |
+| Subir y bajar el tren | **,** (coma) o el botón **Tren abajo**, que también dice dónde está. Solo en el Mustang de 1450 mm. Tarda 4 segundos, no se recoge en tierra y sin ruedas se aterriza de panza: se rompe la hélice. |
 | Volar de noche | **Práctica → Campo → Luz del día → Noche**. Las balizas marcan los bordes de la pista, así que puedes despegar y aterrizar con cualquier avión. Al elegirla se encienden las luces del avión. **Q** o el botón **Luces**, en la flecha superior derecha, las apaga y las enciende, también de día. Los Ranger de 850 y 1800 mm y la Super Cub llevan focos que alumbran el campo. El de 1800 mm lleva además luces de navegación y estrobos; la Super Cub, el Cub clásico, el T-28 y el Acrobático, luces de navegación. El Ranger de 1220 mm no tiene luces y el botón lo indica. Un foco se apaga si se rompe el ala que lo lleva. En una sala, cada piloto elige su propia luz del día. Durante una lección no se pueden cambiar. |
 | Orientarse | El mapa sigue el norte, la franja representa la pista y la flecha amarilla el avión. La distancia se mide desde la salida. La flecha verde indica hacia dónde sopla el viento horizontal. **G** cambia el viento. |
 | Practicar emergencias | **Y** corta el motor en vuelo libre y lo devuelve a la posición actual de las palancas. En **Práctica → Fallos** hay además motor limitado al 35 %, alerones bloqueados y planeo desde 21 m con corte a los 3 s. La repetición y el CSV marcan cada cambio. |
@@ -235,6 +236,7 @@ constants so they can be changed in one place.
 | `LEFT` / `RIGHT` | aileron left / right (roll) |
 | `A` / `D` | rudder left / right (yaw, and the nose wheel on the strip) |
 | `F` | flaps: clean, then each setting the aircraft declares, then clean again |
+| `,` | gear up / down, on the aircraft whose gear folds (the Mustang 1450); refused on the ground |
 | `B` | brakes on / off (ramps to the full pedal) |
 | `G` | wind and seeded gusts on / off |
 | `N` | drop a saquito during the bag-drop mission |
@@ -394,7 +396,7 @@ recorded as `unmodelled` in the data files, not faked.
 
 `src/data/config/powerplants.ts` says which engines an airframe takes and fits one to its data file
 (`applyPowerplant`). The Ranger 1220 and 1800 and both Cubs come electric and take nitro. The
-Acrobático comes with nitro and takes electric. The Ranger 850 and the T-28 are electric only. Every
+Acrobático comes with nitro and takes electric. The Ranger 850, the T-28 and both Mustangs are electric only. Every
 figure below is provisional; nothing was measured. See `docs/adr/0009-engine-and-fuel-state.md`.
 
 - **Electric** answers at once and weighs the same all flight. The battery gives its full thrust for
