@@ -20,10 +20,10 @@ import type { Aircraft, PointMass, Sourced } from './aircraft';
 export type PowerKind = 'electric' | 'nitro';
 
 /** What the engine sounds like. Data, so two models of one kind can differ. */
-export type EngineVoice = 'outrunner' | 'two-stroke' | 'four-stroke' | 'aerobatic' | 'radial';
+export type EngineVoice = 'outrunner' | 'two-stroke' | 'four-stroke' | 'aerobatic' | 'radial' | 'fan';
 
 export const ENGINE_VOICES: readonly EngineVoice[] = [
-  'outrunner', 'two-stroke', 'four-stroke', 'aerobatic', 'radial',
+  'outrunner', 'two-stroke', 'four-stroke', 'aerobatic', 'radial', 'fan',
 ];
 
 export interface PowerplantParams extends Sourced {
@@ -209,9 +209,10 @@ export function runEngine(
     ? before
     : { used, flooded };
   if (!running) return { engine, output: 0, lag: 1 };
+  const lag = throttle > share ? 1 + (power.idleLagFactor - 1) * (1 - share) : 1;
   if (!nitro && used > BATTERY_SAG_FROM) {
     const late = (used - BATTERY_SAG_FROM) / (1 - BATTERY_SAG_FROM);
-    return { engine, output: 1 - power.lateThrustLoss * late * late, lag: 1 };
+    return { engine, output: 1 - power.lateThrustLoss * late * late, lag };
   }
-  return { engine, output: 1, lag: throttle > share ? 1 + (power.idleLagFactor - 1) * (1 - share) : 1 };
+  return { engine, output: 1, lag };
 }

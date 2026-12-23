@@ -1142,6 +1142,7 @@ describe('the aircraft registry', () => {
       'extra-300-2000',
       'j3-1300',
       't28-1400',
+      'f16-64',
       'ranger-850',
       'ranger-1800',
     ]);
@@ -1194,7 +1195,10 @@ describe('the aircraft registry', () => {
     const trojan = nextAircraft(j3);
     expect(trojan.id).toBe('t28-1400');
     expect(aircraftLabel(trojan.aircraft)).toBe('Warbird T-28 · 1400 mm');
-    const small = nextAircraft(trojan);
+    const jet = nextAircraft(trojan);
+    expect(jet.id).toBe('f16-64');
+    expect(aircraftLabel(jet.aircraft)).toBe('F-16');
+    const small = nextAircraft(jet);
     expect(small.id).toBe('ranger-850');
     expect(aircraftLabel(small.aircraft)).toBe('Ranger · 850 mm');
     const large = nextAircraft(small);
