@@ -29,7 +29,7 @@
   },
   "pointMasses": {
     "provenance": "estimated",
-    "assumption": "Seven corresponding masses scaled by weight and offsets by span and length. Inertias uncertain by 25 percent pending pendulum tests.",
+    "assumption": "Seven corresponding masses scaled by weight and offsets by span and length, except the motor, which stands behind the propeller of the three-view, and the battery, moved forward to keep the CG at its station. Inertias uncertain by 25 percent pending pendulum tests.",
     "items": [
       {
         "label": "wingLeft",
@@ -180,7 +180,7 @@
   },
   "gear": {
     "provenance": "estimated",
-    "assumption": "Wide carbon arch and tailwheel. Stations scaled by span with added prop clearance. Allow 15 percent on lengths, 30 percent on friction and brake torque pending taxi test.",
+    "assumption": "Wide carbon arch and tailwheel. Stations scaled by span with added prop clearance; the tail wheel under the rudder as on the three-view, and a track a fifth wider than scale to stay easy on the ground. Allow 15 percent on lengths, 30 percent on friction and brake torque pending taxi test.",
     "layout": "taildragger",
     "mainWheelArmAheadOfCg": 0.1,
     "tailWheelArmBehindCg": 1.17,

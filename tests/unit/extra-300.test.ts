@@ -69,6 +69,19 @@ describe('avión deportivo acrobático de 2000 mm: datos de vuelo', () => {
     expect(ratio).toBeLessThan(2);
   });
 
+  it('rechaza una estela de hélice o una placa plana sin sentido', () => {
+    const broken = (group: string, key: string, value: unknown) => {
+      const raw = JSON.parse(RAW);
+      (group === 'propwash' ? raw.slipstream.propwash : raw[group])[key] = value;
+      return () => validateAircraft(raw);
+    };
+    expect(broken('propwash', 'elevatorImmersion', 1.2)).toThrow(/propwash elevatorImmersion must be inside 0..1/);
+    expect(broken('propwash', 'aileronImmersion', undefined)).toThrow(/propwash aileronImmersion must be inside 0..1/);
+    expect(broken('propwash', 'torquePerNewtonM', -0.1)).toThrow(/propwash torquePerNewtonM must be non-negative/);
+    expect(broken('propwash', 'assumption', '')).toThrow(/"propwash" is estimated but states no assumption/);
+    expect(broken('lift', 'flatPlateNormalCoefficient', 0)).toThrow(/flatPlateNormalCoefficient must be positive/);
+  });
+
   it('tiene una velocidad de pérdida plausible de 9 a 11 m/s a 1 g', () => {
     const aircraft = load();
     expect(aircraft.mass.allUpMass).toBeGreaterThanOrEqual(5.3);
