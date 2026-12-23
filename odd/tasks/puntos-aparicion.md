@@ -9,10 +9,14 @@ S4. «en multijugador debemos de hacer una verificación para no spawnear dos av
 S5. Escuela, misiones, prácticas y carrera conservan su salida propia. Sin elegir nada, el avión sale donde salía.
 
 ## Tasks
-T1 S1-S3, S5 · inline · puntos por campo, reinicio y selector · commit pendiente · Risk: item 3 (reinicio compartido)
-T2 S4 · inline · salas sin puntos repetidos · commit pendiente · Risk: item 4 (dos pilotos a la vez)
-T3 S1-S5 · parent · verificación, HTML y notas · commit pendiente
+T1 S1-S3, S5 · inline · puntos por campo, reinicio y selector · hecho · Risk: item 3 (reinicio compartido)
+T2 S4 · inline · salas sin puntos repetidos · hecho, mismo commit que T1 · Risk: item 4 (dos pilotos a la vez)
+T3 S1-S5 · parent · verificación, HTML y notas · hecho, commit de cierre
 
 ## Log
 L1. Sigue, aquí son las 4:47.
 L2. Palabras completas del piloto sobre la idea en la sección 5 de docs/plan-plus.md. Sin confirmar: elegir en un mapa pequeño y recordar el último punto por campo.
+L3. «Una cosa, si se queda sin batería o sin combustible, el motor no se corta en ninguno de los 2, debe de hacerlo.» Reproducido: la batería nunca cortaba; con nitro el empuje cesaba, pero la lectura de motor seguía la palanca y también la hélice y el sonido a mucha velocidad. Corregido en ba9f523. Vuelo con carga idéntico a la referencia.
+L4. Salas: el lugar depende del número de piloto, único en el servidor, sin cambios en el servidor ni en la base de datos. Si alguien está parado encima, se usa el lugar propio de la otra zona. La carrera conserva sus lugares.
+L5. Prueba con dos navegadores y el servidor local: pista en (0, -1,6) y (0, 1,6), estaciones en (-12, -8,2) y (-4, -8,2). Capturas en build/revision/aparicion.
+L6. TypeScript, servidor 11/11 y suite: 2140 aprobadas, 3 omitidas. Revisor independiente sin bloqueos; aviso menor: con cuatro aviones parados justo en los lugares de reserva, una sala podría repetir punto. HTML idéntico al probado, SHA-256 0f816dbabeca820f8934e81a53f80c3819dc84d30d8a6cd24619b9d5bbb84257. Copia anterior en build/revision/pre-aparicion-zX3B/dist.

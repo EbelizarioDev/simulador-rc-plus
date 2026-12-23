@@ -4,6 +4,13 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**22 de diciembre de 2026 · Puntos de salida y corte del motor.** Rama `plus`, solo en local. Detalle en [puntos-aparicion](tasks/puntos-aparicion.md).
+
+- El motor se para al agotar batería o combustible en todos los aviones (`ba9f523`): empuje, hélice, sonido y lectura.
+- Ocho lugares de salida por campo, en el inicio y en Práctica → Campo; R vuelve al elegido (`95fb9aa`). En las salas, zona elegida y lugar propio según el número de piloto, sin cambios en el servidor. La carrera, las lecciones y las misiones conservan su salida.
+- TypeScript, 2140 pruebas aprobadas y 3 omitidas, 11 de servidor. Dos navegadores en una sala local. Revisión independiente sin bloqueos.
+- Prototipo en `dist/Simulador-RC-Plus.html`, copia anterior en `build/revision/pre-aparicion-zX3B/dist`. Pendiente del piloto: volarlo, mapa pequeño para elegir el punto, recordar el punto al cerrar, subir `plus` a GitHub y actualizar Sites. Su reloj va una hora por detrás del de esta máquina.
+
 **22 de diciembre de 2026 · Daños progresivos y silenciador nitro.** Rama `plus`, solo en local: la versión 4 de Sites es anterior. Detalle y pruebas en [danos-progresivos](tasks/danos-progresivos.md).
 
 - El daño depende de la velocidad perpendicular al obstáculo, la zona, el avión y el material (`0a79247`). El tren puede romperse sin destruir el avión. Umbrales provisionales, por ajustar con pilotos: en el Ranger de 1220 mm, daño de ala desde unos 3,6 m/s y destrucción hacia 11 m/s. El avión no rebota contra los objetos. El choque entre pilotos no cambia.
