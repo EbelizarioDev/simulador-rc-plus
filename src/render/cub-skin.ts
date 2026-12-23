@@ -1,6 +1,6 @@
 import { BufferAttribute, MeshStandardMaterial, Vector3, type Mesh } from 'three';
 
-import { cubMarkings } from './cub-markings';
+import { cubMarkings, cubSheet } from './cub-markings';
 import { cubBays } from './cub-wing';
 
 // All distances in metres. Moving surfaces carry the position of the neutral
@@ -15,6 +15,8 @@ const common = /* glsl */ `
   const vec3 aluminium = vec3(.399,.432,.456);
   const vec3 graphite = vec3(.047,.056,.066);
   const vec3 ink = vec3(.005,.007,.011);
+  const vec3 trim = vec3(.19,.205,.225);
+  const vec3 cowlGrey = vec3(.255,.285,.325);
   float edge(float d) {
     float w = max(fwidth(d)*.63,.000024);
     return smoothstep(-w,w,d);
@@ -25,41 +27,17 @@ const common = /* glsl */ `
     vec2 d = abs(p) - size + corner;
     return corner - length(max(d,0.)) - min(max(d.x,d.y),0.);
   }
-  float lineDist(vec2 p, vec2 a, vec2 b) {
-    vec2 ab = b-a;
-    return length(p-a-ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));
-  }
 `;
 
-const artwork = /* glsl */ `
-  // Hand-lettered N3817Z. The white keyline holds the figures against the ridges.
-  float registration(vec2 p) {
-    float cell = floor(p.x / .79);
-    vec2 q = vec2(mod(p.x,.79)-.395,p.y);
-    float d = 5.;
-    vec2 tl = vec2(-.245,.424), tr = vec2(.245,.424);
-    if (cell == 0.) {
-      d = min(lineDist(vec2(abs(q.x),q.y),tr,-tl),lineDist(q,tl,-tl));
-    } else if (cell == 1.) {
-      vec2 a = vec2(q.x,abs(q.y));
-      d = min(lineDist(a,tl,tr),lineDist(a,tr,vec2(.245,.04)));
-      d = min(d,lineDist(a,vec2(.245,.04),vec2(.12,0.)));
-      d = min(d,lineDist(a,vec2(.12,0.),vec2(-.14,0.)));
-    } else if (cell == 2.) {
-      d = abs(rounded(vec2(q.x,abs(q.y)-.212),vec2(.247,.212),.105));
-    } else if (cell == 3.) {
-      d = min(lineDist(q,vec2(.025,.424),vec2(.025,-.424)),lineDist(q,vec2(-.19,.245),vec2(.025,.424)));
-      d = min(d,lineDist(q,-tr,-tl));
-    } else if (cell == 4.) {
-      d = min(lineDist(q,tl,tr),lineDist(q,tr,vec2(-.135,-.424)));
-    } else if (cell == 5.) {
-      d = min(lineDist(vec2(q.x,abs(q.y)),tl,tr),lineDist(q,tr,-tr));
-    }
-    return min(.29,d);
-  }
+const glsl = (n: number) => n.toFixed(4);
+const { side, fin, label } = cubSheet;
+// Letter height of the registration, in metres.
+const LETTER = .0395;
 
-  vec3 emblem (vec2 point) {
-    return texture2D(markings,(point+vec2(32.,60.))/vec2(1024.,256.)).rgb;
+const artwork = /* glsl */ `
+  // The sheet is addressed in its own units; every drawing carries its own coverage.
+  vec4 decal(vec2 p) {
+    return texture2D(markings,p/vec2(${glsl(cubSheet.width)},${glsl(cubSheet.height)}));
   }
 `;
 
@@ -71,86 +49,87 @@ const body = /* glsl */ `
     paint = mix(yellow,blue,stroke(band,width)*spanMask(x,-.71,.237)*edge(z-.009));
     paint = mix(paint,ink,.85*stroke(band+width+.003,.001)*spanMask(x,-.675,.15)*edge(z-.015));
   } else {
-    // The eagle under the cabin is drawn 22 mm lower so its head clears the deeper glazing, as in
-    // the photos; behind the cabin the mountains and stripe keep their height beside the registration.
-    vec2 sidePrint = vec2(.160-x,.040-.022*smoothstep(-.07,.0,x)-y)*1000.;
-    float sideMask = spanMask(x,-.705,.167)*edge(z-.009)
-      * smoothstep(.004,.018,z-.018*smoothstep(-.56,-.10,x));
-    paint = mix(foam,emblem(sidePrint),sideMask);
-    // White cowling with a black sweep and a finer grey trim underneath.
-    float sweep = y-.011+.087*(x-.201);
-    float dash = spanMask(x-.53*sweep,.192,.267);
-    paint = mix(paint,graphite,stroke(sweep+.0005,.0079)*dash*edge(z-.041));
-    paint = mix(paint,ink,stroke(sweep,.0066)*dash*edge(z-.038));
+    // Matt grey cowl. It covers the top of the hood back to the windscreen; on the sides the
+    // white rises in one arc from the chin, round the tip of the dart and up to the hood corner.
+    float crown = .0345+.0175*pow(clamp((.285-x)/.111,0.,1.),.85);
+    vec2 arc = vec2(x-.166,max(0.,y-crown+.057))/vec2(.066,.0515);
+    float grey = min(length(arc)-1.,1.)*.055;
+    grey = min(max(grey,min(0.,y+.02)*.10+x-.232),x-.150);
+    paint = mix(paint,cowlGrey,edge(grey));
+    float dart = min(.0078-abs(y-.0035),min(.72*(.2350-x-.9*(y-.0005)),x-.170+.45*(y-.0035)));
+    dart = min(dart,.72*(.2350-x+1.1*(y-.0005)));
+    paint = mix(paint,foam,edge(dart+.0013)*edge(z-.036));
+    paint = mix(paint,ink,edge(dart)*edge(z-.036));
+    // Raven, mountains and stripe, cut along the lower corner of the fuselage.
+    float corner = .45*clamp(.0075+.0885*(x+.72),.0095,.066);
+    vec4 art = decal(vec2(${glsl(side.x)},${glsl(side.y)})+vec2(.160-x,.040-y)*${glsl(1000*side.scale)});
+    paint = mix(paint,art.rgb,art.a*edge(z-corner)*spanMask(x,-.70,.182));
   }
-  // Side glazing traced from the FMS kit side view (manual p. 3, fig. A) and the
-  // pilot's product photos, shifted 29 mm forward so it sits under this wing:
-  // sill 14 mm and head 81 mm above the thrust line, a slanted A-pillar, two
-  // door posts and a D-shaped rear window ending 130 mm aft of the CG, ahead of
-  // the trailing edge. The windscreen runs down to the hood. Above the head the
-  // wing saddle stays white.
-  float sideX = x - .065*(y-.048);
-  float side = min(y-.0145,.0805-y);
-  float bow = .130 - x + 2.14*(y-.015);
-  float quarter = .033-length(vec2(min(0.,x+.083)*.70,y-.0475));
-  float pane = min(min(side,bow),quarter);
-  float post = min(abs(sideX-.063),min(abs(sideX+.001),abs(sideX+.064)));
-  float aPillar = abs((x-.127)+.79*(y-.015))*.78;
-  pane = min(pane,min(post-.0034,aPillar-.0034));
-  pane = min(pane,z-.036);
-  float fwd = min(min(x-.077,.172-x),min(y-.044,.128-y));
-  float windscreen = min(fwd,.058-z-.127*(y-.067));
+  // The windscreen is everything ahead of a slanted pillar and above the hood, up to the
+  // wing. Behind the same pillar, three door panes and a D-shaped rear window that ends
+  // 130 mm aft of the CG. The sill is 14 mm above the thrust line (kit side view, manual
+  // p. 3, fig. A), and the posts lean aft as in the product photos.
+  float pillar = .835*(x-.130+.66*(y-.0145));
+  float hood = .754*(y-.0145-.872*(x-.131));
+  // Over the panes the roof stays black too, so the glass runs unbroken into the wing.
+  float windscreen = max(min(pillar-.0034,hood),min(y-.1125,x-.030));
+  float postX = x + .14*(y-.0145);
+  float post = min(abs(postX-.062),min(abs(postX+.002),abs(postX+.066)));
+  vec2 rear = vec2(min(0.,x+.068)/.062,y-.030);
+  rear.y /= rear.y > 0. ? .0845 : .0215;
+  float pane = min(min(y-.0145,.1085-y),min(-pillar-.0034,(1.-length(rear))*.055));
+  pane = min(min(pane,post-.0024),z-.036);
   float panes = max(pane,windscreen);
   glass = edge(panes);
-  vec3 glazing = mix(vec3(.003,.003,.005),vec3(.017,.021,.028),smoothstep(.02,.09,y));
-  glazing += vec3(.006,.006,.009)*stroke(x+.54*y+.066,.014);
-  glazing *= 1.-.47*stroke(panes-.0027,.001);
-  paint = mix(paint,foam,edge(panes+.0033)*spanMask(x,-.24,.2));
-  paint = mix(paint,ink,edge(panes+.0008));
+  vec3 glazing = mix(vec3(.003,.003,.005),vec3(.013,.015,.019),smoothstep(.02,.09,y));
+  // White surround, including the line where the hood meets the windscreen.
+  paint = mix(paint,foam,edge(panes+.0030)*spanMask(x,-.24,.2));
   paint = mix(paint,glazing,glass);
 
-  // Read left to right on both sides. The baseline follows the longeron.
-  vec2 label = vec2((x+.423)*sign(cubPoint.z),y-.018+.014*(x+.423));
-  float letters = registration(classicCub ? vec2(2.37+label.x/.022,(label.y+.021)/.022)
-    : vec2(2.37+(label.x-.07*label.y)/.039,label.y/.044));
-  float coverage = edge(z-.014)*(1.-smoothstep(.11,.8,length(fwidth(label))/.045));
-  if (!classicCub) paint = mix(paint,foam,coverage*edge(.109-letters));
-  paint = mix(paint,ink,coverage*edge(.078-letters));
+  // Read left to right on both sides. The baseline follows the rear stripe.
+  vec2 text = vec2((x+.337)*sign(cubPoint.z),-.0085-.0283*(x+.337)-y)/${glsl(LETTER)};
+  if (classicCub) text = vec2((x+.388)*sign(cubPoint.z),-.0035-.014*(x+.388)-y)/.022;
+  text += vec2(${glsl(label.width/2)},.5);
+  vec4 letters = decal(vec2(${glsl(label.x)},${glsl(label.y)})+text*${glsl(label.scale)});
+  float lettered = letters.a*edge(z-.007)*spanMask(text.x,-.28,${glsl(label.width+.2)})*spanMask(text.y,-.12,1.12);
+  if (classicCub) paint = mix(paint,ink,lettered*(1.-smoothstep(.02,.8,letters.r)));
+  else paint = mix(paint,letters.rgb,lettered);
 
-  float cowl = x-.188+.04*y;
-  float chin = edge(-y-.050)*edge(cowl-.004);
-  if (!classicCub) paint = mix(paint,vec3(.34,.35,.38),chin);
-  paint = mix(paint,ink,stroke(cowl,.00096) + stroke(x-.258,.00062)*.46);
-  float lip = rounded(vec2(z-.040,y+.008),vec2(.015,.014),.0065);
-  paint = mix(paint,graphite,edge(lip+.0015)*edge(x-.278));
-  paint = mix(paint,ink,edge(lip)*edge(x-.277));
-  float vent = rounded(vec2(x-.226,y+.047),vec2(.022,.006),.003);
-  paint = mix(paint,graphite,edge(vent)*edge(z-.016)*edge(.035-z));
-  paint = mix(paint,aluminium,.45*edge(vent)*edge(.035-z)*stroke(fract(x*155.)-.5,.12));
-  // Upper hatch and cooling slots.
-  float hatch = rounded(vec2(x-.077,z),vec2(.090,.046),.01);
-  paint = mix(paint,graphite,stroke(hatch,.00071)*edge(y-.108));
-  float latch = rounded(vec2(x-.213,z-.019),vec2(.008,.004),.003);
-  paint = mix(paint,ink,edge(latch)*edge(y-.025));
-  float stud = length(vec2(x-.196,abs(y+.008)-.024));
-  paint = mix(paint,graphite,edge(.002-stud)*edge(z-.043));
+  // Smooth cowl: only the nose-piece seam, and two dark oval intakes beside the spinner.
+  paint *= 1.-.38*stroke(x-.258+.05*y,.0004);
+  if (classicCub) paint = mix(paint,ink,.8*stroke(x-.188+.04*y,.0007));
+  vec2 mouth = vec2(z-.0392,y+.004)/vec2(.0145,.0132);
+  float intake = (1.-pow(pow(abs(mouth.x),2.6)+pow(abs(mouth.y),2.6),1./2.6))*.0125;
+  float front = edge(x-.2655);
+  paint *= 1.-.30*edge(intake+.0011)*front;
+  // The far wall catches a little light, so the opening reads as a hole and not as paint.
+  vec3 hole = mix(vec3(.004,.0045,.005),vec3(.045,.05,.056),
+    smoothstep(.25,1.,mouth.x)*smoothstep(.6,-.6,mouth.y));
+  paint = mix(paint,hole,edge(intake)*front);
+  paint = mix(paint,ink,edge(.0252-length(vec2(z,y)))*edge(x-.279));
 `;
 
 const wing = /* glsl */ `
-  // Black leading-edge tape follows the curved tips instead of falling off the end.
+  // Black leading-edge tape, 36 mm wide. Round the tips the distance is taken square to
+  // the edge and the tape narrows to a point before the tip turns aft.
   float radius = .109;
-  float tip = max(0.,z-.741);
-  float leading = .0825 - radius + sqrt(max(0.,radius*radius - tip*tip));
-  float fore = leading-x;
+  vec2 tip = vec2(x-(.0825-radius),max(0.,z-.741));
+  float fore = tip.y > 0. ? radius-length(tip) : .0825-x;
+  float turn = tip.x > 0. ? tip.y/length(tip) : 1.;
+  float band = .036*(1.-.97*turn*turn*turn);
   float rib = abs(fract((z-.034)/.066)-.5)*.066;
   float ribbed = spanMask(z,.069,.765)*spanMask(x,-.163,.041);
   paint *= 1. - ribbed * (.064*stroke(rib,.00072)+.031*stroke(rib,.0023));
   if (classicCub) paint = mix(paint,blue,stroke(z-.703-.065*x,.0024));
   else {
-    paint = mix(paint,ink,edge(.024-fore));
-    paint = mix(paint,graphite,stroke(fore-.029,.0012));
+    // Cut to a point, so it doesn't end in a square block on the tip's edge.
+    float ahead = tip.y > 0. ? edge(tip.x-2.6*abs(y-.1285)) : 1.;
+    paint = mix(paint,ink,edge(band-fore)*ahead);
+    paint = mix(paint,trim,stroke(fore-band-.0062,.0014*(1.-.6*turn))*ahead);
+    // The white joint where each panel meets the windscreen and the centre section.
+    paint = mix(paint,foam,stroke(z-.0685,.0021)*edge(.047-fore));
     float mould = abs(fract((z-.011)/.018)-.5)*.018;
-    paint += vec3(.008)*stroke(mould,.00083)*spanMask(fore,.010,.016)*spanMask(z,.062,.74);
+    paint += vec3(.008)*stroke(mould,.00083)*spanMask(fore,.018,.024)*spanMask(z,.072,.74);
   }
   float hinge = z < ${cubBays.split} ? -.09456 : -.09956;
   float gap = stroke(x-hinge,.0008)*spanMask(z,.067,.741);
@@ -163,17 +142,14 @@ const wing = /* glsl */ `
   paint = mix(paint,graphite,stroke(plate,.00057)*underside);
   float fastener = length(vec2(abs(x+.014)-.026,fitting-.012));
   paint = mix(paint,ink,edge(.0017-fastener)*underside);
-  float backingPlate = rounded(vec2(x+.053,z-.067),vec2(.024,.018),.002);
-  paint *= 1.-.135*edge(backingPlate)*edge(y-.135);
-  paint = mix(paint,aluminium,edge(.003-length(vec2(x-.036,z-.063)))*edge(y-.135));
 `;
 
 const tail = /* glsl */ `
   if (y>.064) {
-    // Independent projection into the atlas. Both halves follow the rudder.
-    vec2 decal = vec2(780.,191.) + vec2((-.595-x)*1460.,(.177-y)*802.);
-    vec2 cell = (clamp(decal,vec2(775.,187.),vec2(1018.,254.)))/vec2(1024.,256.);
-    paint = classicCub ? mix(paint,blue,edge(-x-.767+.54*(y-.08))) : texture2D(markings,cell).rgb;
+    // Its own drawing on the sheet, across the hinge. Both halves follow the rudder.
+    vec2 print = vec2(-.613-x,.183-y)*${glsl(1000*fin.scale)};
+    vec4 art = decal(vec2(${glsl(fin.x)},${glsl(fin.y)})+clamp(print,vec2(-5.,-3.),vec2(178.,102.)));
+    paint = classicCub ? mix(paint,blue,edge(-x-.767+.54*(y-.08))) : mix(paint,art.rgb,art.a);
     paint = mix(paint,graphite,.65*stroke(x+.683+.137*(y-.081),.00069));
     paint *= 1.-.062*stroke(fract((y-.087)*40.)-.5,.034);
   } else {
@@ -193,7 +169,7 @@ export function paintCub(classic: { value: boolean }, region: keyof typeof regio
     if (region !== 'wing') shader.uniforms.markings = { value: cubMarkings() };
     shader.vertexShader = 'attribute vec3 cubRest; varying vec3 cubPoint;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n cubPoint = cubRest;');
-    shader.fragmentShader = common + (region === 'body' ? artwork : '') + shader.fragmentShader
+    shader.fragmentShader = common + (region !== 'wing' ? artwork : '') + shader.fragmentShader
       .replace('#include <color_fragment>', `
         float x = cubPoint.x, y = cubPoint.y, z = abs(cubPoint.z);
         float glass = .0;
