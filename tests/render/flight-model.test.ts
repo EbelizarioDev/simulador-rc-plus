@@ -11,6 +11,7 @@ import { disposeAirframe } from '../../src/render/airframe';
 import { CameraRig } from '../../src/render/cameras';
 import { buildFlightModel } from '../../src/render/ranger';
 import { cubBays } from '../../src/render/cub-wing';
+import { cubMarkings, cubSheet } from '../../src/render/cub-markings';
 import { groundEffectFactor } from '../../src/core/ground-effect';
 
 const neutral = NEUTRAL_CONTROLS;
@@ -41,6 +42,42 @@ describe('the flyable airframes', () => {
     expect(local.containsPoint(new Vector3(-.11,.135,-cubBays.flapServo))).toBe(true);
     expect(outer.containsPoint(new Vector3(-.11,.135,-cubBays.aileronServo))).toBe(true);
     disposeAirframe(m);
+  });
+
+  it('keeps every Cub strut and fitting under the wing skin', () => {
+    const m = buildFlightModel(cub);
+    m.group.updateMatrixWorld(true);
+    const { wing } = m.dimensions;
+    const points = (mesh: Mesh) => {
+      const p = mesh.geometry.getAttribute('position');
+      return Array.from({ length: p.count }, (_, i) =>
+        new Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld));
+    };
+    const crown = Math.max(...points(m.parts.wing).map(p => p.y));
+    for (const part of [m.parts.wingStruts, m.parts.externalHardware, m.parts.mainGear]) {
+      const over = points(part).filter(p => p.x < wing.leadingEdgeX && p.x > wing.leadingEdgeX - wing.rootChord);
+      // The skin is lowest over the rear spar, so a fitting there has less room than the crown.
+      for (const p of over) expect(p.y).toBeLessThan(p.x < -.1 ? wing.midPlaneY + .006 : crown - .006);
+    }
+    disposeAirframe(m);
+  });
+
+  it('leaves the Cub drawings apart on their sheet, with clear margins', () => {
+    const { data, width, height } = cubMarkings().image as { data: Uint8Array; width: number; height: number };
+    expect([width, height]).toEqual([2 * cubSheet.width, 2 * cubSheet.height]);
+    const inked = (x0: number, y0: number, x1: number, y1: number) => {
+      let n = 0;
+      for (let y = 2*y0; y < 2*y1; y++) for (let x = 2*x0; x < 2*x1; x++) n += data[4*(y*width+x)+3]! > 0 ? 1 : 0;
+      return n;
+    };
+    // Side drawing above, registration bottom left, fin head bottom right.
+    expect(inked(0, 0, 1024, 146)).toBeGreaterThan(0);
+    expect(inked(10, 158, 420, 252)).toBeGreaterThan(0);
+    expect(inked(825, 148, 1010, 253)).toBeGreaterThan(0);
+    expect(inked(0, 146, 1024, 148)).toBe(0);
+    expect(inked(420, 148, 825, 256)).toBe(0);
+    expect(inked(0, 253, 1024, 256)).toBe(0);
+    expect(inked(0, 0, 8, 256) + inked(1014, 0, 1024, 256)).toBe(0);
   });
 
   it('translates all six Cub pushrods with constant length and disposes their GPU buffers', () => {

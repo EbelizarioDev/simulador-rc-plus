@@ -19,8 +19,11 @@ const STILL = vec3(0, 0, 0);
 export function rollRateDegPerSecond(aircraft: Aircraft): number {
   const velocity = vec3(trimPoint(aircraft).speedMs, 0, 0);
   const aileron = aerodynamicMoment(aircraft, velocity, STILL, { ...NEUTRAL_CONTROLS, aileron: 1 }).x;
-  const damping = aerodynamicMoment(aircraft, velocity, vec3(1, 0, 0), NEUTRAL_CONTROLS).x;
-  return Math.abs(aileron / damping) * 180 / Math.PI;
+  const damping = (rate: number): number => aerodynamicMoment(aircraft, velocity, vec3(rate, 0, 0), NEUTRAL_CONTROLS).x / rate;
+  let rate = -aileron / damping(1);
+  // An aerobatic wing resists more than in proportion, so its balance is found by repetition.
+  if (aircraft.lift.flatPlateNormalCoefficient !== undefined) for (let i = 0; i < 20; i += 1) rate = -aileron / damping(rate);
+  return Math.abs(rate) * 180 / Math.PI;
 }
 
 interface Figure {

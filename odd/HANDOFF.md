@@ -4,7 +4,9 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
-**23 de diciembre de 2026 · Hora del día en el inicio y volumen.** Solo en local, sin publicar. «Hora del día» (mañana, atardecer/amanecer, noche) junto a «Salida», sincronizada con Práctica → Campo. Deslizador «Volumen» en la flecha «Opciones de vuelo», con el 100 % igual al sonido de antes y recordado por el navegador (`src/app/volume.ts`). Capturas en `build/revision/hora/`; en teléfono horizontal no se llegó a capturar el panel del volumen. HTML en `dist`, copia anterior en `build/revision/pre-volumen/dist`. Idea nueva anotada: editar las teclas.
+**23 de diciembre de 2026 · Scope de modelos y presa.** Tareas, pedidos y referencias en [modelos-y-presa](tasks/modelos-y-presa.md). El piloto autorizó publicar cada punto terminado en Sites y GitHub. Publicado el Super Cub redibujado, con la hora del día y el volumen: Pages desde `main` en `8bac674` y Sites **versión 6** (`appgprj_6b29581979cc81919c03468c168ed410~appgver_fa9811e659a08191836149f50050c0a5`, despliegue `appgdep_6b2c2f716fc481918aca4d42b056cac1`, commit de Sites `72a0a52`), sin migraciones. Informe en `build/sites/resultado-v6.md`. En curso, en copias de trabajo: P-51 (`build/worktrees/p51`, rama `plus-p51`) y Extra 300 (`build/worktrees/extra300`, rama `plus-extra300`). Después: F-16, Twin Otter y presa; luego los issues #3, #4 y #5.
+
+**23 de diciembre de 2026 · Hora del día en el inicio y volumen.** Publicado con el Super Cub. «Hora del día» (mañana, atardecer/amanecer, noche) junto a «Salida», sincronizada con Práctica → Campo. Deslizador «Volumen» en la flecha «Opciones de vuelo», con el 100 % igual al sonido de antes y recordado por el navegador (`src/app/volume.ts`). Capturas en `build/revision/hora/`; en teléfono horizontal no se llegó a capturar el panel del volumen. HTML en `dist`, copia anterior en `build/revision/pre-volumen/dist`. Idea nueva anotada: editar las teclas.
 
 **23 de diciembre de 2026 · Entrega: salas con todos los aviones, noche y pilotos.** Rama `plus`; código en `c7f8966`. Specs, pruebas y límites en [orden-23-dic](tasks/orden-23-dic.md).
 

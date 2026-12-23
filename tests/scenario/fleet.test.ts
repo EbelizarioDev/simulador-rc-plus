@@ -5,7 +5,7 @@ import { maxStaticThrust, stallSpeed, validateAircraft, weight } from '../../src
 import { airspeed, controls, fly, lowestClearance, pitchOf, trimmedState, trimOf } from './harness';
 
 const cases = [
-  { id: 'extra-300-2000', span: 2, stall: [9, 11], cruise: [19, 25], ratio: 1.5 },
+  { id: 'extra-300-2000', span: 2, stall: [9, 11], cruise: [19, 25], ratio: 1.8 },
   { id: 'j3-1300', span: 1.3, stall: [6, 8], cruise: [10, 15], ratio: 0.6 },
   { id: 't28-1400', span: 1.4, stall: [9, 11], cruise: [16, 23], ratio: 0.95 },
   { id: 'p51d-1450', span: 1.45, stall: [9, 11], cruise: [18, 23], ratio: 1.05 },

@@ -1,6 +1,6 @@
 {
-  "name": "Aerobático deportivo 2000 mm (10S)",
-  "notes": "Generic large electric display monoplane. Class estimates and validation plan in docs/calibration/extra-300-2000.md.",
+  "name": "Extra 300 2000 mm (10S)",
+  "notes": "Extra 300 at 2 m of span, set up for 3D flying. Class estimates and validation plan in docs/calibration/extra-300-2000.md.",
   "geometry": {
     "provenance": "estimated",
     "assumption": "2 m design, AR 4.8. Length and tail scaled by span and area respectively. Allow 10 percent on areas, check with a plan.",
@@ -29,7 +29,7 @@
   },
   "pointMasses": {
     "provenance": "estimated",
-    "assumption": "Seven corresponding masses scaled by weight and offsets by span and length. Inertias uncertain by 25 percent pending pendulum tests.",
+    "assumption": "Seven corresponding masses scaled by weight and offsets by span and length, except the motor, which stands behind the propeller of the three-view, and the battery, moved forward to keep the CG at its station. Inertias uncertain by 25 percent pending pendulum tests.",
     "items": [
       {
         "label": "wingLeft",
@@ -71,7 +71,7 @@
         "label": "motor",
         "mass": 0.63,
         "offset": {
-          "x": 0.69873,
+          "x": 0.42,
           "y": 0.0,
           "z": -0.03327
         }
@@ -80,7 +80,7 @@
         "label": "battery",
         "mass": 1.26,
         "offset": {
-          "x": 0.01664,
+          "x": 0.158,
           "y": 0.0,
           "z": 0.01664
         }
@@ -98,12 +98,13 @@
   },
   "lift": {
     "provenance": "estimated",
-    "assumption": "Symmetric section at unchanged aspect ratio. Peak lift at 16 degrees, uncertainty 10 percent. Check in level deceleration.",
+    "assumption": "Symmetric section at unchanged aspect ratio. Peak lift at 16 degrees, uncertainty 10 percent. Check in level deceleration. Past the stall the wing is a flat plate, normal force 1.4 sin alpha: about 1.2 is textbook for a bare plate of aspect ratio 5 (Hoerner), raised for the fuselage and tail that stand in the same air. Uncertainty 20 percent; settled by timing a flat descent at idle.",
     "cl0": 0.0,
     "clAlphaPerRad": 4.2,
     "clMax": 1.176,
     "alphaStall": 0.28,
-    "postStallSlopePerRad": -1.2
+    "postStallSlopePerRad": -1.2,
+    "flatPlateNormalCoefficient": 1.4
   },
   "drag": {
     "provenance": "estimated",
@@ -113,8 +114,8 @@
   },
   "lateral": {
     "provenance": "estimated",
-    "assumption": "Low wing, weak dihedral effect. Preserve dimensionless damping at similar planform, allow 30 percent pending rate logs.",
-    "clBetaPerRad": -0.06,
+    "assumption": "Mid wing with a symmetric section and little dihedral, so roll answers sideslip half as much as the low wing this file had. Preserve dimensionless damping at similar planform, allow 30 percent pending rate logs.",
+    "clBetaPerRad": -0.03,
     "cnBetaPerRad": 0.09,
     "rollDampingPerRad": -0.45,
     "pitchDampingPerRad": -6.5,
@@ -122,19 +123,19 @@
   },
   "control": {
     "provenance": "estimated",
-    "assumption": "Sport throws on large surfaces. High aileron travel limited to 35 mm for keyboard control. Verify to 15 percent on the linkage.",
+    "assumption": "Dual rates. Low is the sport setting, unchanged: 10, 14 and 20 degrees. High is the 3D setting, 25 degrees of aileron, 40 of elevator and 41 of rudder, within the 25 to 45 degrees that 3D models of this size are set up with. Verify to 15 percent on the linkage.",
     "maxDeflectionMm": {
       "aileron": {
         "low": 22,
-        "high": 35
+        "high": 52
       },
       "elevator": {
         "low": 25,
-        "high": 42
+        "high": 64
       },
       "rudder": {
         "low": 40,
-        "high": 58
+        "high": 76
       }
     },
     "flownRate": {
@@ -152,11 +153,11 @@
   },
   "thrust": {
     "provenance": "estimated",
-    "assumption": "Large 10S outrunner, static pull 1.5 times weight with 10 percent uncertainty. Verify rpm and time response on a stand within 20 percent.",
-    "thrustToWeightRatio": 1.5,
+    "assumption": "Large 10S outrunner, static pull 1.8 times weight, the usual range for 3D models of this size being 1.6 to 2.2; 10 percent uncertainty. The cruise lever is 0.42 so the aeroplane still cruises at the speed it had with the smaller motor at half. Verify rpm and time response on a stand within 20 percent.",
+    "thrustToWeightRatio": 1.8,
     "responseTimeConstantSeconds": 0.05,
     "designRpm": 7500,
-    "cruiseThrottleFraction": 0.5
+    "cruiseThrottleFraction": 0.42
   },
   "prop": {
     "provenance": "estimated",
@@ -167,19 +168,27 @@
   },
   "slipstream": {
     "provenance": "estimated",
-    "assumption": "Actuator disc with scaled tail arm and diameter. Allow 20 percent on induced flow, verify under power."
+    "assumption": "Actuator disc with scaled tail arm and diameter. Allow 20 percent on induced flow, verify under power.",
+    "propwash": {
+      "provenance": "estimated",
+      "assumption": "Provisional, four numbers over the same actuator disc. The contracted tube is 0.36 m across at rest and widens by mixing before it reaches the tail a metre back, where it covers about six tenths of the 0.74 m tailplane and of the rudder. The ailerons begin just outside it, so only a twenty-fifth of their moment stands in the wash. The shaft torque over the thrust, 0.029 m, is the ideal hover power 11 m/s times the thrust over a figure of merit of 0.6, at the rpm of the hover. Uncertainty 25 percent; settled by the elevator travel and the torque roll rate in a held hover.",
+      "elevatorImmersion": 0.6,
+      "rudderImmersion": 0.6,
+      "aileronImmersion": 0.04,
+      "torquePerNewtonM": 0.029
+    }
   },
   "gear": {
     "provenance": "estimated",
-    "assumption": "Wide carbon arch and tailwheel. Stations scaled by span with added prop clearance. Allow 15 percent on lengths, 30 percent on friction and brake torque pending taxi test.",
+    "assumption": "Wide carbon arch and tailwheel. Stations scaled by span with added prop clearance; the tail wheel under the rudder as on the three-view, and a track a fifth wider than scale to stay easy on the ground. Allow 15 percent on lengths, 30 percent on friction and brake torque pending taxi test.",
     "layout": "taildragger",
     "mainWheelArmAheadOfCg": 0.1,
-    "tailWheelArmBehindCg": 1.065,
-    "halfTrack": 0.335,
+    "tailWheelArmBehindCg": 1.17,
+    "halfTrack": 0.27,
     "wheelRadius": 0.053,
     "tailWheelRadius": 0.025,
     "axleHeightBelowCg": 0.235,
-    "tailWheelAxleHeightBelowCg": 0.05,
+    "tailWheelAxleHeightBelowCg": 0.075,
     "tyreFrictionCoefficient": 0.6,
     "rollingResistanceCoefficient": 0.03,
     "brakeTorquePerWheelNm": 0.6,
@@ -187,7 +196,7 @@
   },
   "derivatives": {
     "provenance": "estimated",
-    "assumption": "No published derivatives. Tail lift slope 3.5 per rad and downwash reduction 0.6 are the Ranger/PA-18 estimates; aerodynamic centre at the quarter chord (0.25) is the classic estimate against which the 28 % nominal CG gives a positive static margin; elevator, aileron and rudder effectiveness 0.55/0.55/0.50 are class estimates for large 3D surfaces (above the Ranger's initial textbook values, below the PA-18's placeholder for a smaller surface), aileron span fraction 0.42 covers the outboard portion of each semi-span, and side force per radian -0.35 is carried across. Uncertainty +/-30 %; settled by a flight-test identification pass on the model.",
+    "assumption": "No published derivatives. Side force -0.95 per rad adds the fin, 0.38, to a fuselage side of about 0.3 m2 at 1.6 per rad, which is what carries a knife edge; the rest is as before. Tail lift slope 3.5 per rad and downwash reduction 0.6 are the Ranger/PA-18 estimates; aerodynamic centre at the quarter chord (0.25) is the classic estimate against which the 28 % nominal CG gives a positive static margin; elevator, aileron and rudder effectiveness 0.55/0.55/0.50 are class estimates for large 3D surfaces (above the Ranger's initial textbook values, below the PA-18's placeholder for a smaller surface), aileron span fraction 0.42 covers the outboard portion of each semi-span. Uncertainty +/-30 %; settled by a flight-test identification pass on the model.",
     "tailLiftSlopePerRad": 3.5,
     "downwashReduction": 0.6,
     "aerodynamicCentreFraction": 0.25,
@@ -195,7 +204,7 @@
     "aileronEffectiveness": 0.55,
     "rudderEffectiveness": 0.5,
     "aileronSpanFraction": 0.42,
-    "sideForcePerRad": -0.35
+    "sideForcePerRad": -0.95
   },
   "powerplant": {
     "provenance": "estimated",

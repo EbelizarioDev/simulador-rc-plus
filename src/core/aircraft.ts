@@ -63,6 +63,11 @@ export interface LiftParams extends Sourced {
   readonly clMax: number;
   readonly alphaStall: number;
   readonly postStallSlopePerRad: number;
+  /**
+   * Normal-force coefficient of the stalled wing standing square to the air. Declared, the wing turns into
+   * a flat plate past the stall, with its drag. Absent: the lift only decays, which nobody flies past.
+   */
+  readonly flatPlateNormalCoefficient?: number;
 }
 
 export interface DragParams extends Sourced {
@@ -179,7 +184,19 @@ export interface PropParams extends Sourced {
  * `factor` field here would be the only hand-written thing in the chain, so
  * there is none. The assumption states the two choices that remain.
  */
-export type SlipstreamParams = Sourced;
+export interface SlipstreamParams extends Sourced {
+  /** A tail and ailerons that keep working on the wash alone (`propwash.ts`). Absent: the plain tail factor. */
+  readonly propwash?: PropwashParams;
+}
+
+/** How much of each surface stands in the wash, 0..1, and the propeller's reaction. */
+export interface PropwashParams extends Sourced {
+  readonly elevatorImmersion: number;
+  readonly rudderImmersion: number;
+  readonly aileronImmersion: number;
+  /** Shaft torque over thrust, metres. It rolls the airframe to the left. */
+  readonly torquePerNewtonM: number;
+}
 
 /**
  * Which arrangement the three wheels are in. The data states it and everything
@@ -484,6 +501,22 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** The two optional groups of an aeroplane made to fly past the stall. */
+function validateHighAlpha({ lift, slipstream }: Aircraft): void {
+  const plate = lift.flatPlateNormalCoefficient;
+  if (plate !== undefined && !(plate > 0 && Number.isFinite(plate))) {
+    fail('lift flatPlateNormalCoefficient must be positive');
+  }
+  if (slipstream.propwash === undefined) return;
+  const wash = group<PropwashParams>(slipstream as unknown as Record<string, unknown>, 'propwash');
+  for (const key of ['elevatorImmersion', 'rudderImmersion', 'aileronImmersion'] as const) {
+    if (!(wash[key] >= 0) || !(wash[key] <= 1)) fail(`propwash ${key} must be inside 0..1`);
+  }
+  if (!(wash.torquePerNewtonM >= 0) || !Number.isFinite(wash.torquePerNewtonM)) {
+    fail('propwash torquePerNewtonM must be non-negative');
+  }
+}
+
 /**
  * Validate a parsed parameter payload and freeze it. Throws with a message that
  * names the offending group, so a broken data file fails at load, not in flight.
@@ -562,6 +595,7 @@ export function validateAircraft(raw: unknown): Aircraft {
       fail(`controlSurfaceChordM must be positive for "${channel}"`);
     }
   }
+  validateHighAlpha(aircraft);
   if (aircraft.control.flaps !== undefined) {
     validateFlapGroup(
       aircraft.control.flaps as unknown as Record<string, unknown>,

@@ -1,5 +1,5 @@
 import { dynamicPressure, liftForce } from './aero';
-import { inertiaTensor, maxStaticThrust, meanChord, tailHardPoint, thrustAxisOffset, wheelIds, type Aircraft, type WheelId } from './aircraft';
+import { flownDeflectionRad, inertiaTensor, maxStaticThrust, meanChord, tailHardPoint, thrustAxisOffset, wheelIds, type Aircraft, type WheelId } from './aircraft';
 import { STILL_AIR, type Atmosphere } from './atmosphere';
 import type { ControlInputs } from './forces';
 import { add, angleOfAttack, cross, dot, magnitude, normalize, quatMultiply, quatNormalize, rotateBodyToWorld, rotateWorldToBody, scale, sub, vec3, type Vec3 } from './frames';
@@ -92,6 +92,8 @@ function breakAt(from: number, edgeCd: number, aileronLeft: number): Break {
 // the aerobatic model fly level on one wing, so a whole wing leaves a quarter.
 const TIP_GONE = breakAt(TIP_BREAK_FRACTION, 0.003, 0.5);
 const WING_GONE = breakAt(0.11, 0.012, 0.25);
+/** Past this throw, 15.5 degrees, a lone aileron gives nothing more: its wing already carries everything. Provisional. */
+const LONE_AILERON_RAD = 0.271;
 
 export function hasCriticalDamage(damage: DamageState): boolean {
   return Object.keys(zones).some((key) => {
@@ -187,7 +189,8 @@ export function degradedAircraft(aircraft: Aircraft, damage: DamageState): Aircr
             rudderEffectiveness:
               aircraft.derivatives.rudderEffectiveness *
               (1 - tail * zones.tail.degradation.rudderLoss),
-            aileronEffectiveness: wings.reduce((left, gone) => left * (gone?.aileronLeft ?? 1), aircraft.derivatives.aileronEffectiveness),
+            aileronEffectiveness: wings.reduce((left, gone) => left * (gone?.aileronLeft ?? 1), aircraft.derivatives.aileronEffectiveness) *
+              (wings.includes(WING_GONE) ? Math.min(1, LONE_AILERON_RAD / flownDeflectionRad(aircraft, 'aileron')) : 1),
           }),
   });
 

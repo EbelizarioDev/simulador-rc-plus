@@ -135,7 +135,7 @@ export class Viewer {
   /** Grows each time a batch of textures arrives, so a picture taken before it can be redone. */
   get texturesReady(): number { return this.loadedTextures; }
 
-  setClassicCub(enabled: boolean): void {
+  setSecondPaint(enabled: boolean): void {
     this.classicCub = enabled;
     this.airframe.setClassicPaint?.(enabled);
   }

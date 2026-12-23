@@ -1837,7 +1837,7 @@ export interface ShapeProfile {
      * its whole section above it (a Super Cub: you sit under the wing, not in it).
      *
      * `lowWing` — the wing sits low on the hull, below the cabin's crown and near the
-     * belly (the aerobatic monoplane): a cantilever low/mid wing with no struts.
+     * belly, or on the thrust line where `midPlaneToLength` says so: a cantilever wing with no struts.
      */
     readonly mount: 'flushCrown' | 'onRoof' | 'lowWing';
     /** A drawn outline instead of one taper: a straight centre section with tapered outer panels. */
@@ -2313,14 +2313,14 @@ export const CUB_PROFILE: ShapeProfile = {
 };
 
 /**
- * The aerobatic monoplane's fuselage stations: a round cowl, a slim body and a tail cone.
+ * A low-wing monoplane's fuselage stations: a round cowl, a slim body and a tail cone.
  *
- * Class proportions for the 2 m Extra-300-style airframe: a circular cowl roughly 190 mm across,
+ * Class proportions for a 2 m airframe: a circular cowl roughly 190 mm across,
  * a narrow fuselage through the cockpit and a long taper to the tailpost. All stations are the
  * profile's own estimates (the data file carries no drawing); the sections are rounder at the cowl
  * and flatter under the cockpit.
  */
-const EXTRA_FUSELAGE_STATIONS: readonly FractionalFuselageStation[] = [
+const LOW_WING_FUSELAGE_STATIONS: readonly FractionalFuselageStation[] = [
   { t: 0.0, halfWidth: 0.05, top: 0.04, bottom: -0.04, shoulder: 0.6, corner: 0.6 },
   { t: 0.015, halfWidth: 0.35, top: 0.34, bottom: -0.34, shoulder: 0.9, corner: 0.9 },
   // The cowl grows behind the spinner backplate and reaches full section behind the propeller disc.
@@ -2338,21 +2338,15 @@ const EXTRA_FUSELAGE_STATIONS: readonly FractionalFuselageStation[] = [
   { t: 1.0, halfWidth: 0.13, top: 0.3, bottom: -0.16, shoulder: 0.96, corner: 0.96 },
 ];
 
-/**
- * The aerobatic monoplane's profile (spec S3 of `odd/tasks/misiones-arcade.md`).
- *
- * Low wing with slight taper and no dihedral, round cowl, bubble canopy, tall tail with large
- * elevators and rudder, taildragger gear. Every figure is a class shape estimate tied to the
- * design span of 2 m and length of 1.83 m; no drawing or product measurement is claimed.
- */
-export const EXTRA_PROFILE: ShapeProfile = {
-  aircraftNamePrefix: 'Aerobático deportivo 2000 mm',
-  label: 'Acrobático 2000',
+/** Class proportions for a low-wing sport monoplane. A low-wing aircraft starts from these. */
+export const LOW_WING_PROFILE: ShapeProfile = {
+  aircraftNamePrefix: 'Low wing',
+  label: 'Low wing',
   fuselage: {
     // A 200 mm wide hull and 230 mm deep body, close to the class aerobatic fuselage.
     widthToWingspan: 0.10,
     heightToWingspan: 0.115,
-    stations: EXTRA_FUSELAGE_STATIONS,
+    stations: LOW_WING_FUSELAGE_STATIONS,
   },
   wing: {
     // Mean chord 0.4165 m over the 2 m span with the
@@ -2405,6 +2399,57 @@ export const EXTRA_PROFILE: ShapeProfile = {
   markings: { wingTipCheckers: false },
 };
 
+/**
+ * The Extra 300's hull, read off D. Kolmann's 1998 three-view as shares of the length: half width, top
+ * and bottom lines from the thrust line. The deck under the canopy is the sill the glass stands on;
+ * `extra-shapes.ts` lofts the finished hull, canopy included, from the same drawing.
+ */
+const EXTRA_FUSELAGE_STATIONS: readonly FuselageStation[] = ([
+  [0, 0.0005, 0.0005, 0.0005, 1], [0.02, 0.018, 0.018, 0.018, 1], [0.063, 0.0253, 0.0253, 0.0253, 1],
+  [0.0675, 0.048, 0.0281, 0.0246, 1], [0.0855, 0.0575, 0.0322, 0.0493, 0.95], [0.123, 0.0643, 0.0363, 0.0678, 0.9],
+  [0.205, 0.0664, 0.0424, 0.0856, 0.8], [0.253, 0.0664, 0.0438, 0.089, 0.75], [0.318, 0.0664, 0.0438, 0.0876, 0.7],
+  [0.383, 0.0643, 0.0342, 0.0808, 0.65], [0.48, 0.059, 0.0253, 0.073, 0.65], [0.569, 0.0534, 0.0198, 0.0637, 0.65],
+  [0.606, 0.049, 0.076, 0.061, 0.7], [0.698, 0.0376, 0.0595, 0.0513, 0.8], [0.797, 0.0253, 0.0431, 0.0411, 0.85],
+  [0.87, 0.0164, 0.034, 0.032, 0.9], [0.925, 0.009, 0.0295, 0.0275, 0.9], [1, 0.004, 0.0274, 0.0265, 0.9],
+] as const).map(([t, halfWidthToLength, topToLength, low, round]) => ({
+  t, halfWidthToLength, topToLength, bottomToLength: -low, shoulder: round, corner: round,
+}));
+
+/**
+ * The Extra 300: a wing on the thrust line with a nearly straight leading edge, a swept-forward trailing
+ * edge and square tips, a long canopy, and a tapered square tail. Proportions from the same three-view;
+ * the areas stay the data file's, a tenth larger than scale as on the 3D models of this size.
+ */
+export const EXTRA_PROFILE: ShapeProfile = {
+  ...LOW_WING_PROFILE,
+  aircraftNamePrefix: 'Extra 300',
+  label: 'Extra 300',
+  fuselage: { widthToWingspan: 0.1215, heightToWingspan: 0.1215, stations: EXTRA_FUSELAGE_STATIONS },
+  wing: {
+    ...LOW_WING_PROFILE.wing,
+    thicknessToChord: 0.13,
+    dihedralRad: 0,
+    midPlaneToLength: 0,
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: 1, chordToRootChord: 0.46, leadingShiftToRootChord: 0.13 },
+    ],
+  },
+  tailplane: {
+    trailingEdgeToLength: 0.94,
+    planform: [
+      { u: 0, chordToRootChord: 1, leadingShiftToRootChord: 0 },
+      { u: 1, chordToRootChord: 0.63, leadingShiftToRootChord: 0.25 },
+    ],
+  },
+  elevator: { hinge: 'constantChord', chordToLocalChordMax: 1 },
+  cabin: {
+    ...LOW_WING_PROFILE.cabin,
+    layout: { frontRamp: 0.33, roofFront: 0.42, roofRear: 0.5, rearRamp: 0.6, wingLeadingEdge: 0.243, roofIsChord: false },
+  },
+  nose: { spinnerLengthToPropRadius: 0.454, cowling: 'round' },
+};
+
 /** The J-3's oval stabiliser: both edges close on the hinge line at the tip. */
 const J3_TAILPLANE_PLANFORM: readonly PanelPlanformPoint[] = [
   0, 0.12, 0.24, 0.36, 0.46, 0.55, 0.63, 0.7, 0.76, 0.82, 0.87, 0.91, 0.945, 0.97, 0.988, 1,
@@ -2428,8 +2473,8 @@ export const J3_PROFILE: ShapeProfile = {
 };
 
 export const T28_PROFILE: ShapeProfile = {
-  ...EXTRA_PROFILE,
-  fuselage: { ...EXTRA_PROFILE.fuselage, widthToWingspan: .143, heightToWingspan: .15 },
+  ...LOW_WING_PROFILE,
+  fuselage: { ...LOW_WING_PROFILE.fuselage, widthToWingspan: .143, heightToWingspan: .15 },
   wing: {
     mount: 'lowWing', dihedralRad: 8 * Math.PI / 180,
     chordToSpan: .334 / (1.4 ** 2), thicknessToChord: .115,
@@ -2438,7 +2483,7 @@ export const T28_PROFILE: ShapeProfile = {
   tailplane: { taperRatio: .61, tipCornerToTipChord: .3 },
   fin: { heightToTailplaneSpan: .54, taperRatio: .5 },
   cabin: {
-    ...EXTRA_PROFILE.cabin,
+    ...LOW_WING_PROFILE.cabin,
     layout: { frontRamp: .265, roofFront: .35, roofRear: .54,
       rearRamp: .65, wingLeadingEdge: .285, roofIsChord: false },
   },
@@ -2541,11 +2586,11 @@ export const RANGER_1800_PROFILE: ShapeProfile = {
  * hinges are placed by. The wing's outline encloses the published 35.4 dm2 to within half a percent.
  */
 export const MUSTANG_1450_PROFILE: ShapeProfile = {
-  ...EXTRA_PROFILE,
+  ...LOW_WING_PROFILE,
   aircraftNamePrefix: 'P-51D 1450 mm',
   label: 'Mustang P-51D · 1450 mm',
   textureStem: 'mustang',
-  fuselage: { ...EXTRA_PROFILE.fuselage, widthToWingspan: .079, heightToWingspan: .128 },
+  fuselage: { ...LOW_WING_PROFILE.fuselage, widthToWingspan: .079, heightToWingspan: .128 },
   wing: {
     mount: 'lowWing', dihedralRad: 5 * Math.PI / 180, midPlaneToLength: -.0573,
     chordToSpan: .354 / 1.45 ** 2, thicknessToChord: .15, taperRatio: .45, tipCornerToTipChord: .2,
@@ -2567,7 +2612,7 @@ export const MUSTANG_1450_PROFILE: ShapeProfile = {
   tailplane: { taperRatio: .49, tipCornerToTipChord: .2, trailingEdgeToLength: .939 },
   fin: { heightToTailplaneSpan: .4, taperRatio: .5 },
   cabin: {
-    ...EXTRA_PROFILE.cabin,
+    ...LOW_WING_PROFILE.cabin,
     layout: { frontRamp: .36, roofFront: .4, roofRear: .49, rearRamp: .58, wingLeadingEdge: .2532, roofIsChord: false },
     riseToFuselageDepth: .32,
   },

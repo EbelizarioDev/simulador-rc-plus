@@ -155,8 +155,8 @@ describe('avión deportivo acrobático de 2000 mm: vuelo', () => {
     }
 
     const extraRate = rollRate(extra);
-    expect(extraRate * DEGREES).toBeGreaterThan(180);
-    expect(extraRate * DEGREES).toBeLessThan(260);
+    expect(extraRate * DEGREES).toBeGreaterThan(300);
+    expect(extraRate * DEGREES).toBeLessThan(400);
     const rangerRate = rollRate(ranger);
     expect(extraRate).toBeGreaterThan(rangerRate);
     expect(extraRate).toBeGreaterThan(rangerRate * 1.2);
@@ -236,7 +236,7 @@ describe('avión deportivo acrobático de 2000 mm: vuelo', () => {
 
     // Se busca por bisección la posición fija de ascensor que mantiene altura
     // invertido: el empuje del perfil simétrico pide un empujón parcial.
-    let sinks = -0.1;
+    let sinks = -0.02;
     let climbs = -0.3;
     for (let step = 0; step < 13; step += 1) {
       const middle = (sinks + climbs) / 2;

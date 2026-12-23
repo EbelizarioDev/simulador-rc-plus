@@ -496,6 +496,8 @@ export function startViewer(host: FrameHost): void {
     throw new Error('index.html is missing #selector');
   }
   let restartNoticeUntil = 0;
+  /** The aircraft the pilot left in their second paint. */
+  const repainted = new Set<string>();
   const selector: SelectorPanel = new SelectorPanel(
     selectorElement,
     DEFAULT_SELECTOR_STATE,
@@ -511,7 +513,7 @@ export function startViewer(host: FrameHost): void {
       selected = aircraftById(state.aircraftId);
       menuElement('#preview-name').textContent = selected.id === PA18_ID
         ? 'Super Cub · 1700 mm'
-        : selected.id === EXTRA_ID ? 'Acrobático · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
+        : selected.id === EXTRA_ID ? 'Extra 300 · 2000 mm' : selected.id === RANGER_ID ? 'Ranger V2 · 1220 mm' : selected.label;
       flight.selectAircraft(aircraft);
       keyboard.feel.release();
       keyboard.feel.setTrim(0);
@@ -519,6 +521,7 @@ export function startViewer(host: FrameHost): void {
       pilot.useAircraft(aircraft);
       pilot.centre();
       viewer.setAircraft(aircraft);
+      viewer.setSecondPaint(repainted.has(selected.id));
       audio.setAircraft(aircraft);
       perf.cancel('aircraft');
       if (onStage) {
@@ -535,12 +538,15 @@ export function startViewer(host: FrameHost): void {
     pilot.windOn = on;
     flight.setWind(on);
   };
-  for (const id of ['paint-alaska', 'paint-classic'] as const) {
+  for (const [aircraftId, factory, second] of [
+    [PA18_ID, 'paint-alaska', 'paint-classic'], [EXTRA_ID, 'paint-sunburst', 'paint-flame'],
+  ] as const) for (const id of [factory, second]) {
     deck.bind(id, () => {
-      const classic = id === 'paint-classic';
-      viewer.setClassicCub(classic);
-      menuElement('#paint-alaska').setAttribute('aria-pressed', String(!classic));
-      menuElement('#paint-classic').setAttribute('aria-pressed', String(classic));
+      if (id === second) repainted.add(aircraftId);
+      else repainted.delete(aircraftId);
+      viewer.setSecondPaint(id === second);
+      menuElement('#' + factory).setAttribute('aria-pressed', String(id === factory));
+      menuElement('#' + second).setAttribute('aria-pressed', String(id === second));
       lastDraw = -Infinity;
     });
   }
@@ -2043,6 +2049,7 @@ export function startViewer(host: FrameHost): void {
         lastHud = now;
         menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
         menuElement('#cub-paint').hidden = selected.id !== PA18_ID || lesson.active;
+        menuElement('#extra-paint').hidden = selected.id !== EXTRA_ID || lesson.active;
         syncFlooding();
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active, now);
         const lamps = menuElement('#lights') as HTMLButtonElement;

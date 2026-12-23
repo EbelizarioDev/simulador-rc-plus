@@ -44,7 +44,7 @@ export const RANGER_ID = 'ranger-v2-1220';
 /** The id of the owner's second aircraft, the taildragger with flaps. */
 export const PA18_ID = 'pa18-super-cub-1700';
 
-/** The id of the third aircraft, the 2 m aerobatic monoplane. */
+/** The id of the third aircraft, the 2 m Extra 300. */
 export const EXTRA_ID = 'extra-300-2000';
 export const T28_ID = 't28-1400';
 export const J3_ID = 'j3-1300';
@@ -99,7 +99,7 @@ const MUSTANG_FAMILY: FamilyRef = { id: 'p51d', label: 'Mustang P-51D' };
 const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters, family: RANGER_FAMILY, version: '1220 mm' },
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
-  { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
+  { id: EXTRA_ID, label: 'Extra 300', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
   { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },
   { id: RANGER_850_ID, label: 'Ranger · 850 mm', payload: ranger850Parameters, family: RANGER_FAMILY, version: '850 mm' },
@@ -124,6 +124,12 @@ export function loadRegistry(sources: readonly AircraftSource[]): readonly Aircr
     ...(source.version === undefined ? {} : { version: source.version }),
   }));
 }
+
+/** The size at the end of a label: four digits, or three with their unit. The 300 of the Extra is its name. */
+const LABEL_SIZE = /[\s·]*(?:\d{4}|\d{3,4} mm)$/;
+
+/** A label without its size, which every screen writes in its own way. */
+export const withoutSize = (label: string): string => label.replace(LABEL_SIZE, '');
 
 /** Every aircraft the project can fly, with its factory engine, validated and frozen at load. */
 export const AIRCRAFT_REGISTRY: readonly AircraftEntry[] = loadRegistry(

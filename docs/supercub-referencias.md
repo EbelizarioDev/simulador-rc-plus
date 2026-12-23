@@ -85,6 +85,16 @@ El piloto compartió dos fotos de producto del FMS 1700 (lateral y tres cuartos)
 
 Solo cambia la pintura de `src/render/cub-skin.ts`. El águila lateral baja 22 mm bajo la cabina; detrás, el estampado queda igual.
 
+### Decoración y capó según las fotos (23 de diciembre de 2026)
+
+Solo cambia lo visible en `src/render/cub*.ts`; ala, cola, bisagras, tren y física siguen igual. Esta nota sustituye lo anterior sobre cabecero, parabrisas y águila lateral.
+
+- **Capó**: gris mate y liso, con el límite curvo hasta el parabrisas, dos tomas ovaladas y la flecha negra. El capó sube de forma continua hasta 52 mm en la base del parabrisas.
+- **Ventanas**: el cabecero pasa de 80,5 a 108,5 mm para llegar al ala, como en las fotos. El parabrisas es negro continuo y un pilar blanco inclinado lo separa de los tres paneles y la «D». Los postes se inclinan hacia atrás. El alféizar (14,5 mm) y el final de la «D» (130 mm tras el CG) no cambian.
+- **Estampado**: cuervo, montañas y franja se trazaron de nuevo sobre las fotos (`build/revision/modelos/traza.mjs`) y se guardan como polígonos en `cub-markings.ts`. La matrícula va en la misma lámina y se lee bien en los dos lados.
+- **Ala**: borde de ataque negro de 36 mm con filete gris. Se quitaron los tornillos que sobresalían y las abrazaderas de los montantes son blancas.
+- Comparación con las fotos: `build/revision/modelos/cub-comparacion.png`.
+
 ### Pendiente
 
 - **La cabina del kit está unos 60 mm más atrás respecto al capó**, y el morro es más largo. Corregirlo exige mover el ala y el CG respecto al morro, o acortar la cola. Eso cambia brazos físicos, así que no se hizo. Consultar con el piloto si el morro le sigue pareciendo corto.

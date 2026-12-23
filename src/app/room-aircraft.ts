@@ -3,7 +3,7 @@ import { LOST_PARTS } from '../../multiplayer/collisions.mjs';
 import { gearAt } from '../core/gear';
 import type { AirframeModel } from '../render/airframe';
 import type { LostPart } from '../core/damage';
-import { AIRCRAFT_REGISTRY, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
+import { AIRCRAFT_REGISTRY, defaultAircraft, withoutSize, type AircraftEntry } from '../data/aircraft/registry';
 
 /** The aircraft a pilot flies. One this page does not know, from a newer server, is drawn as the first. */
 export function roomAircraft(id: string | undefined): AircraftEntry {
@@ -11,11 +11,12 @@ export function roomAircraft(id: string | undefined): AircraftEntry {
 }
 
 /** The model without its size, which every label writes in its own way. */
-export const modelName = ({ label }: AircraftEntry): string => label.replace(/[\s·]*\d{3,4}(?: mm)?$/, '');
+export const modelName = ({ label }: AircraftEntry): string => withoutSize(label);
 export const spanMm = ({ aircraft }: AircraftEntry): number => Math.round(1000 * aircraft.geometry.wingspan);
 
-/** Short enough for a list of pilots, and different for every version. */
-export const aircraftName = (entry: AircraftEntry): string => `${modelName(entry)} ${spanMm(entry)}`;
+/** Short enough for a list of pilots, and different for every version. A model sold in one size goes without it. */
+export const aircraftName = (entry: AircraftEntry): string =>
+  modelName(entry) === entry.label ? entry.label : `${modelName(entry)} ${spanMm(entry)}`;
 
 /** The pieces lost as one small number, a bit each in the server's order. */
 export function lostMask(lost: readonly LostPart[] = []): number {

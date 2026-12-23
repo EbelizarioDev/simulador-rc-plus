@@ -11,40 +11,69 @@ import { cubWing } from './cub-wing';
  * greenhouse, lift the crown to the cabin roof and taper the sides into one shell.
  * The spinner is a separate rotating part, with its tip at the declared nose station. */
 function fuselage(d: AirframeDimensions): BufferGeometry {
-  const c = d.cabin, front = d.propeller.stationX;
+  const c = d.cabin, front = d.propeller.stationX, hood = .052;
   const sections: [number, number, number, number, number, number][] = [
     [front - .011, .001, .001, -.001, 1, 0],
-    [front - .0115, .046, .028, -.052, .84, 0],
   ];
+  // One smooth cowl. The flat face with the intakes rolls into the sides over 22 mm, and
+  // from there the hood climbs steadily to the foot of the windscreen.
+  const face = front - .0112, length = face - c.frontX;
+  for (const depth of [0,.0004,.0014,.003,.0052,.008,.0114,.0152,.019,.022,.034,.048,.064,.08,.096,length-.0006]) {
+    const t = depth/length;
+    const roll = depth < .022 ? 1-Math.sqrt(1-(1-depth/.022)**2) : 0;
+    sections.push([face-depth, .0565+.0055*t-.0135*roll, .0345+(hood-.0345)*t**.85-.0095*roll,
+      -.0585-.0145*t+.0105*roll, .62-.20*t, 0]);
+  }
+  // The drawing has few stations where the roof comes down to the spine. Fill those in.
+  const stations: { x: number; top: number; low: number; wide: number }[] = [];
   for (const s of d.stations) {
     if (!('topToLength' in s)) continue;
-    const x = d.noseX - s.t * d.length;
-    let top = s.topToLength * d.length;
-    let low = s.bottomToLength * d.length;
-    let wide = s.halfWidthToLength * d.length;
+    const next = { x: d.noseX - s.t * d.length, top: s.topToLength * d.length,
+      low: s.bottomToLength * d.length, wide: s.halfWidthToLength * d.length };
+    const last = stations.at(-1);
+    const extra = last && last.x < c.roofFrontX && next.x > c.rearX - .001 ? Math.floor((last.x-next.x)/.011) : 0;
+    for (let i = 1; i <= extra; i++) {
+      const t = i/(extra+1), mix = (a: number, b: number) => a+(b-a)*t;
+      stations.push({ x: mix(last!.x,next.x), top: mix(last!.top,next.top),
+        low: mix(last!.low,next.low), wide: mix(last!.wide,next.wide) });
+    }
+    stations.push(next);
+  }
+  for (const station of stations) {
+    const { x } = station;
+    let { top, low, wide } = station;
+    if (x > c.frontX + .0001) continue;
     // The three-view includes the small external fitting on the left longeron.
     // Interpolate the skin past it so it doesn't become a bulge on both sides.
     if (x < -.512 && x > -.534) wide = .02835;
-    // Round the cowling into the windscreen and ease the belly into the gear
-    // mount. The stations originally included the depth of the external struts.
-    if (x >= c.frontX) {
-      const t = Math.min(1,(x-c.frontX)/.127);
-      top = .0712 - .041 * Math.sqrt(t);
-      low = -.073 + .017*t;
-      wide = .062 - .007*t;
+    // Ease the belly into the gear mount. The stations originally included the
+    // depth of the external struts.
+    if (x > c.frontX - .0001) {
+      low = -.073;
+      wide = .062;
     } else if (x > -.072) {
-      wide = .062 + .007 * Math.min(1,(c.frontX-x)/.071);
+      const t = Math.min(1,(c.frontX-x)/.09);
+      wide = .062 + .0072 * t*(2-t);
       low = -.074 - .003*Math.sin((c.frontX-x)*13);
     }
-    if (x < -.161 && x > -.19) wide = .054 + .014 * (x+.19)/.029;
+    if (x <= -.072 && x > -.16) low = -.074 + .003*(-.072-x)/.088;
+    // One fair taper from the cabin to the tail, past the measured strut fittings.
+    if (x < -.1 && x > c.rearX - .001) {
+      const t = (-.1-x)/(-.1-c.rearX);
+      wide = .069 - .018*t*t*(3-2*t)*.6 - .018*t*.4;
+    }
     let slope = 0;
     if (x <= c.frontX && x >= c.rearX) {
       slope = Math.min(1, (c.frontX - x) / c.frontRun, (x - c.rearX) / c.rearRun);
-      const foot = x > c.roofFrontX ? c.deckFrontY : c.deckRearY;
-      top = foot + slope * (c.roofY - foot);
+      const foot = x > c.roofFrontX ? hood : c.deckRearY;
+      // The roof rolls over into the spine instead of breaking at a corner.
+      const rise = x < c.roofRearX ? slope*slope*(3-2*slope)*.55 + slope*.45 : slope;
+      top = foot + rise * (c.roofY - foot);
     }
-    const round = x > c.frontX ? .88 : x < c.rearX ? .64 : .38;
-    sections.push([Math.min(x, front - .015), wide, top, low, round, .12 * slope]);
+    // Square in the cabin, softening gradually behind it.
+    const round = x > c.frontX - .0001 ? .42
+      : .38 + .26*Math.min(1,Math.max(0,(c.roofRearX-x)/.15));
+    sections.push([x, wide, top, low, round, .12 * slope]);
   }
   // Close the thin back face under the fin instead of leaving a hole at the tailpost.
   sections.push([d.tailX, .0001, .041, .040, 1, 0]);
@@ -150,20 +179,13 @@ function structure(model: AirframeModel): void {
       const lower: Point = [foot,-.054,s*.063];
       const mid = new Vector3(...lower).lerp(new Vector3(...end),.5);
       struts.push(rod(lower,end,.0044,.0038),rod(mid.toArray(),[tip,tipY,mid.z],.0021));
-      hardware.push(rod([tip-.012,tipY-.006,s*.517],[tip+.012,tipY-.006,s*.517],.005),
+      // The clamps are moulded in the same white nylon as the struts.
+      struts.push(rod([tip-.012,tipY-.006,s*.517],[tip+.012,tipY-.006,s*.517],.005),
         rod([foot,-.054,s*.054],[foot,-.054,s*.073],.006),
         rod([mid.x,mid.y,mid.z-.006],[mid.x,mid.y,mid.z+.006],.0052));
     }
     struts.push(rod([-.041,.040,s*.29],[.0295,.040,s*.29],.002));
     hardware.push(new BoxGeometry(.012,.006,.009).translate(-.669,.093,s*.003));
-    // Two short horizontal baffles behind the spinner on each intake.
-    for (const y of [-.013,-.005]) {
-      hardware.push(rod([.2857,y,s*.027],[.2851,y,s*.049],.0008,.0008,6));
-    }
-    for (const x of [-.143,-.034,.036]) {
-      const top = x < -.1 ? .140 : .151;
-      hardware.push(rod([x,top-.004,s*.063],[x,top+.001,s*.063],.0029,.0029,8));
-    }
     // Tension wires meet the fixed part of the horizontal stabilizer, ahead of the hinge.
     hardware.push(rod([-.668,.093,0],[-.649,.005,s*.163],.0007,.0007,6),
       rod([-.658,-.006,0],[-.649,-.005,s*.163],.00065,.00065,6));

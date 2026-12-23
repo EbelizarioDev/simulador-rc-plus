@@ -1166,7 +1166,7 @@ describe('the aircraft registry', () => {
     expect(pointMasses.items.map((item) => item.label)).toContain('fuel');
     expect(extra.aircraft.gear.layout).toBe('taildragger');
     expect(extra.aircraft.control.flaps).toBeUndefined();
-    expect(extra.label).toBe('Acrobático 2000');
+    expect(extra.label).toBe('Extra 300');
   });
 
   it('refuses an aircraft id nobody registered, and says which ones it has', () => {
@@ -1213,7 +1213,7 @@ describe('the aircraft registry', () => {
     expect(aircraftLabel(aircraftById('pa18-super-cub-1700').aircraft)).toBe(
       'PA-18 Super Cub 1700',
     );
-    expect(aircraftLabel(aircraftById('extra-300-2000').aircraft)).toBe('Acrobático 2000');
+    expect(aircraftLabel(aircraftById('extra-300-2000').aircraft)).toBe('Extra 300');
     // A copy re-validated by a test or a scenario is recognised by the name it
     // carries, so an owner-read label does not depend on object identity.
     expect(aircraftLabel(load())).toBe('Ranger V2 1220');
