@@ -32,6 +32,7 @@ import j3Parameters from './j3-1300.json' with { type: 'json' };
 import trojanParameters from './t28-1400.json' with { type: 'json' };
 import extraParameters from './extra-300-2000.json' with { type: 'json' };
 import pa18Parameters from './pa18-super-cub-1700.json' with { type: 'json' };
+import pa18V2Parameters from './pa18-super-cub-v2-1700.json' with { type: 'json' };
 import rangerParameters from './ranger-v2-1220.json' with { type: 'json' };
 import ranger850Parameters from './ranger-850.json' with { type: 'json' };
 import ranger1800Parameters from './ranger-1800.json' with { type: 'json' };
@@ -41,6 +42,8 @@ export const RANGER_ID = 'ranger-v2-1220';
 
 /** The id of the owner's second aircraft, the taildragger with flaps. */
 export const PA18_ID = 'pa18-super-cub-1700';
+/** The same kit redrawn from its own manual and photographs. */
+export const PA18_V2_ID = 'pa18-super-cub-v2-1700';
 
 /** The id of the third aircraft, the 2 m aerobatic monoplane. */
 export const EXTRA_ID = 'extra-300-2000';
@@ -92,6 +95,7 @@ const RANGER_FAMILY: FamilyRef = { id: 'ranger', label: 'Ranger' };
 const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: RANGER_ID, label: 'Ranger V2 1220', payload: rangerParameters, family: RANGER_FAMILY, version: '1220 mm' },
   { id: PA18_ID, label: 'PA-18 Super Cub 1700', payload: pa18Parameters },
+  { id: PA18_V2_ID, label: 'Super Cub V2', payload: pa18V2Parameters },
   { id: EXTRA_ID, label: 'Acrobático 2000', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
   { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },

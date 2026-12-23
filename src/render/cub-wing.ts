@@ -16,6 +16,8 @@ export interface PanelStyle {
   readonly camber: number;
   /** Shallow bays between the ribs of a covered wing. */
   readonly scallop: boolean;
+  /** Where the first bay starts from the centreline, and the ribs' pitch. Omitted: this file's wing. */
+  readonly bays?: { readonly root: number; readonly pitch: number };
   /** Height of the panel's plane over its root's, and its thickness over the usual, along the span. */
   readonly rise?: (absZ: number) => number;
   readonly swell?: (absZ: number) => number;
@@ -61,7 +63,7 @@ export function section(panel: PanelDimensions, span: number[], style: PanelStyl
       // Shallow moulded bays between the ribs. Keep hinge edges, mounting
       // section and underside fair for the moving trailing edge.
       const scallop = style.scallop && cut && !cut.moving
-        ? .0013 * Math.pow(Math.sin(Math.PI*(Math.abs(z)-cubBays.root)/.066),2)
+        ? .0013 * Math.pow(Math.sin(Math.PI*(Math.abs(z)-(style.bays?.root ?? cubBays.root))/(style.bays?.pitch ?? .066)),2)
           * Math.pow(Math.sin(Math.PI*t),2) : 0;
       const bevel = Math.max(0, 1-Math.abs(x-hinge)/.004);
       const relief = cut ? 1-.58*bevel : 1;

@@ -40,7 +40,7 @@ import { trimPoint } from '../core/trim';
 import { restHeight, restingPitchRad } from '../core/ground';
 import type { EngineSwitches } from '../core/powerplant';
 import { initialState, type FlightState } from '../core/simulation';
-import { aircraftById, defaultAircraft, PA18_ID, RANGER_1800_ID } from '../data/aircraft/registry';
+import { aircraftById, defaultAircraft, PA18_ID, PA18_V2_ID, RANGER_1800_ID } from '../data/aircraft/registry';
 import type { LessonStartPlacement } from '../lessons/lesson';
 import { createTelemetryRecorder, type TelemetryRecorder } from '../sim/telemetry';
 import { groundDamage, strikeObstacles, type ObstacleContact } from '../core/contact-damage';
@@ -269,7 +269,7 @@ export class AppFlight {
     if (kind === 'cruise') {
       const { speedMs, throttle, alphaRad } = trimPoint(this.aircraft);
       this.place({ ...start, airspeedMs: speedMs, throttle }, alphaRad);
-    } else if (this.aircraft === aircraftById(PA18_ID).aircraft) {
+    } else if ([PA18_ID, PA18_V2_ID].some(id => this.aircraft === aircraftById(id).aircraft)) {
       this.startAt({ ...start, airspeedMs: 14, throttle: .15 });
     } else if (this.aircraft === aircraftById(RANGER_1800_ID).aircraft || hasChangedParts(this.aircraft)) {
       // The Cub's entry above, as a share of this aircraft's own level flight: more weight needs more speed.

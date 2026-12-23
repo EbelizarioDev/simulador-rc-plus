@@ -18,6 +18,7 @@ import {
   EXTRA_ID,
   J3_ID,
   PA18_ID,
+  PA18_V2_ID,
   RANGER_ID,
   T28_ID,
   aircraftById,
@@ -166,6 +167,7 @@ function onlyEngine(aircraftId: string): PartOption {
 const FAMILY_ROLES: Readonly<Record<string, string>> = {
   ranger: 'Entrenador',
   [PA18_ID]: 'Clásico',
+  [PA18_V2_ID]: 'Clásico',
   [EXTRA_ID]: 'Acrobacia',
   [J3_ID]: 'Clásico',
   [T28_ID]: 'Warbird',

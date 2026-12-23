@@ -260,6 +260,12 @@ export interface TextureRaster {
 export const AIRFRAME_TEXTURE_MEMORY_CEILING_BYTES = 21_000_000;
 
 /** The three Rangers wear one set. */
+const CUB_FILES = {
+  livery: 'cub-livery.png',
+  roughness: 'cub-roughness.png',
+  bump: 'cub-bump.png',
+} as const;
+
 const RANGER_FILES = {
   livery: 'ranger-livery.png',
   roughness: 'ranger-roughness.png',
@@ -279,11 +285,8 @@ export const AIRFRAME_TEXTURE_FILES: Readonly<
   ranger: RANGER_FILES,
   ranger850: RANGER_FILES,
   ranger1800: RANGER_FILES,
-  cub: {
-    livery: 'cub-livery.png',
-    roughness: 'cub-roughness.png',
-    bump: 'cub-bump.png',
-  },
+  cub: CUB_FILES,
+  cubV2: CUB_FILES,
   extra: {
     livery: 'extra-livery.png',
     roughness: 'extra-roughness.png',
@@ -315,15 +318,17 @@ function textureUrls(): Readonly<Record<AirframeTextureStem, Readonly<Record<Air
     roughness: new URL('../assets/airframe/ranger-roughness.png', import.meta.url).href,
     bump: new URL('../assets/airframe/ranger-bump.png', import.meta.url).href,
   };
+  const cub = {
+    livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
+    roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
+    bump: new URL('../assets/airframe/cub-bump.png', import.meta.url).href,
+  };
   return {
     ranger,
     ranger850: ranger,
     ranger1800: ranger,
-    cub: {
-      livery: new URL('../assets/airframe/cub-livery.png', import.meta.url).href,
-      roughness: new URL('../assets/airframe/cub-roughness.png', import.meta.url).href,
-      bump: new URL('../assets/airframe/cub-bump.png', import.meta.url).href,
-    },
+    cub,
+    cubV2: cub,
     extra: {
       livery: new URL('../assets/airframe/extra-livery.png', import.meta.url).href,
       roughness: new URL('../assets/airframe/extra-roughness.png', import.meta.url).href,

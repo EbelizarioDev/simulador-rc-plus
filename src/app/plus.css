@@ -67,6 +67,7 @@
   background:linear-gradient(150deg,#eee 39%,#8595a2 40% 61%,#17232e 62%);
   vertical-align:middle; margin-right:8px; border:1px solid #fff6; border-radius:50% }
 #cub-paint #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#234589 46% 64%,#ffc229 66%) }
+#cub-paint.black-trim #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#15171b 46% 64%,#ffc229 66%) }
 #cub-paint button[aria-pressed=true] { color:var(--mint); border-color:var(--mint) }
 #deck,#banner { left:50%; transform:translateX(-50%); pointer-events:none }
 #deck { bottom:var(--edge); display:flex; align-items:center; padding:10px 18px; gap:22px; font-variant-numeric:tabular-nums }

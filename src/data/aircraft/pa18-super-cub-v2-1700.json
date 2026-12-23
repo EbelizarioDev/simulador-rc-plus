@@ -1,0 +1,165 @@
+{
+  "name": "FMS PA-18 Super Cub V2 1700 mm (kit proportions, 4S 2200-2600)",
+  "notes": "The same kit as pa18-super-cub-1700, redrawn from the kit itself instead of a full-size three-view. Published figures are the maker's: span, length, weight, area, CG range, throws, tyre and power system. Stations and tail areas are measured on the manual's side drawing (p. 4) and plan (p. 12) and checked with cameras recovered from six photographs; the method, the table and the errors are in docs/supercub-referencias.md, section «Super Cub V2». Coefficients the maker does not publish are those of pa18-super-cub-1700, so the two fly alike and differ only where the geometry does.",
+  "geometry": {
+    "provenance": "estimated",
+    "assumption": "Published: span 1.700 m, area 0.420 m2 and length 1.136 m. On the manual's side drawing the published length is the distance from the cowl's face to the rudder, so the 45 mm of spinner are ahead of it. Measured on the manual's drawings: stabiliser span 0.536 m (photographs: 0.536 +/- 0.009) and area 0.0906 m2, fin and rudder 0.0373 m2. docs/supercub-referencias.md, section «Super Cub V2».",
+    "wingspan": 1.7,
+    "wingArea": 0.42,
+    "overallLength": 1.136,
+    "horizontalTailSpan": 0.536,
+    "horizontalTailArea": 0.0906,
+    "verticalTailArea": 0.0373
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "Measured from the CG to the quarter chord of each surface on the manual's side drawing, +/- 10 mm. docs/supercub-referencias.md, section «Super Cub V2».",
+    "horizontalTailMomentArm": 0.59,
+    "verticalTailMomentArm": 0.65
+  },
+  "mass": {
+    "provenance": "published",
+    "assumption": "Published: 2.100 kg and a CG 80 to 85 mm behind the leading edge, stored with its midpoint.",
+    "allUpMass": 2.1,
+    "cgFromLeadingEdge": {
+      "min": 0.08,
+      "max": 0.085,
+      "nominal": 0.0825
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "Estimated, as in pa18-super-cub-1700: seven points that add up to the published weight, with the motor moved to this airframe's cowl and the pack forward to balance it. The centroid is within 6 mm of the published CG.",
+    "items": [
+      { "label": "wingLeft", "mass": 0.22, "offset": { "x": -0.02, "y": -0.49, "z": -0.03 } },
+      { "label": "wingRight", "mass": 0.22, "offset": { "x": -0.02, "y": 0.49, "z": -0.03 } },
+      { "label": "fuselage", "mass": 0.62, "offset": { "x": -0.01, "y": 0, "z": 0 } },
+      { "label": "tail", "mass": 0.13, "offset": { "x": -0.6, "y": 0, "z": -0.01 } },
+      { "label": "motor", "mass": 0.21, "offset": { "x": 0.31, "y": 0, "z": -0.03 } },
+      { "label": "battery", "mass": 0.28, "offset": { "x": 0.03, "y": 0, "z": 0.02 } },
+      { "label": "systems", "mass": 0.42, "offset": { "x": 0.02, "y": 0, "z": 0.02 } }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Estimated: the values of pa18-super-cub-1700, whose file says where each comes from. Same wing, weight and power system, and nothing published says otherwise.",
+    "cl0": 0.25,
+    "clAlphaPerRad": 4.4,
+    "clMax": 1.4,
+    "alphaStall": 0.26,
+    "postStallSlopePerRad": -1.2
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "Estimated: the values of pa18-super-cub-1700, whose file says where each comes from. Same wing, weight and power system, and nothing published says otherwise.",
+    "cd0": 0.048,
+    "oswaldEfficiency": 0.75
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Estimated: the values of pa18-super-cub-1700, whose file says where each comes from. Same wing, weight and power system, and nothing published says otherwise.",
+    "clBetaPerRad": -0.1,
+    "cnBetaPerRad": 0.1,
+    "rollDampingPerRad": -0.5,
+    "pitchDampingPerRad": -7,
+    "yawDampingPerRad": -0.12
+  },
+  "control": {
+    "provenance": "estimated",
+    "assumption": "Published travel at the trailing edge, low and high: aileron 12/16, elevator 14/18 and rudder 20/28 mm (manual, table of control throws). The selected rates are those of pa18-super-cub-1700. The group is estimated because the chords are measured on a drawing and the flap travel is not published.",
+    "maxDeflectionMm": {
+      "aileron": {
+        "low": 12,
+        "high": 16
+      },
+      "elevator": {
+        "low": 14,
+        "high": 18
+      },
+      "rudder": {
+        "low": 20,
+        "high": 28
+      }
+    },
+    "flownRate": {
+      "aileron": "low",
+      "elevator": "low",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Measured on the manual's drawings, +/- 3 mm: aileron 56 mm, elevator 73 mm at its widest and rudder 90 mm at its mean height.",
+      "aileron": 0.056,
+      "elevator": 0.073,
+      "rudder": 0.09
+    },
+    "flaps": {
+      "provenance": "estimated",
+      "assumption": "Chord measured on the manual's plan. The maker gives no travel: 19 and 38 mm keep the lift and drag of pa18-super-cub-1700 within a tenth of the clean maximum lift. The span fraction is also that file's, so both have the same STOL feel; the drawn flap ends at 323 mm from the centreline, as on the kit.",
+      "controlSurfaceChordM": 0.056,
+      "spanwiseFraction": 0.6,
+      "settingsMm": {
+        "takeoff": 19,
+        "landing": 38
+      }
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "Estimated: the values of pa18-super-cub-1700, whose file says where each comes from. Same wing, weight and power system, and nothing published says otherwise.",
+    "thrustToWeightRatio": 0.9,
+    "responseTimeConstantSeconds": 0.02,
+    "designRpm": 8300,
+    "cruiseThrottleFraction": 0.5
+  },
+  "prop": {
+    "provenance": "published",
+    "diameter": 0.3048,
+    "pitch": 0.1905,
+    "blades": 2
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "No number belongs here: the wake is solved from the thrust, the published propeller and the stations above."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Published: the 6.25 in (159 mm) tyre and the layout. Measured on the manual's drawings and checked in the photographs: axles 9 mm ahead of the leading edge, track 300 mm, main axles 168 mm and tail axle 22 mm below the thrust line, tail wheel 739 mm behind the CG with a 44 mm tyre; +/- 6 mm. The kit therefore stands 14 degrees nose-up, against 10.5 in pa18-super-cub-1700. Friction, rolling resistance, brake and steering are that file's. docs/supercub-referencias.md, section «Super Cub V2».",
+    "layout": "taildragger",
+    "mainWheelArmAheadOfCg": 0.091,
+    "tailWheelArmBehindCg": 0.739,
+    "halfTrack": 0.15,
+    "wheelRadius": 0.0794,
+    "tailWheelRadius": 0.022,
+    "axleHeightBelowCg": 0.168,
+    "tailWheelAxleHeightBelowCg": 0.0215,
+    "tyreFrictionCoefficient": 0.6,
+    "rollingResistanceCoefficient": 0.04,
+    "brakeTorquePerWheelNm": 0.2,
+    "steeringLimitRad": 0.35
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "Estimated: the factors of pa18-super-cub-1700. The coefficients themselves are derived from them and from this airframe's geometry in src/core/derivatives.ts.",
+    "tailLiftSlopePerRad": 3.5,
+    "downwashReduction": 0.6,
+    "aerodynamicCentreFraction": 0.25,
+    "elevatorEffectiveness": 0.5,
+    "aileronEffectiveness": 0.4,
+    "rudderEffectiveness": 0.45,
+    "aileronSpanFraction": 0.4,
+    "sideForcePerRad": -0.35
+  },
+  "powerplant": {
+    "provenance": "estimated",
+    "assumption": "Provisional. The charge is timed in full-throttle seconds, and use follows the lever to the power 1.5, a propeller's power against its thrust. Thrust is untouched for the first 80 % of the charge. The loss at the end is the order a pack's voltage falls by, not a measurement. No flight time is on file for the 4S 2200-2600 pack; about 8 minutes of mixed flying at 0.6 throttle is assumed. Settled by a timed flight and the charger's reading.",
+    "kind": "electric",
+    "voice": "outrunner",
+    "fullThrottleSeconds": 223,
+    "addedDryMassKg": 0,
+    "fuelMassKg": 0,
+    "idleThrustFraction": 0,
+    "idleLagFactor": 1,
+    "lateThrustLoss": 0.2
+  }
+}
