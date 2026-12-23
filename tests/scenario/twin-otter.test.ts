@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { ReplayTimeline } from '../../src/app/replay';
 import { aircraftById, TWIN_OTTER_ID } from '../../src/data/aircraft/registry';
 import { maxStaticThrust, stallSpeed, weight } from '../../src/core/aircraft';
 import { quatFromAxisAngle, vec3 } from '../../src/core/frames';
@@ -144,5 +145,17 @@ it('loses engine, propeller and cowl with a wing, all in the piece that falls', 
   const names = piece!.body.children.map(({ name }) => name);
   expect(names).toEqual(expect.arrayContaining(['wing', 'nacelle', 'propellerBlades', 'spinner', 'exhausts']));
   expect(names.filter((name) => name === 'nacelle')).toHaveLength(1);
+  disposeAirframe(model);
+});
+
+it('replays a stopped engine: its propeller stays still while the other turns', () => {
+  const frame = (time: number, leftShare: number) => ({ state: { ...trimmedState(aircraft), time, leftShare } });
+  const timeline = new ReplayTimeline([frame(0, 0), frame(1, 0)] as never);
+  timeline.seek(.5);
+  const pose = timeline.pose(), model = buildFlightModel(aircraft), right = model.group.getObjectByName('rightPropeller')!;
+  expect(pose.leftShare).toBe(0);
+  model.update(pose, .01, controls({ throttle: .5 }));
+  expect(model.propeller.rotation.x).toBe(0);
+  expect(right.rotation.x).not.toBe(0);
   disposeAirframe(model);
 });

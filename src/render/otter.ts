@@ -16,7 +16,7 @@ import { paintOtter, type PaintChoice } from './otter-skin';
 
 const LIVERIES: readonly LiveryChoice[] = [
   { name: 'Rojo y blanco', swatch: ['#d3271c','#f4f3f2'], cowl: 0xc8261b },
-  { name: 'Azul del Caribe', swatch: ['#1b2566','#f2b21c'], cowl: 0x1b2566 },
+  { name: 'Azul del Caribe', swatch: ['#1b2566','#f2b21c'], cowl: 0xe8e9ea },
 ];
 
 const WINGS = ['leftWing','rightWing'] as const satisfies readonly LostPart[];
