@@ -37,6 +37,7 @@ import ranger850Parameters from './ranger-850.json' with { type: 'json' };
 import ranger1800Parameters from './ranger-1800.json' with { type: 'json' };
 import mustang1450Parameters from './p51d-1450.json' with { type: 'json' };
 import mustang800Parameters from './p51d-800.json' with { type: 'json' };
+import twinOtterParameters from './twin-otter-1800.json' with { type: 'json' };
 
 /** The id of the owner's Ranger, the airframe the project started with. */
 export const RANGER_ID = 'ranger-v2-1220';
@@ -56,6 +57,9 @@ export const RANGER_1800_ID = 'ranger-1800';
 /** The Mustang's two sizes. Only the 1450 folds its gear and has flaps. */
 export const MUSTANG_1450_ID = 'p51d-1450';
 export const MUSTANG_800_ID = 'p51d-800';
+
+/** The DHC-6, the first with two engines. */
+export const TWIN_OTTER_ID = 'twin-otter-1800';
 
 /** One model sold in several sizes, which a menu can offer as a single choice. */
 export interface FamilyRef {
@@ -106,6 +110,7 @@ const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: RANGER_1800_ID, label: 'Ranger · 1800 mm', payload: ranger1800Parameters, family: RANGER_FAMILY, version: '1800 mm' },
   { id: MUSTANG_1450_ID, label: 'Mustang P-51D · 1450 mm', payload: mustang1450Parameters, family: MUSTANG_FAMILY, version: '1450 mm' },
   { id: MUSTANG_800_ID, label: 'Mustang P-51D · 800 mm', payload: mustang800Parameters, family: MUSTANG_FAMILY, version: '800 mm' },
+  { id: TWIN_OTTER_ID, label: 'Twin Otter', payload: twinOtterParameters },
 ];
 
 /**

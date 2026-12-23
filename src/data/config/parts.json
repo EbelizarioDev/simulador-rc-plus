@@ -125,6 +125,17 @@
         "cd0": 0.0035,
         "assumption": "DROP TANKS, provisional: the kit's own pair of empty foam tanks and their racks, listed among its parts and never weighed. The weight is that of two foam bodies of the drawn size; the drag, a streamlined body's on its frontal area, twice, with half again for the racks. The motor keeps its pull and the battery moves to keep the CG at its station. Settled by a scale and a timed glide each way."
       }
+    },
+    "twin-otter-1800": {
+      "structure": [
+        "foam"
+      ],
+      "gear": {
+        "factory": "tricycle"
+      },
+      "flaps": {
+        "factory": "factory"
+      }
     }
   }
 }
