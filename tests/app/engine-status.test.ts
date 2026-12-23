@@ -36,6 +36,17 @@ describe('the tank belongs to the flight', () => {
     }
   });
 
+  it('starts with what the pilot asked for, only from a reset', () => {
+    for (const plane of [nitro, ranger]) {
+      const flight = flying(plane);
+      flight.startUsed = () => 0.9;
+      flight.reset();
+      expect(engineStatus(flight)).toMatchObject({ fraction: expect.closeTo(0.1, 9), state: 'running' });
+      flight.startGlide();
+      expect(engineStatus(flight)!.fraction).toBe(1);
+    }
+  });
+
   it('comes back with a rewind, and the flight continues the same from there', () => {
     const flight = flying(nitro, 0.8);
     const history = new FlightHistory();

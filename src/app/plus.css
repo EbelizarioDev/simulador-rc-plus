@@ -962,6 +962,15 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #deck #power {
   color: var(--mint);
 }
+#reading-flaps,
+#reading-brakes {
+  color: white;
+  font-weight: 600;
+}
+#reading-flaps.on,
+#reading-brakes.on {
+  color: var(--mint);
+}
 #deck-extra #energy:empty {
   display: none;
 }

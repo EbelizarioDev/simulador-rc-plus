@@ -110,10 +110,14 @@ describe('entering a lesson attempt', () => {
     const { flight, host } = harness();
     const chosen = () => ({ north: 12, east: -8.2, headingDeg: 90 });
     flight.startPoint = chosen;
+    const nearlyDry = () => 0.9;
+    flight.startUsed = nearlyDry;
     host.enter(STRAIGHT_AND_LEVEL_LESSON);
     flight.reset();
     expect(flight.state.position).toMatchObject({ x: 0, y: 0 });
+    expect(flight.state.engine?.used ?? 0).toBe(0);
     host.leave();
+    expect(flight.startUsed).toBe(nearlyDry);
     expect(flight.startPoint).toBe(chosen);
   });
 

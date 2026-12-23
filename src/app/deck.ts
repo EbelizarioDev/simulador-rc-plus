@@ -8,6 +8,7 @@ import type { Pilot } from './input';
 import type { Checkpoint, FlightHistory } from './history';
 import { appliedThrottle, faultLabel } from './emergencies';
 import { EngineAlert, engineGauge, engineStatus, motorReading } from './engine-status';
+import { brakeReading, flapReading } from './surface-readings';
 import { TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
@@ -138,6 +139,10 @@ export class FlightDeck {
       button('fault-'+mode).disabled = lesson || flight.crashed;
     }
     write('power', String(power));
+    write('reading-flaps', flapReading(flight.aircraft, r.flap, paused ? pilot.flap : r.controls.flap ?? 0));
+    write('reading-brakes', brakeReading(r.brakes));
+    element('reading-flaps').classList.toggle('on', r.flap > 0);
+    element('reading-brakes').classList.toggle('on', r.brakes > 0.001);
     element('power-bar').style.setProperty('--gas', power + '%');
     element('sky').style.transform = 'rotate(' + -r.bank + 'rad) translateY(' + r.pitch * 24 + '%)';
     element('radar').style.display = lesson ? 'none' : '';

@@ -42,10 +42,11 @@ export function lessonFlightHost({ flight, selector, aircraftId, setWind, setThr
       const windOn = flight.windOn;
       const wingAboveCg = flight.wingAboveCg;
       const mode = cameras().mode;
-      const { startPoint } = flight;
+      const { startPoint, startUsed } = flight;
       restore = () => {
         selector.setLocked(false);
         flight.startPoint = startPoint;
+        flight.startUsed = startUsed;
         setWind(windOn);
         selector.choose(choice);
         flight.wingAboveCg = wingAboveCg;
@@ -54,6 +55,7 @@ export function lessonFlightHost({ flight, selector, aircraftId, setWind, setThr
       setWind(definition.requirements.windOn);
       // A lesson without a placement of its own is measured from the origin, wherever he had chosen to stand.
       flight.startPoint = () => ORIGIN;
+      flight.startUsed = () => 0;
       // Reuse the selector's restart path for physics, controls, sound and mesh.
       selector.choose(DEFAULT_SELECTOR_STATE);
       flight.wingAboveCg = undefined;

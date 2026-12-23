@@ -540,10 +540,14 @@ export function startViewer(host: FrameHost): void {
       lastDraw = -Infinity;
     });
   }
-  const starts = new StartPanel(() => {
+  const restartFree = (): void => {
     // `R` restarts a mission from its own start, so there the choice waits for free flight.
     if (!limbo.practice.run && !balloons.practice.run && !bag.practice.run && !landing.contest.open) pilot.press('KeyR');
-  });
+  };
+  const starts = new StartPanel(restartFree);
+  const charge = menuElement('#start-charge') as HTMLSelectElement;
+  flight.startUsed = () => flight.inRoom ? 0 : 1 - Number(charge.value);
+  charge.addEventListener('change', () => { charge.blur(); restartFree(); });
   const fields = new FieldPanel(viewer.fields, mode => viewer.setDaylight(mode), () => { lastDraw = -Infinity; }, starts);
   flight.startPoint = () => multiplayer.startPoint() ?? starts.choice.at(fields.own);
   const multiplayer: Multiplayer = new Multiplayer(viewer, flight, (field) => {
@@ -1152,6 +1156,7 @@ export function startViewer(host: FrameHost): void {
     const forced = lesson.active || multiplayer.connected || loan.active;
     const button = menuElement('#nitro-flooding') as HTMLButtonElement;
     button.disabled = forced;
+    charge.disabled = forced;
     button.setAttribute('aria-pressed', String(flooding.on && !forced));
     flight.setFlooding(flooding.on && !forced);
   };

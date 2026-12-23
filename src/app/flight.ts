@@ -229,6 +229,8 @@ export class AppFlight {
   inRoom = false;
   /** Where a reset puts the aircraft. Asked every time: in a room it depends on who is standing there. */
   startPoint: () => StartPoint = () => ORIGIN;
+  /** Share of the tank or battery already spent at a reset, 0 for a full one. Starts in the air are always full. */
+  startUsed: () => number = () => 0;
   generation = 0;
   collision = false;
   obstacle: string | undefined;
@@ -248,7 +250,9 @@ export class AppFlight {
 
   /** Back to the start point, at rest, sticks centred: what `R` does. */
   reset(): void {
-    this.begin(stripState(this.aircraft, this.startPoint()));
+    const state = stripState(this.aircraft, this.startPoint());
+    const used = this.startUsed();
+    this.begin(used > 0 && this.aircraft.powerplant ? { ...state, engine: { used, flooded: false } } : state);
   }
 
   /** Free practice only. A graded lesson always uses its published placement.

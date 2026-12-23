@@ -72,15 +72,15 @@ describe('the flight drawer', () => {
 });
 
 describe('the flight markup follows the slim strip design', () => {
-  it('offers ten independent choices, leaving flight alerts outside the drawer', () => {
+  it('offers twelve independent choices, leaving flight alerts outside the drawer', () => {
     const strip = INDEX.slice(INDEX.indexOf('id="hud-strip"'), INDEX.indexOf('id="hud-more-panel"'));
     expect(strip).toContain('aria-label="Opciones de vuelo"');
     expect(strip).toContain('id="emergency-alert"');
     expect(strip).not.toContain('id="menu-open"');
     const panel = INDEX.slice(INDEX.indexOf('id="hud-more-panel"'), INDEX.indexOf('id="stack"'));
-    expect(panel.match(/type="checkbox"/g)).toHaveLength(10);
+    expect(panel.match(/type="checkbox"/g)).toHaveLength(12);
     expect(panel).not.toMatch(/checked/);
-    for (const id of ['speed', 'height', 'power', 'climb', 'heading', 'energy', 'attitude']) {
+    for (const id of ['speed', 'height', 'power', 'climb', 'heading', 'energy', 'attitude', 'reading-flaps', 'reading-brakes']) {
       expect(strip).toContain(`id="${id}"`);
     }
     for (const id of ['menu-open', 'practice-toggle', 'camera', 'slow', 'rewind', 'pause', 'open-garage']) {
