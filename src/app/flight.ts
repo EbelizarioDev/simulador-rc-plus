@@ -269,6 +269,8 @@ export class AppFlight {
     if (kind === 'cruise') {
       const { speedMs, throttle, alphaRad } = trimPoint(this.aircraft);
       this.place({ ...start, airspeedMs: speedMs, throttle }, alphaRad);
+    } else if (this.aircraft.prop.fan) {
+      this.startAt({ ...start, airspeedMs: 14, throttle: .25 });
     } else if ([PA18_ID, PA18_V2_ID].some(id => this.aircraft === aircraftById(id).aircraft)) {
       this.startAt({ ...start, airspeedMs: 14, throttle: .15 });
     } else if ([RANGER_1800_ID, MUSTANG_1450_ID, MUSTANG_800_ID].some((id) => this.aircraft === aircraftById(id).aircraft)

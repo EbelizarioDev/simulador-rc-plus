@@ -527,7 +527,7 @@ export class Viewer {
       this.cockpit.place(camera, readingsFrom(this.aircraft, state, controls, 0, air),
         this.airframe.dimensions.profile.textureStem.startsWith('cub'),
         this.renderer.domElement.clientHeight > 500 && this.renderer.domElement.clientWidth > 734,
-        this.classicCub, this.airframe.livery?.().cowl);
+        this.classicCub, this.airframe.livery?.().cowl, !!this.aircraft.prop.fan);
     }
     this.cockpit.group.visible = inside;
     if (this.preview) this.smoke.reset();

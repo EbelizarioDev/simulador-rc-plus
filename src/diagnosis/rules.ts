@@ -121,7 +121,7 @@ const thrustLost: DiagnosisRule = {
     return {
       ruleId: 'thrust-lost',
       time: first.time,
-      text: `Tras el daño en ${motor ? 'el soporte del motor' : 'la hélice'} el empuje cayó a ${fixed(first.thrust, 1)} N con el acelerador al ${fixed(first.throttle * 100, 0)} %.`,
+      text: `Tras el daño en ${aircraft.prop.fan ? (motor ? 'el morro' : 'la toma de aire') : motor ? 'el soporte del motor' : 'la hélice'} el empuje cayó a ${fixed(first.thrust, 1)} N con el acelerador al ${fixed(first.throttle * 100, 0)} %.`,
     };
   },
 };

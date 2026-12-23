@@ -104,7 +104,8 @@ function airframeBoxes(d:AirframeDimensions, lost:readonly LostPart[] = [], legs
   add('motorMount',(noseX+tailX)/2,0,0,d.length,h*.52,w*.5);
   add('motorMount',0,wing.midPlaneY*.24,0,d.length*.38,h,w);
   // Approximate the swept propeller disc with two overlapping rectangles.
-  for (const scale of [.62,1]) add('propeller',propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
+  if (propeller.intake) add('propeller',propeller.intake.x,propeller.intake.y*.75,0,.03,.045,.09);
+  else for (const scale of [.62,1]) add('propeller',propeller.stationX,0,0,.025,propeller.diameter*scale,propeller.diameter*.62/scale);
   // A folded wheel is inside the wing.
   if (!legs) return boxes;
   for (const side of [-1,1]) {

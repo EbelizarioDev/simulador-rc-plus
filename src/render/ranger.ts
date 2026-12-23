@@ -6,6 +6,7 @@ import { finishCubV2 } from './super-cub-v2';
 import { finishJ3 } from './j3';
 import { finishT28 } from './trojan';
 import { finishExtra } from './extra';
+import { finishF16 } from './f16';
 import { finishMustang } from './mustang';
 import {
   RANGER_1220_DRAWING, RANGER_1800_DRAWING, RANGER_850_DRAWING, type RangerDrawing, type RangerSize,
@@ -30,6 +31,7 @@ export function buildFlightModel(aircraft: Aircraft): AirframeModel {
   if (profile.textureStem === 'j3') return finishJ3(model);
   if (profile.textureStem === 'trojan') return finishT28(model);
   if (profile.textureStem === 'extra') return finishExtra(model);
+  if (profile.textureStem === 'f16') return finishF16(model);
   if (profile.textureStem === 'mustang') return finishMustang(model, aircraft);
   // These details are integrated in the shell and its paint.
   for (const piece of [p.cabin,p.canopy,p.canopyFrame,p.wingTipCheckers,p.panelLines,p.fuselageStripe,p.externalHardware]) {

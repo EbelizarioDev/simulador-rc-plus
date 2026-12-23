@@ -32,6 +32,7 @@ import j3Parameters from './j3-1300.json' with { type: 'json' };
 import trojanParameters from './t28-1400.json' with { type: 'json' };
 import extraParameters from './extra-300-2000.json' with { type: 'json' };
 import pa18Parameters from './pa18-super-cub-1700.json' with { type: 'json' };
+import f16Parameters from './f16-64.json' with { type: 'json' };
 import pa18V2Parameters from './pa18-super-cub-v2-1700.json' with { type: 'json' };
 import rangerParameters from './ranger-v2-1220.json' with { type: 'json' };
 import ranger850Parameters from './ranger-850.json' with { type: 'json' };
@@ -51,6 +52,8 @@ export const PA18_V2_ID = 'pa18-super-cub-v2-1700';
 export const EXTRA_ID = 'extra-300-2000';
 export const T28_ID = 't28-1400';
 export const J3_ID = 'j3-1300';
+/** The first jet, a 64 mm ducted fan. */
+export const F16_ID = 'f16-64';
 
 /** The Ranger's other two sizes. Only the 1800 has flaps. */
 export const RANGER_850_ID = 'ranger-850';
@@ -106,6 +109,7 @@ const AIRCRAFT_FILES: readonly AircraftSource[] = [
   { id: EXTRA_ID, label: 'Extra 300', payload: extraParameters },
   { id: J3_ID, label: 'Cub clásico · 1300 mm', payload: j3Parameters },
   { id: T28_ID, label: 'Warbird T-28 · 1400 mm', payload: trojanParameters },
+  { id: F16_ID, label: 'F-16', payload: f16Parameters },
   { id: RANGER_850_ID, label: 'Ranger · 850 mm', payload: ranger850Parameters, family: RANGER_FAMILY, version: '850 mm' },
   { id: RANGER_1800_ID, label: 'Ranger · 1800 mm', payload: ranger1800Parameters, family: RANGER_FAMILY, version: '1800 mm' },
   { id: MUSTANG_1450_ID, label: 'Mustang P-51D · 1450 mm', payload: mustang1450Parameters, family: MUSTANG_FAMILY, version: '1450 mm' },

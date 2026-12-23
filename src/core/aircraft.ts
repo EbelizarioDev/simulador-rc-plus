@@ -173,6 +173,19 @@ export interface PropParams extends Sourced {
   readonly diameter: number;
   readonly pitch: number;
   readonly blades: number;
+  /** The rotor is a fan inside the fuselage. Absent: an open propeller on the motor. */
+  readonly fan?: FanParams;
+}
+
+/**
+ * A ducted fan. `diameter` and `blades` are the rotor's, and `pitch` is the advance that makes
+ * `pitchSpeed` the jet's speed at full rpm. It leaves behind the tail, so nothing on the airframe flies
+ * in it, and the stator takes the reaction. The stations are what touches first, from the CG in body axes.
+ */
+export interface FanParams extends Sourced {
+  readonly nose: Vec3;
+  /** The lip of the air intake: what the ground can reach of the fan. */
+  readonly intake: Vec3;
 }
 
 /**
@@ -501,6 +514,17 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** The optional ducted fan. */
+function validateFan({ prop, slipstream }: Aircraft): void {
+  if (prop.fan === undefined) return;
+  const fan = group<FanParams>(prop as unknown as Record<string, unknown>, 'fan');
+  for (const station of ['nose', 'intake'] as const) {
+    const at = fan[station];
+    if (!at || !(['x', 'y', 'z'] as const).every((axis) => Number.isFinite(at[axis]))) fail(`fan ${station} must be a point in body axes`);
+  }
+  if (slipstream.propwash !== undefined) fail('a ducted fan leaves no propwash on the airframe');
+}
+
 /** The two optional groups of an aeroplane made to fly past the stall. */
 function validateHighAlpha({ lift, slipstream }: Aircraft): void {
   const plate = lift.flatPlateNormalCoefficient;
@@ -596,6 +620,7 @@ export function validateAircraft(raw: unknown): Aircraft {
     }
   }
   validateHighAlpha(aircraft);
+  validateFan(aircraft);
   if (aircraft.control.flaps !== undefined) {
     validateFlapGroup(
       aircraft.control.flaps as unknown as Record<string, unknown>,
@@ -1187,7 +1212,7 @@ export function tailSlipstreamFactor(
   axialSpeedMs: number,
   density: number = SEA_LEVEL_DENSITY,
 ): number {
-  if (!(thrustNewtons > 0) || !(density > 0)) {
+  if (!(thrustNewtons > 0) || !(density > 0) || aircraft.prop.fan !== undefined) {
     return 1;
   }
   const speed = axialSpeedMs > 0 ? axialSpeedMs : 0;
@@ -1251,6 +1276,11 @@ export function thrustAvailableNewtons(
     return 0;
   }
   const speed = speedMs > 0 ? speedMs : 0;
+  if (aircraft.prop.fan !== undefined) {
+    // Thrust is mass flow times what the jet gains over the airspeed. Flow and jet both follow the rpm,
+    // whose square is the lever.
+    return maxStaticThrust(aircraft) * Math.max(0, open - Math.sqrt(open) * thrustFalloffPerMetre(aircraft) * speed);
+  }
   const available = Math.max(0, 1 - thrustFalloffPerMetre(aircraft) * speed);
   return maxStaticThrust(aircraft) * open * available;
 }

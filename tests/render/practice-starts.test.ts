@@ -11,7 +11,7 @@ const extra = aircraftById('extra-300-2000').aircraft;
 
 describe('free practice placements', () => {
   it('uses each aircraft’s trim in calm cruise, including all eight Ranger configurations', () => {
-    for (const aircraft of [cub, extra, aircraftById('t28-1400').aircraft, aircraftById('j3-1300').aircraft, aircraftById('p51d-1450').aircraft, aircraftById('p51d-800').aircraft, ...CONFIGURATION_ENTRIES.map(e => e.aircraft)]) {
+    for (const aircraft of [cub, extra, aircraftById('f16-64').aircraft, aircraftById('t28-1400').aircraft, aircraftById('j3-1300').aircraft, aircraftById('p51d-1450').aircraft, aircraftById('p51d-800').aircraft, ...CONFIGURATION_ENTRIES.map(e => e.aircraft)]) {
       const flight = new AppFlight(false, aircraft);
       flight.startPractice('cruise', cruise.start);
       const speed = flight.readings().airspeed;
@@ -26,6 +26,13 @@ describe('free practice placements', () => {
       expect(flight.state.position.z).toBeCloseTo(-40, 3);
       expect(flight.readings().airspeed).toBeCloseTo(speed, 3);
     }
+  });
+
+  it('starts the jet above stall with the fan already turning on final', () => {
+    const flight = new AppFlight(false, aircraftById('f16-64').aircraft);
+    flight.startPractice('final', approach.start);
+    expect(flight.readings().airspeed).toBeCloseTo(14);
+    expect(flight.state.thrust).toBeGreaterThan(0);
   });
 
   it('puts the Cub on a powered final and keeps the Ranger lesson placement intact', () => {

@@ -369,12 +369,13 @@ function fixedStations(aircraft: Aircraft, damage: DamageState): readonly Statio
   return [
     { zone: 'wing', offset: leftTip },
     { zone: 'wing', offset: rightTip },
-    { zone: 'motorMount', offset: spinner },
+    { zone: 'motorMount', offset: aircraft.prop.fan?.nose ?? spinner },
   ];
 }
 
 function structuralStations(aircraft: Aircraft, motion: GroundMotion, motor: Vec3, damage: DamageState): readonly Station[] {
   const down = rotateWorldToBody(motion.attitude, DOWN);
+  if (aircraft.prop.fan) return [...fixedStations(aircraft, damage), { zone: 'propeller', offset: aircraft.prop.fan.intake }];
   const rim = scale(normalize(vec3(0, down.y, down.z)), aircraft.prop.diameter / 2);
   return [...fixedStations(aircraft, damage), { zone: 'propeller', offset: add(motor, rim) }];
 }
@@ -418,7 +419,7 @@ export function stepWithDamage(
   );
   const next = damage.lost === undefined ? stepped : withoutPanels(effective, state, stepped, damage, atmosphere);
   const motor = thrustAxisOffset(aircraft);
-  const reach = Math.max(aircraft.geometry.wingspan / 2 + meanChord(aircraft), magnitude(motor) + aircraft.prop.diameter / 2);
+  const reach = Math.max(aircraft.geometry.wingspan / 2 + meanChord(aircraft), magnitude(aircraft.prop.fan?.nose ?? motor) + aircraft.prop.diameter / 2);
   // Only the wheels this layout has and still carries: a belly skid is not a wheel to break.
   const offsets = contactOffsets(aircraft);
   // Legs that are not locked down carry none either.

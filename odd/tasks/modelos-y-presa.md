@@ -13,6 +13,8 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Solo desarrollo y pruebas 
 - S8. Super Cub V2: «Siento que el Supercub se mira demasiado alto y ancho, en las imágenes se mira como más delgado del fuselaje. Deja ese y empieza uno de 0, supercub v2.»
 - S6. «no publiques los cambios hasta que yo te diga, no quiero tomar recursos del desarrollo para publicar».
 
+- S9. «¿Crees poder acabar el Twin Otter y juntarlo con el F16, y eliminar el SuperCubv1 para dejar solo el V2 antes de quedarnos sin uso?» «ok dale hata le 95»
+
 ## Tasks
 
 - [x] T1. Super Cub (S1, S6). Referencias: fotos `build/diseno/pa18/ref-*` y `recortes.png`; visor `build/revision/modelos/visor.mjs`; estado anterior en `cub-antes-cerca.png`
@@ -22,6 +24,8 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Solo desarrollo y pruebas 
 - [ ] T5. Presa (S5, S6)
 - [ ] T7. Super Cub V2 desde cero (S8, S6), publicado en `5d317f8`, revisión independiente pendiente
 - [x] T6. Extra 300 (S7, S6), `2907c15`, publicado en `5d317f8`
+
+- [ ] T8. Integrar la flota y retirar V1 (S9, S6), local/flota-unida.
 
 ## Log
 
@@ -48,7 +52,13 @@ L20. «sigue con lo que se quedó el perfil anterior». «Seguir con el perfil a
 L21. Entrega conjunta: 5748 líneas en 19 commits, delimitada por T6 (`2907c15`), T2 (`f3b774e`) y T7 (`5d317f8`). Una sola publicación de la página y su servidor para mantener compatibles los aviones y posiciones de sala. Pages `51445530289`, Sites v7 `51849a2`. Verificados ambos paquetes públicos y sala privada por HTTP en Sites.
 L22. Suite conjunta: 2556 aprobadas, 3 omitidas y una fuera del límite de CPU en rodaje. Aislada, `tests/unit/replay.test.ts` pasó 11/11 sin cambiar el límite. Revisiones independientes T2 y T6 sin bloqueos; la de T7 no pudo completarse por HTTP 429.
 L23. Comprobación local de T7: 77/77 en Super Cub V2, luces, selector y salas. No sustituye la revisión independiente.
+L24. T3, S3. F-16 de 64 mm: gris con cargas decorativas y tricolor de exhibición sin ellas, ambos con los datos de vuelo del gris. Motor eléctrico, sonido de EDF, daños de morro y toma, luces, cabina y salas. Tres pasadas visuales; superposiciones en `build/revision/modelos/sobre-f12.png` y `sobre-f22.png` del árbol `f16`: error medio de contorno de 0,33 % lateral y 0,38 % en planta. Fuentes y estimaciones en `docs/calibration/f16-64.md`.
+L25. T3. TypeScript limpio y servidor 18/18. Vitest con dos trabajadores: 2478 aprobadas, 3 omitidas y un fallo de vuelco en tierra. Corregido el agarre transversal estimado del neumático; verificación dirigida posterior: 85/85, incluido el giro en tierra. Falta la prueba de oído. Para admitir el avión en salas hay que desplegar el servidor con su tabla de colisiones; no requiere migración. Publicación e integración a cargo del agente principal.
+L26. T3: 1711 líneas en tres cortes antes de la integración: física `100e2da`, geometría `5cf3a0f` y conexiones, pruebas y guía `0575022`. Publicar cliente y servidor juntos cuando se verifique la integración. El verificador independiente no pudo iniciar la comprobación por límite del proveedor (HTTP 429).
+L27. T3: en Chromium se seleccionaron las dos pinturas desde el HTML autónomo sin red y con la ruta web de Pages simulada. Comparación de `a8811b7` frente a la integración: los diez aviones previos, 16 combinaciones de planta motriz, 320 000 pasos por versión, sin diferencias de trim, muestras de vuelo o daños.
+L28. Integración T3 con `a8811b7`: TypeScript limpio, servidor 19/19 y Vitest 2598 aprobadas, 3 omitidas. Inicio → Taller → F-16 → ambas pinturas → Volar sin errores en Chromium sin red. Prototipo en `build/worktrees/f16/build/revision/portable/Simulador-RC-Plus.html` desde la raíz principal. Revisión independiente pendiente; no publicado.
 
 Cambio de S6 (sustituye la autorización anterior). «no publiques los cambios hasta que yo te diga, no quiero tomar recursos del desarrollo para publicar»
 
 L29. T4 parcial en `plus-otter`, cortes `a5a1a41` (motor), `6eb4f8b` (integración) y `8c56270` (modelo provisional y pruebas), 654 líneas. TypeScript limpio, 2/2 específicas y 19/19 del servidor. HTML aislado `build/worktrees/otter/build/revision/portable/Simulador-RC-Plus.html`. Faltan forma y pinturas definitivas, vuelo, regresiones e integración con V2 y F-16; no publicar.
+L30. «¿Crees poder acabar el Twin Otter y juntarlo con el F16, y eliminar el SuperCubv1 para dejar solo el V2 antes de quedarnos sin uso?» «ok dale hata le 95». Solo esta ventana, sin publicación.

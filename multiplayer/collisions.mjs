@@ -18,6 +18,8 @@ export const AIRCRAFT_SHAPES = {
     tail:{x:-.51,y:.03,span:.355,radius:.07}, fin:{x:-.52,y:.12,radius:.06}},
   't28-1400': {span:1.4, wing:{x:[-.05],y:-.044,rise:.133,radius:.09}, hull:{from:.33,to:-.68,radius:.09},
     tail:{x:-.68,y:0,span:.49,radius:.08}, fin:{x:-.66,y:.15,radius:.09}},
+  'f16-64': {span:.74, wing:{x:[.018,-.07,-.158],y:.005,rise:0,radius:.058}, hull:{from:.52,to:-.403,radius:.065},
+    tail:{x:-.386,y:-.007,span:.43,radius:.067}, fin:{x:-.395,y:.159,radius:.112}},
   'ranger-850': {span:.85, wing:{x:[-.033],y:.057,rise:.005,radius:.058}, hull:{from:.12,to:-.4,radius:.055},
     tail:{x:-.355,y:0,span:.322,radius:.05}, fin:{x:-.39,y:.07,radius:.055}},
   'ranger-1800': {span:1.8, wing:{x:[-.055],y:.128,rise:.026,radius:.1}, hull:{from:.27,to:-.7,radius:.09},

@@ -429,9 +429,14 @@ export class AudioRig {
   private fitEngine(): void {
     const voice = this.voice;
     const wanted = this.aircraft.powerplant?.voice ?? 'outrunner';
-    if (voice === null || wanted === (this.engine?.voice ?? 'outrunner')) return;
+    if (voice === null) return;
+    const fan = wanted === 'fan';
+    voice.motor.type = fan ? 'triangle' : MOTOR_WAVEFORM;
+    voice.propeller.type = fan ? 'sine' : PROPELLER_WAVEFORM;
+    voice.windFilter.frequency.value = fan ? 3200 : WIND_FILTER_HZ;
+    if (wanted === (this.engine?.voice ?? 'outrunner')) return;
     this.dropEngine();
-    if (wanted === 'outrunner') return;
+    if (wanted === 'outrunner' || wanted === 'fan') return;
     const { context, master } = voice;
     const filter = context.createBiquadFilter();
     filter.type = 'lowpass';

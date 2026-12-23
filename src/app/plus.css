@@ -60,15 +60,16 @@
 #hud div { display:flex; gap:8px }
 #hud .label { white-space:normal }
 #stack #menu-lesson { white-space:normal }
-:is(#cub-paint,#extra-paint):not([hidden]) { display:flex; gap:6px; flex-wrap:wrap }
-:is(#cub-paint,#extra-paint) button { min-height:44px; padding:10px 14px; cursor:pointer; font:600 13px var(--ui);
+:is(#cub-paint,#extra-paint,#f16-paint):not([hidden]) { display:flex; gap:6px; flex-wrap:wrap }
+:is(#cub-paint,#extra-paint,#f16-paint) button { min-height:44px; padding:10px 14px; cursor:pointer; font:600 13px var(--ui);
   border:var(--line); border-radius:9px; background:#1b3647; color:white }
-:is(#cub-paint,#extra-paint) button::before { content:""; display:inline-block; width:14px; height:14px;
+:is(#cub-paint,#extra-paint,#f16-paint) button::before { content:""; display:inline-block; width:14px; height:14px;
   background:linear-gradient(150deg,#eee 39%,#8595a2 40% 61%,#17232e 62%);
   vertical-align:middle; margin-right:8px; border:1px solid #fff6; border-radius:50% }
 #cub-paint #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#234589 46% 64%,#ffc229 66%) }
 #cub-paint.black-trim #paint-classic::before { background:linear-gradient(150deg,#ffc229 45%,#15171b 46% 64%,#ffc229 66%) }
-:is(#cub-paint,#extra-paint) button[aria-pressed=true] { color:var(--mint); border-color:var(--mint) }
+:is(#cub-paint,#extra-paint,#f16-paint) button[aria-pressed=true] { color:var(--mint); border-color:var(--mint) }
+#f16-paint #paint-display::before,
 #extra-paint #paint-sunburst::before { background:linear-gradient(150deg,#f2f4f6 36%,#d3262e 37% 62%,#173f96 63%) }
 #extra-paint #paint-flame::before { background:linear-gradient(150deg,#1636a8 42%,#f2f4f6 43% 56%,#ff5a12 57%) }
 #deck,#banner { left:50%; transform:translateX(-50%); pointer-events:none }

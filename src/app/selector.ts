@@ -16,7 +16,7 @@ import { hasRetracts } from '../core/gear';
 import { airframeDimensions } from '../render/geometry';
 import {
   AIRCRAFT_REGISTRY,
-  EXTRA_ID,
+  EXTRA_ID, F16_ID,
   withoutSize,
   J3_ID,
   PA18_ID,
@@ -165,6 +165,7 @@ export function partGroups(aircraftId: string): readonly PartGroup[] {
 
 /** The engine of an airframe that comes with one and takes no other. */
 function onlyEngine(aircraftId: string): PartOption {
+  if (aircraftId === F16_ID) return { id: 'electric', label: 'Eléctrico', detail: 'El ventilador entubado tarda en subir de vueltas. Anticipa el gas.' };
   return aircraftById(aircraftId).aircraft.powerplant?.voice === 'radial' ? RADIAL
     : { id: 'electric', label: 'Eléctrico', detail: 'Esta versión solo lleva motor eléctrico, que responde al instante.' };
 }
@@ -175,6 +176,7 @@ const FAMILY_ROLES: Readonly<Record<string, string>> = {
   [PA18_ID]: 'Clásico',
   [PA18_V2_ID]: 'Clásico',
   [EXTRA_ID]: 'Acrobacia',
+  [F16_ID]: 'Jet eléctrico',
   [J3_ID]: 'Clásico',
   [T28_ID]: 'Warbird',
   p51d: 'Warbird',
@@ -198,7 +200,7 @@ function features(aircraft: Aircraft): readonly string[] {
     wing[0]!.toUpperCase() + wing.slice(1),
     (aircraft.gear.layout === 'tricycle' ? 'Triciclo' : 'Rueda de cola') + (hasRetracts(aircraft) ? ', tren retráctil' : ''),
     aircraft.control.flaps === undefined ? 'Sin flaps' : `Flaps de ${stops} posiciones`,
-    `${engine}, hélice ${BLADES[aircraft.prop.blades] ?? `de ${aircraft.prop.blades} palas`}`,
+    aircraft.prop.fan ? `EDF de ${Math.round(aircraft.prop.diameter * 1000)} mm, ${aircraft.prop.blades} palas` : `${engine}, hélice ${BLADES[aircraft.prop.blades] ?? `de ${aircraft.prop.blades} palas`}`,
     `Carga alar ${decimal(wingLoading(aircraft), 1)} kg/m²`,
   ];
 }

@@ -1,0 +1,243 @@
+{
+  "name": "F-16 64 mm EDF",
+  "notes": "F-16 after the FMS 64 mm ducted-fan kit, grey version. Sources, derivations and uncertainty in docs/calibration/f16-64.md.",
+  "geometry": {
+    "provenance": "published",
+    "assumption": "Span 740 mm with the wingtip missiles, length 1090 mm with the pitot and 15.8 dm2 are published for the kit. The tail areas are measured on the kit's photograph from above and its parts drawing, within 10 percent: the horizontal tail includes the part under the fuselage, as the published wing area does.",
+    "wingspan": 0.74,
+    "wingArea": 0.158,
+    "overallLength": 1.09,
+    "horizontalTailSpan": 0.43,
+    "horizontalTailArea": 0.068,
+    "verticalTailArea": 0.029
+  },
+  "tailGeometry": {
+    "provenance": "estimated",
+    "assumption": "Derived from the same photograph: quarter chord of each tail to the CG, within 15 mm.",
+    "horizontalTailMomentArm": 0.327,
+    "verticalTailMomentArm": 0.31
+  },
+  "mass": {
+    "provenance": "published",
+    "assumption": "Flying weight 1350 g and CG 75 to 85 mm behind the root leading edge, both from the kit. The nominal is the midpoint.",
+    "allUpMass": 1.35,
+    "cgFromLeadingEdge": {
+      "min": 0.075,
+      "nominal": 0.08,
+      "max": 0.085
+    }
+  },
+  "pointMasses": {
+    "provenance": "estimated",
+    "assumption": "A breakdown that adds up to the published weight and balances on the published CG: the fan unit with its motor stands in the duct behind the wing, and the 4S 2200 mAh battery under the canopy, where the manual puts it. Inertias uncertain by 25 percent. Settled by hanging the model as a pendulum.",
+    "items": [
+      {
+        "label": "wingLeft",
+        "mass": 0.105,
+        "offset": {
+          "x": -0.03,
+          "y": -0.2,
+          "z": -0.005
+        }
+      },
+      {
+        "label": "wingRight",
+        "mass": 0.105,
+        "offset": {
+          "x": -0.03,
+          "y": 0.2,
+          "z": -0.005
+        }
+      },
+      {
+        "label": "fuselageFront",
+        "mass": 0.22,
+        "offset": {
+          "x": 0.24,
+          "y": 0,
+          "z": -0.01
+        }
+      },
+      {
+        "label": "fuselageRear",
+        "mass": 0.22,
+        "offset": {
+          "x": -0.22,
+          "y": 0,
+          "z": -0.01
+        }
+      },
+      {
+        "label": "tail",
+        "mass": 0.085,
+        "offset": {
+          "x": -0.36,
+          "y": 0,
+          "z": -0.07
+        }
+      },
+      {
+        "label": "motor",
+        "mass": 0.19,
+        "offset": {
+          "x": -0.149,
+          "y": 0,
+          "z": -0.005
+        }
+      },
+      {
+        "label": "battery",
+        "mass": 0.235,
+        "offset": {
+          "x": 0.23451,
+          "y": 0,
+          "z": 0.02
+        }
+      },
+      {
+        "label": "systems",
+        "mass": 0.19,
+        "offset": {
+          "x": 0.03,
+          "y": 0,
+          "z": 0.04026
+        }
+      }
+    ]
+  },
+  "lift": {
+    "provenance": "estimated",
+    "assumption": "Low aspect ratio, 3.5, with a 36 degree swept leading edge: Helmbold gives 3.2 per radian. The strakes keep the flow attached by their vortices, so the wing carries on to 24 degrees where a straight one stalls at 15, and its peak is broad. Model size keeps that peak at 1.15. Past it, a flat plate of this aspect ratio, 1.2. Uncertainty 15 percent. Settled by a level deceleration with an airspeed sensor.",
+    "cl0": 0.03,
+    "clAlphaPerRad": 3.2,
+    "clMax": 1.15,
+    "alphaStall": 0.42,
+    "postStallSlopePerRad": -0.7,
+    "flatPlateNormalCoefficient": 1.2
+  },
+  "drag": {
+    "provenance": "estimated",
+    "assumption": "Clean foam jet with fixed gear and the grey version's wingtip missiles: 0.034, set so that the level top speed is the 120 to 130 km/h quoted for 64 mm jets of this size. Swept low-aspect wing with separated leading-edge flow: efficiency 0.6, which is what makes it slow down hard with the nose high. Uncertainty 20 percent. Settled by a timed pass both ways.",
+    "cd0": 0.034,
+    "oswaldEfficiency": 0.6
+  },
+  "lateral": {
+    "provenance": "estimated",
+    "assumption": "Class estimates for a swept, low aspect ratio wing and one tall fin with two ventral ones: weak roll damping, sweep that acts as dihedral, firm yaw stiffness. Uncertainty 30 percent. Settled by rate logs.",
+    "clBetaPerRad": -0.08,
+    "cnBetaPerRad": 0.11,
+    "rollDampingPerRad": -0.32,
+    "pitchDampingPerRad": -5,
+    "yawDampingPerRad": -0.16
+  },
+  "control": {
+    "provenance": "published",
+    "assumption": "High throws of the kit: 20 mm of aileron, 12 of elevator and 22 of rudder. The low ones are 70 percent of them, an estimate.",
+    "maxDeflectionMm": {
+      "aileron": {
+        "low": 14,
+        "high": 20
+      },
+      "elevator": {
+        "low": 8.4,
+        "high": 12
+      },
+      "rudder": {
+        "low": 15,
+        "high": 22
+      }
+    },
+    "flownRate": {
+      "aileron": "high",
+      "elevator": "high",
+      "rudder": "high"
+    },
+    "controlSurfaceChordM": {
+      "provenance": "estimated",
+      "assumption": "Measured on the photograph from above, within 5 mm: ailerons 58 mm at the root and 29 at the tip, elevators 48 mm, rudder 50 mm from the side.",
+      "aileron": 0.045,
+      "elevator": 0.048,
+      "rudder": 0.05
+    }
+  },
+  "thrust": {
+    "provenance": "estimated",
+    "assumption": "No thrust is published. The kit names a 2840 motor of 3150 KV, a 40 A controller, 4S and a 12-blade 64 mm fan. At 40 A and 14 V loaded the motor takes 560 W, and fans of this class give 1.8 to 2 g per watt: about 1050 g, 10.3 N, 0.78 of the published weight. The rotor is held at 85 percent of its unloaded 44 100 rpm. The spool-up, 0.35 s, is the usual lag of a 64 mm rotor and its duct, some ten times a propeller's. The cruise lever flies level at about 23 m/s. Uncertainty 15 percent. Settled by a pull scale and a wattmeter.",
+    "thrustToWeightRatio": 0.78,
+    "responseTimeConstantSeconds": 0.35,
+    "designRpm": 37500,
+    "cruiseThrottleFraction": 0.55
+  },
+  "prop": {
+    "provenance": "published",
+    "assumption": "Diameter and blades are published. The advance per turn is derived so that rpm times advance is the exhaust velocity: 10.3 N through a 26 cm2 annulus of nozzle is 57 m/s of jet at rest.",
+    "diameter": 0.064,
+    "pitch": 0.0912,
+    "blades": 12,
+    "fan": {
+      "provenance": "estimated",
+      "assumption": "The rotor turns inside the fuselage. The nose that touches first is the radome, and what the ground or an obstacle can reach of the fan is the lip of the chin intake. Both are measured on the side photograph, within 5 mm.",
+      "nose": {
+        "x": 0.555,
+        "y": 0,
+        "z": 0.02
+      },
+      "intake": {
+        "x": 0.3,
+        "y": 0,
+        "z": 0.068
+      }
+    }
+  },
+  "slipstream": {
+    "provenance": "estimated",
+    "assumption": "A ducted fan blows out behind the tail: no wash on any surface and no rolling reaction, which the stator takes."
+  },
+  "gear": {
+    "provenance": "estimated",
+    "assumption": "Wheel stations solved from the side photograph with the camera's position fitted to the plan view, within 8 mm. The core has one radius for the three wheels; the smaller nose wheel is drawn. Small tyres on cut grass: rolling resistance 0.045 and lateral friction 0.45. The tyre should slide before the narrow tricycle tips over in a taxi turn (static rollover threshold about 0.54 g). Friction and brakes uncertain by 30 percent.",
+    "layout": "tricycle",
+    "mainWheelArmBehindCg": 0.05,
+    "noseWheelArmAheadOfCg": 0.232,
+    "halfTrack": 0.103,
+    "wheelRadius": 0.0265,
+    "axleHeightBelowCg": 0.1305,
+    "tyreFrictionCoefficient": 0.45,
+    "rollingResistanceCoefficient": 0.045,
+    "brakeTorquePerWheelNm": 0.07,
+    "steeringLimitRad": 0.35
+  },
+  "tailHardPoint": {
+    "provenance": "estimated",
+    "assumption": "Lower edge of the nozzle on the side photograph, the first thing that touches on a rotation past 18 degrees.",
+    "offset": {
+      "x": -0.456,
+      "y": 0,
+      "z": 0.026
+    }
+  },
+  "derivatives": {
+    "provenance": "estimated",
+    "assumption": "The aerodynamic centre is written against this file's chord, area over span, measured from the root leading edge where the CG is: a quarter of the mean chord of the swept trapezium falls 85 mm behind it, and the strakes bring it 8 mm forward, 0.36. The tail stands in the plane of a wing of low aspect ratio, so it loses more to the downwash, 0.4. Effectiveness of each surface is a class estimate for its chord; the ailerons, short and on a swept hinge, are held to a third, which rolls about 500 degrees per second in cruise. Uncertainty 30 percent. Settled by a CG sweep in flight.",
+    "tailLiftSlopePerRad": 3,
+    "downwashReduction": 0.4,
+    "aerodynamicCentreFraction": 0.36,
+    "elevatorEffectiveness": 0.5,
+    "aileronEffectiveness": 0.3,
+    "rudderEffectiveness": 0.5,
+    "aileronSpanFraction": 0.45,
+    "sideForcePerRad": -0.6
+  },
+  "powerplant": {
+    "provenance": "estimated",
+    "assumption": "Provisional. 80 percent of a 4S 2200 mAh pack at 45 A lasts 140 s with the lever open, which is about three minutes of mixed flying. Use follows the lever to the power 1.5, as a fan's power against its thrust. The spool-up from idle takes twice the lag near full rpm. The loss at the end is the order a pack's voltage falls by. Settled by a timed flight and the charger's reading.",
+    "kind": "electric",
+    "voice": "fan",
+    "fullThrottleSeconds": 140,
+    "addedDryMassKg": 0,
+    "fuelMassKg": 0,
+    "idleThrustFraction": 0,
+    "idleLagFactor": 2,
+    "lateThrustLoss": 0.2
+  }
+}

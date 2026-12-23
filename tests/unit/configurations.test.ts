@@ -311,6 +311,7 @@ describe('the default configuration is the base trainer, bit for bit', () => {
       'extra-300-2000',
       'j3-1300',
       't28-1400',
+      'f16-64',
       'ranger-850',
       'ranger-1800',
       'p51d-1450',

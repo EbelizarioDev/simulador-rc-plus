@@ -424,7 +424,11 @@ export class Pieces {
             const spats = object.name === 'wheelPants', gear = object === parts.mainGear;
             trims.push({ mesh: object, skin, to, points, bits: islands(points).map((first) => {
               const bit = first.flatMap((i) => [points[i]!,points[i+1]!,points[i+2]!]);
-              const taken = spats ? TAKEN[sideOf(bit)].wheel : place(bit,gear);
+              // A store and all its fins go with the pylon, even well below the wing skin.
+              const pylonBreak = object.parent?.userData.pylonBreak as number | undefined;
+              const taken = pylonBreak !== undefined
+                ? TAKEN[sideOf(bit)][Math.abs(bit[0]!.z) > pylonBreak ? 'tip' : 'wing']
+                : spats ? TAKEN[sideOf(bit)].wheel : place(bit,gear);
               if (taken !== 'wing' && taken !== 'tail' && taken.length) for (const p of bit) ends.set(cornerKey(p),taken);
               return { first, taken };
             }) });

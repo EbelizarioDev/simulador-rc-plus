@@ -228,9 +228,9 @@ function meshRow(aircraft: Aircraft): HudRow {
 }
 
 /** One contextual line; a healthy flight adds no permanent HUD clutter. */
-export function flightStatusRow(crashed: boolean, restarted: boolean, propellerLost = false): HudRow | undefined {
+export function flightStatusRow(crashed: boolean, restarted: boolean, propellerLost = false, fan = false): HudRow | undefined {
   if (crashed) return { label: 'Flight', value: 'Crashed — press R to restart' };
-  if (propellerLost) return { label: 'Flight', value: 'Propeller lost — glide and land' };
+  if (propellerLost) return { label: 'Flight', value: fan ? 'Fan lost — glide and land' : 'Propeller lost — glide and land' };
   if (restarted) return { label: 'Flight', value: 'Restarted on the strip' };
   return undefined;
 }
@@ -508,6 +508,7 @@ function displayValue(row: HudRow): string {
   if (row.label === 'STALL') return 'Ángulo de ataque excesivo';
   if (row.label === 'Flight') {
     if (row.value.startsWith('Crashed')) return 'Impacto · R para reiniciar';
+    if (row.value.startsWith('Fan')) return 'EDF dañado · Planea hasta aterrizar';
     if (row.value.startsWith('Propeller')) return 'Sin hélice · Planea hasta aterrizar';
     return 'De vuelta en pista';
   }

@@ -21,7 +21,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   varying vec2 point;
   uniform float lamp;
-  uniform float bank, pitch, reading, kind, lowSpeed;
+  uniform float bank, pitch, reading, kind, lowSpeed, speedLimit;
   const float pi = 3.14159265;
   float inside(float d) {
     float aa = max(fwidth(d) * .59, .001);
@@ -79,9 +79,9 @@ const fragmentShader = /* glsl */ `
       float symbol = max(rect(vec2(abs(p.x) - .47, p.y),vec2(.22,.038)),inside(r - .059));
       color = mix(color, marker, max(pointer, symbol));
     } else {
-      float extent = kind == 1. ? 120. : 100.;
+      float extent = kind == 1. ? speedLimit : 100.;
       float arc = angle / (pi * 1.54) + .5;
-      float steps = kind == 1. ? 12. : 10.;
+      float steps = extent / 10.;
       float valid = step(.0,arc) * step(arc,1.);
       float marks = max(ticks(arc, steps, .032) * step(.73,r),
         ticks(arc, 5. * steps, .09) * step(.84,r));
@@ -128,7 +128,7 @@ export class Cockpit {
   private readonly lamp = { value: 1 };
   private readonly dials = [0, 1, 2].map(kind => ({
     kind: { value: kind }, bank: { value: 0 }, pitch: { value: 0 },
-    reading: { value: 0 }, lowSpeed: { value: 0 }, lamp: this.lamp,
+    reading: { value: 0 }, lowSpeed: { value: 0 }, speedLimit: { value: 120 }, lamp: this.lamp,
   }));
   private readonly braces = new Group();
   private readonly gauges = new Group();
@@ -171,15 +171,17 @@ export class Cockpit {
 
   set night(on: boolean) { this.lamp.value = on ? .3 : 1; }
 
-  place(camera: PerspectiveCamera, r: Indicators, cub: boolean, showGauges: boolean, classic = false, cowl?: number): void {
+  place(camera: PerspectiveCamera, r: Indicators, cub: boolean, showGauges: boolean, classic = false, cowl?: number, jet = false): void {
     this.group.visible = true;
     this.group.position.copy(camera.position);
     this.group.quaternion.copy(camera.quaternion);
+    this.braces.visible = !jet;
     this.braces.scale.x = camera.aspect;
+    this.dials[1]!.speedLimit.value = jet ? 160 : 120;
     this.gauges.visible = showGauges;
     this.gauges.scale.x = this.gauges.scale.y = Math.min(1, camera.aspect / .93);
     this.gauges.position.y = -.426 * (1 - this.gauges.scale.y);
-    this.cowl.color.setHex(cowl !== undefined ? cowl : cub ? (classic ? 0xf7b618 : 0xeceef0) : classic ? 0x1636a8 : 0xbb1120);
+    this.cowl.color.setHex(jet ? (classic ? 0xe9ebee : 0x8f9aa3) : cowl !== undefined ? cowl : cub ? (classic ? 0xf7b618 : 0xeceef0) : classic ? 0x1636a8 : 0xbb1120);
     this.dials[0]!.bank.value = r.bank;
     this.dials[0]!.pitch.value = r.pitch;
     this.dials[1]!.reading.value = r.airspeed * 3.6;

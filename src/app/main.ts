@@ -177,7 +177,7 @@ import { ringStart } from './ring-practice';
 import type { Circuit } from '../sim/rings';
 import { countdownLabel } from '../sim/time-trial';
 import { RACE_START_NORTH_M } from '../sim/race';
-import { EXTRA_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
+import { EXTRA_ID, F16_ID, T28_ID, J3_ID, MUSTANG_1450_ID, MUSTANG_800_ID, PA18_ID, PA18_V2_ID, RANGER_1800_ID, RANGER_850_ID, RANGER_ID } from '../data/aircraft/registry';
 import approach from '../lessons/definitions/approach-and-landing.json' with { type: 'json' };
 import { FIXED_STEP_SECONDS } from '../core/simulation';
 import { aircraftById, defaultAircraft, type AircraftEntry } from '../data/aircraft/registry';
@@ -542,6 +542,7 @@ export function startViewer(host: FrameHost): void {
     flight.setWind(on);
   };
   for (const [aircraftId, factory, second] of [
+    [F16_ID, 'paint-grey', 'paint-display'],
     [PA18_ID, 'paint-alaska', 'paint-classic'], [EXTRA_ID, 'paint-sunburst', 'paint-flame'],
   ] as const) for (const id of [factory, second]) {
     deck.bind(id, () => {
@@ -918,6 +919,7 @@ export function startViewer(host: FrameHost): void {
     [J3_ID]: 10.9,
     [T28_ID]: 19.4,
     [EXTRA_ID]: 23.3,
+    [F16_ID]: 24.3,
     [MUSTANG_1450_ID]: 19.8,
     [MUSTANG_800_ID]: 13.6,
   };
@@ -2053,6 +2055,7 @@ export function startViewer(host: FrameHost): void {
         lastHud = now;
         menuElement('#open-garage').toggleAttribute('disabled', lesson.active);
         menuElement('#cub-paint').hidden = (selected.id !== PA18_ID && selected.id !== PA18_V2_ID) || lesson.active;
+        menuElement('#f16-paint').hidden = selected.id !== F16_ID || lesson.active;
         menuElement('#extra-paint').hidden = selected.id !== EXTRA_ID || lesson.active;
         syncFlooding();
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active, now);
@@ -2080,7 +2083,7 @@ export function startViewer(host: FrameHost): void {
           );
         }
         const status = flight.crashed && !lesson.active ? undefined :
-          flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost);
+          flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost, !!flight.aircraft.prop.fan);
         hud.update([
           ...(status === undefined ? [] : [status]),
           // What the progress keeper has to say (M9, T3): a browser that keeps nothing, a write that
