@@ -916,7 +916,7 @@ export function startViewer(host: FrameHost): void {
     [F16_ID]: 24.3,
     [MUSTANG_1450_ID]: 19.8,
     [MUSTANG_800_ID]: 13.6,
-    [TWIN_OTTER_ID]: 16,
+    [TWIN_OTTER_ID]: 19.9,
   };
   const missionStart = <T extends { airspeedMs: number }>(start: T): T =>
     missionPlacement(start, flight.aircraft, missionSpeeds[selected.id]);

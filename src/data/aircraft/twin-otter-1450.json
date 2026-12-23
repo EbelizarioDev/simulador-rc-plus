@@ -107,18 +107,18 @@
   },
   "lift": {
     "provenance": "estimated",
-    "assumption": "A 14 percent cambered, untapered wing at a chord Reynolds number near 130 000. CLmax within 15 percent; it includes what little the propellers blow. Settled by a slow pass with a speed log.",
+    "assumption": "A 14 percent cambered, untapered wing at a chord Reynolds number near 130 000. The slope is 0.96 of what lifting-line theory gives the measured aspect ratio of 8.5. CLmax within 15 percent; it includes what little the propellers blow. Settled by a slow pass with a speed log.",
     "cl0": 0.3,
-    "clAlphaPerRad": 4.6,
+    "clAlphaPerRad": 4.9,
     "clMax": 1.35,
     "alphaStall": 0.25,
     "postStallSlopePerRad": -0.9
   },
   "drag": {
     "provenance": "estimated",
-    "assumption": "Fixed gear with its stubs, two struts, two nacelles, two wing fences and a boxy fuselage: higher than the trainers. Within 25 percent. Settled by a timed glide.",
-    "cd0": 0.065,
-    "oswaldEfficiency": 0.75
+    "assumption": "Fixed gear with its stubs, two struts, two nacelles, wing fences, finlets and a boxy fuselage: a fifth over the Super Cub. Within 25 percent. Settled by a timed glide.",
+    "cd0": 0.058,
+    "oswaldEfficiency": 0.7
   },
   "lateral": {
     "provenance": "estimated",
@@ -171,11 +171,11 @@
   },
   "thrust": {
     "provenance": "estimated",
-    "assumption": "Both engines together. PUBLISHED two 950 KV motors on 4S. DERIVED 11 400 loaded rpm (950 x 14.8 V x 0.81) and, for a three-blade 8 x 6.5 with a static thrust coefficient near 0.14, 10.4 N each: 1.12 times the weight, which agrees with the unlimited vertical the maker claims. Within 15 percent. Settled by a static pull test.",
+    "assumption": "Both engines together. PUBLISHED two 950 KV motors on 4S. DERIVED 11 400 loaded rpm (950 x 14.8 V x 0.81) and, for a three-blade 8 x 6.5 with a static thrust coefficient near 0.14, 10.4 N each: 1.12 times the weight, which agrees with the unlimited vertical the maker claims. Within 15 percent. Settled by a static pull test. TRIM: hands off at half throttle, as every other aircraft here.",
     "thrustToWeightRatio": 1.12,
     "responseTimeConstantSeconds": 0.05,
     "designRpm": 11400,
-    "cruiseThrottleFraction": 0.42
+    "cruiseThrottleFraction": 0.5
   },
   "prop": {
     "provenance": "published",
@@ -222,8 +222,8 @@
   },
   "derivatives": {
     "provenance": "estimated",
-    "assumption": "Class values, as on the 1800 mm trainer; the aileron span is the measured one. See docs/calibration/twin-otter-1450.md.",
-    "tailLiftSlopePerRad": 3.7,
+    "assumption": "Class values, as on the 1800 mm trainer, but for the tail's lift slope, 0.92 of what theory gives its measured aspect ratio of 4.2, and the measured aileron span. See docs/calibration/twin-otter-1450.md.",
+    "tailLiftSlopePerRad": 3.9,
     "downwashReduction": 0.6,
     "aerodynamicCentreFraction": 0.25,
     "elevatorEffectiveness": 0.6,

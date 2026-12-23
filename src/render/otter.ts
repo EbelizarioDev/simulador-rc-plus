@@ -19,6 +19,7 @@ const LIVERIES: readonly LiveryChoice[] = [
   { name: 'Azul del Caribe', swatch: ['#1b2566','#f2b21c'], cowl: 0x1b2566 },
 ];
 
+const WINGS = ['leftWing','rightWing'] as const satisfies readonly LostPart[];
 const mm = (s: number, h: number, w: number): Point => [atS(s),atH(h),w/1000];
 const plain = (geometry: BufferGeometry) => { geometry.deleteAttribute('uv'); return geometry; };
 const join = (parts: BufferGeometry[]) => mergeGeometries(parts.map(plain))!;
@@ -227,7 +228,8 @@ function wheels(model: AirframeModel): void {
 function fittings(model: AirframeModel): void {
   const { parts, group, dimensions: { gear: g, wing: panel } } = model;
   const white = standard(0xeeeceb,.5,.03), pale = standard(0xc3c9d6,.42,.05), black = standard(0x15171a,.5), steel = standard(0x9ba0a6,.35,.6);
-  const legs: BufferGeometry[] = [], struts: BufferGeometry[] = [], greys: BufferGeometry[] = [], darks: BufferGeometry[] = [], exhausts: BufferGeometry[] = [];
+  const legs: BufferGeometry[] = [], struts: BufferGeometry[] = [], greys: BufferGeometry[] = [], darks: BufferGeometry[] = [];
+  const slate = standard(0x4d5768,.5,.1);
   const axle = 1000*atS(0)-1000*g.mainStationX, drop = 1000*g.axleY-1000*atH(0), track = 1000*g.halfTrack;
   const skin = (s: number, z: number, over: boolean) => { const { middle, half } = skinAt(panel,WING_STYLE,atS(s),z/1000); return (middle+(over ? half : -half)-atH(0))*1000; };
   for (const s of [-1,1]) {
@@ -245,7 +247,10 @@ function fittings(model: AirframeModel): void {
     greys.push(new TubeGeometry(path,40,.0026,8,false));
     const pod = (long: number, tall: number, wide: number, at: number, out: number) =>
       plain(new SphereGeometry(1,20,12).scale(long/1000,tall/1000,wide/1000).rotateZ(.06).translate(...mm(at,82,s*OUT+out)));
-    for (const o of [-1,1]) { exhausts.push(pod(15.5,7.6,8.6,283,o*21.5)); darks.push(pod(10.5,4.9,3.4,281.5,o*28.6)); }
+    for (const [name,material,shapes] of [['exhausts',slate,[-1,1].map((o) => pod(15.5,7.6,8.6,283,o*21.5))],
+      ['exhaustMouths',black,[-1,1].map((o) => pod(10.5,4.9,3.4,281.5,o*28.6))]] as const) {
+      mount(group,name,mergeGeometries(shapes),material).userData.goesWith = [WINGS[s < 0 ? 0 : 1]];
+    }
     darks.push(rod(mm(147,61.5,s*15),mm(163,75,s*6),.0010,.0008,6),rod(mm(155,68.5,s*9.5),mm(170,80.5,s*3),.0013,.0010,6));
   }
   // Two aerials over the cabin, one behind it and the one under the tail.
@@ -258,7 +263,6 @@ function fittings(model: AirframeModel): void {
   mount(group,'fences',join(greys),pale);
   mount(group,'keelAerial',join([faired([[mm(636,-22,0),13,3.2],[mm(652,-47,0),11,1.5]]),wire([mm(897,9,0),mm(906,4,0),mm(922,-6,0),mm(934,-7,0),mm(940,-5,0)],.0013),
     wire([mm(993,247,-3),mm(990,247,-20),mm(977,247,-25),mm(966,247,-16),mm(962,247,-4)],.0011),wire([mm(993,247,3),mm(990,247,20),mm(977,247,25),mm(966,247,16),mm(962,247,4)],.0011)]),pale);
-  mount(group,'exhausts',join(exhausts),standard(0x4d5768,.5,.1));
   mount(group,'wipers',join(darks),black);
   mount(group,'finBeacon',join([faired([[mm(956,FIN_TOP-4,0),30,6.5],[mm(955,FIN_TOP+2,0),17,5.5],[mm(958,FIN_TOP+9,0),9,4],[mm(960,FIN_TOP+13,0),4,2.5]])]),steel);
 
@@ -298,6 +302,7 @@ export function finishOtter(model: AirframeModel): AirframeModel {
   group.add(right,disc);
   const assemblies = [propeller,right], discs = [p.propellerDisc,disc];
   d.engines.forEach(({ y, z },i) => { for (const part of [assemblies[i]!,discs[i]!]) part.position.set(d.propeller.stationX,y,z); });
+  d.engines.forEach(({ part },i) => { assemblies[i]!.userData.goesWith = [part,WINGS[i]!]; discs[i]!.userData.goesWith = [part,WINGS[i]!]; });
   // Each engine's blades fade by themselves: one can stop while the other pulls.
   const still = (propeller.getObjectByName('propellerBlades') as Mesh).material as MeshStandardMaterial;
   const blades = right.getObjectByName('propellerBlades') as Mesh, live = still.clone();
@@ -318,7 +323,6 @@ export function finishOtter(model: AirframeModel): AirframeModel {
     { surface: surfaces.elevator, anchor: [atS(HINGE.tail),atH(100),.022], servo: [atS(880),atH(100),.013], arm: [0,-.015,0], taken: ['rightStabilizer'] },
     { surface: surfaces.rudder, anchor: [atS(rudderHinge(86)),atH(86),0], servo: [atS(880),atH(86),-.006], arm: [0,0,-.014], taken: [] },
   ]);
-  const wings = ['leftWing','rightWing'] as const;
   return { ...model, liveries: LIVERIES, cockpitSeat: new Vector3(atS(218),atH(66),0),
     livery: () => LIVERIES[choice.value]!,
     setLivery(index) {
@@ -330,7 +334,7 @@ export function finishOtter(model: AirframeModel): AirframeModel {
       model.setDamage(damage);
       const lost = damage?.lost ?? [];
       d.engines!.forEach(({ part },i) => {
-        assemblies[i]!.visible = discs[i]!.visible = !isOff(lost,part) && !lost.includes(wings[i]!);
+        assemblies[i]!.visible = discs[i]!.visible = !isOff(lost,part) && !lost.includes(WINGS[i]!);
       });
       followHinges();
     },
