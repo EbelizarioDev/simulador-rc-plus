@@ -2,6 +2,20 @@
 
 Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anterior de este archivo describía M6. Se puede consultar con `git show ccb57eb:odd/HANDOFF.md`.
 
+## Empezar en otra computadora
+
+Requisitos: Git, Node 22 o posterior y pnpm (`npm install -g pnpm`). En WSL, Linux o macOS:
+
+```bash
+git clone -b desarrollo --single-branch https://github.com/EbelizarioDev/simulador-rc-plus.git
+cd simulador-rc-plus
+pnpm install
+git fetch origin referencias && git archive FETCH_HEAD | tar x   # fotos, 212 MB, en build/diseno
+npm run portable                                                 # crea dist/Simulador-RC-Plus.html
+```
+
+Los registros de Engram no viajan con el repo: todo lo necesario está en este archivo, en `docs/plan-plus.md` y en `odd/tasks/`. Lo primero de la lista es la herramienta de diagnóstico; el piloto debe decir qué falla.
+
 ## Dónde continuar
 
 **23 de diciembre de 2026, 17:40 · Trabajo local subido a la rama `desarrollo`.** `main` y las páginas públicas siguen en `5d317f8`: **no publicar hasta que el piloto lo diga**.
@@ -13,7 +27,7 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 - **Falta en salas:** los demás no ven parado el motor cortado del Twin Otter; hay que ampliar la pose.
 - **Tutoriales guiados completos** en `src/app/tutorial/`: primer vuelo, menús, Taller y Actividades, con «?», Pausa y ☰ Opciones siempre visibles. Probados en navegador a teclado y a toques. Faltan: celular real, mando y radio, girar el teléfono a mitad de un tutorial. Si cambia la física, repetir `tutorial-assist` y `tutorial-first-flight`.
 - Orden siguiente: cerrar el #5, presa, AeroScout S 2 de 1,1 m y el resto de la sección 5 del [plan](../docs/plan-plus.md).
-- **Fotos de referencia en la rama `referencias`**, con permiso del piloto y ya aprobadas: no volver a preguntar si sirven. Para ponerlas en su sitio tras clonar: `git fetch origin referencias && git archive origin/referencias | tar x`. Quedan en `build/diseno`; empieza por `build/diseno/GUIA.md`. No se copian al simulador ni a `main`.
+- **Fotos de referencia en la rama `referencias`**, con permiso del piloto y ya aprobadas: no volver a preguntar si sirven. Para ponerlas en su sitio tras clonar: ver «Empezar en otra computadora». Quedan en `build/diseno`; empieza por `build/diseno/GUIA.md`. No se copian al simulador ni a `main`.
 - **Para empezar la presa:** `build/diseno/presa/` y las entradas L6 a L8 de [modelos y presa](tasks/modelos-y-presa.md): medidas, recorrido, zonas de salida y rampa.
 
 **23 de diciembre de 2026 · Aviones y presa.** [Tareas y referencias](tasks/modelos-y-presa.md). Extra 300, los dos Mustang P-51D y Super Cub V2 están en Pages (`5d317f8`, ejecución `51445530289`) y Sites v7 (`51849a2`, informe `build/sites/resultado-v7.md`). Sala privada probada por HTTP con el Mustang 1450 y el V2. Copia jugable: `build/revision/respaldo-5d317f8/Simulador-RC-Plus.html`. Tras la pausa, continuar en `build/worktrees/f16` (`plus-f16`, `5cf3a0f`), después `build/worktrees/otter` (`plus-otter`, `6eb4f8b`). No sustituir el HTML hasta verificar el siguiente modelo. Luego presa e incidencias #3, #4 y #5.
