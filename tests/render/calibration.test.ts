@@ -1114,7 +1114,7 @@ describe('the page wires the panel once, and nothing else moves', () => {
     expect(MAIN).toMatch(/pilot = adoptedPilot\(pilot, flight\.aircraft, next\)/);
     expect(MAIN).toMatch(/registration = next;/);
     expect(MAIN.match(/flight\.controls = /g) ?? []).toHaveLength(1);
-    expect(MAIN).toMatch(/flight\.controls = pilot\.controls\(\);/);
+    expect(MAIN).toMatch(/flight\.controls = guide\.steer\(pilot\.controls\(\)\);/);
   });
 
   it('asks index.html for nothing the page does not carry', () => {

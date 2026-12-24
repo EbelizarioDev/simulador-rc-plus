@@ -721,7 +721,7 @@ describe('the page polls once a frame and steps every fixed step', () => {
     const advance = frame.indexOf('clock.advance(');
     const step = frame.slice(advance, frame.indexOf('});', advance));
     expect(step).toMatch(/pilot\.tick\(FIXED_STEP_SECONDS\)/);
-    expect(step).toMatch(/flight\.controls = pilot\.controls\(\);/);
+    expect(step).toMatch(/flight\.controls = guide\.steer\(pilot\.controls\(\)\);/);
   });
 
   it('asks the host for gamepads through the injected callback, not a DOM read', () => {
@@ -744,7 +744,7 @@ describe('the page polls once a frame and steps every fixed step', () => {
 
   it('hands the core the pilot’s controls, not a device’s four channels', () => {
     expect(MAIN.match(/flight\.controls = /g) ?? []).toHaveLength(1);
-    expect(MAIN).toMatch(/flight\.controls = pilot\.controls\(\);/);
+    expect(MAIN).toMatch(/flight\.controls = guide\.steer\(pilot\.controls\(\)\);/);
   });
 
   it('shows the pilot’s disconnect notice in the HUD the page already has', () => {
