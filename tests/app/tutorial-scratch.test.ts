@@ -1,8 +1,0 @@
-import { it } from 'vitest';
-import { Fields } from '../../src/render/fields';import { Sky } from '../../src/render/sky';import { FieldSurface } from '../../src/render/surface';import { buildWorld } from '../../src/render/world';
-import { initialState } from '../../src/core/simulation';import { vec3 } from '../../src/core/frames';import { airframeDimensions } from '../../src/render/geometry';import { AIRCRAFT, AppFlight } from '../../src/app/flight';
-import { Assist } from '../../src/app/tutorial/assist'; import { AIRCRAFT_REGISTRY } from '../../src/data/aircraft/registry'; import { trimPoint } from '../../src/core/trim';
-it('x',()=>{const w=buildWorld();const f=new Fields(w.scene,new Sky(w),new FieldSurface(w.scene));const d=airframeDimensions(AIRCRAFT);f.select('mesa');
-const near:number[]=[];for(let a=0;a<360;a+=15){let r=20;for(;r<400;r+=4){const p=initialState({position:vec3(60+r*Math.cos(a/57.3),r*Math.sin(a/57.3),-30)});if(f.obstacles.hit(p,p,d))break;}near.push(r);}console.log('near '+near.join(' '));
-for(const e of AIRCRAFT_REGISTRY)for(const h of [0,180]){const fl=new AppFlight(false,e.aircraft);fl.startPractice('cruise',{northM:30,eastM:20,heightM:14,headingDeg:h,airspeedMs:1,tolerance:{} as never});const dd=airframeDimensions(e.aircraft);fl.obstacleTest=(a,b)=>f.obstacles.contacts(a,b,dd);const s=new Assist(fl);for(let i=0;i<7500&&!fl.crashed;i++){fl.controls=s.steer(fl.controls);fl.stepOnce();}
-console.log('near',e.id,h,trimPoint(e.aircraft).speedMs.toFixed(1),fl.crashed,fl.obstacle,JSON.stringify(fl.state.position,(k,v)=>typeof v==='number'?Math.round(v):v),fl.state.time.toFixed(1));}},280000);
