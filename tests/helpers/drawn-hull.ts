@@ -3,6 +3,7 @@ import { InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from 'three';
 import type { Aircraft } from '../../src/core/aircraft';
 import { createDamageState, type LostPart } from '../../src/core/damage';
 import type { Vec3 } from '../../src/core/frames';
+import type { LyingPoint } from '../../src/core/gear';
 import type { AirframeModel } from '../../src/render/airframe';
 
 const COUNT = 1500;
@@ -53,10 +54,12 @@ export function drawnPoints(model: AirframeModel, lost: readonly LostPart[] = []
 /** The points of those that can be the lowest for some attitude. */
 export function hullOf(points: Iterable<Vec3>): Vec3[] {
   const all = [...points], kept = new Set<Vec3>();
+  // Flat numbers: it is tens of millions of products per aircraft.
+  const x = Float64Array.from(all, (p) => p.x), y = Float64Array.from(all, (p) => p.y), z = Float64Array.from(all, (p) => p.z);
   for (const d of DIRECTIONS) {
-    let best = all[0]!, far = -Infinity;
-    for (const p of all) { const h = along(d, p); if (h > far) { far = h; best = p; } }
-    kept.add(best);
+    let best = 0, far = -Infinity;
+    for (let i = 0; i < all.length; i++) { const h = d.x * x[i]! + d.y * y[i]! + d.z * z[i]!; if (h > far) { far = h; best = i; } }
+    kept.add(all[best]!);
   }
   return [...kept];
 }
@@ -65,6 +68,24 @@ export type StoredPoint = readonly [x: number, y: number, z: number, part?: stri
 
 /** Losing any of these uncovers something new to lie on. The other side mirrors it. */
 export const LOSSES: readonly (readonly LostPart[])[] = [[], ['leftTip'], ['leftWing'], ['leftStabilizer'], ['mainLeft']];
+
+/** Which of the stored points an aircraft still has. */
+export const heldBy = (points: readonly LyingPoint[], lost: readonly LostPart[]): Vec3[] => points.filter(({ part }) =>
+  !lost.some((gone) => part === gone || part === gone.replace('Wing', 'Tip'))).map(({ offset }) => offset);
+
+/** How far the drawn aircraft sinks between the points that hold it, in its worst attitude and state, metres. */
+export async function deepest(model: AirframeModel, points: readonly LyingPoint[]): Promise<{ readonly sunk: number; readonly lost: readonly LostPart[] }> {
+  let worst = { sunk: -Infinity, lost: [] as readonly LostPart[] };
+  for (const lost of LOSSES) {
+    await new Promise((done) => { setTimeout(done); }); // Leaves the runner time to hear from the worker.
+    const hull = hullOf(drawnPoints(model, lost).values()), held = heldBy(points, lost);
+    for (const down of CAPSIZED_DIRECTIONS) {
+      const sunk = reach(hull, down) - reach(held, down);
+      if (sunk > worst.sunk) worst = { sunk, lost };
+    }
+  }
+  return worst;
+}
 
 /**
  * The fewest points that hold the drawn aircraft within `tolerance` of the ground in every attitude past
