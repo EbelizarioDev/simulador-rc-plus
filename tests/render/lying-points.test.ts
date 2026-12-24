@@ -36,9 +36,10 @@ if (process.env.LYING_POINTS === 'write') {
 describe('the points an aircraft lies on', () => {
   it.each(AIRCRAFT_REGISTRY.map(({ id, aircraft }) => ({ id, aircraft })))(
     '$id leaves nothing more than 2 cm under the ground past 35 degrees, whole or without a piece',
-    ({ aircraft }) => {
+    async ({ aircraft }) => {
       const model = buildFlightModel(aircraft);
       for (const lost of LOSSES) {
+        await new Promise((done) => { setTimeout(done); });
         const hull = hullOf(drawnPoints(model, lost).values());
         const held = lyingPoints(aircraft).filter(({ part }) =>
           !lost.some((gone) => part === gone || part === gone.replace('Wing', 'Tip'))).map(({ offset }) => offset);

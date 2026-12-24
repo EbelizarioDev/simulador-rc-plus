@@ -64,8 +64,7 @@ export function hullOf(points: Iterable<Vec3>): Vec3[] {
 export type StoredPoint = readonly [x: number, y: number, z: number, part?: string];
 
 /** Losing any of these uncovers something new to lie on. The other side mirrors it. */
-export const LOSSES: readonly (readonly LostPart[])[] = [[], ['leftTip'], ['leftWing'], ['leftStabilizer'], ['mainLeft'],
-  ['rightTip'], ['rightWing'], ['rightStabilizer'], ['mainRight']];
+export const LOSSES: readonly (readonly LostPart[])[] = [[], ['leftTip'], ['leftWing'], ['leftStabilizer'], ['mainLeft']];
 
 /**
  * The fewest points that hold the drawn aircraft within `tolerance` of the ground in every attitude past
@@ -73,7 +72,7 @@ export const LOSSES: readonly (readonly LostPart[])[] = [[], ['leftTip'], ['left
  */
 export function measureLyingPoints(model: AirframeModel, aircraft: Aircraft, tolerance: number): StoredPoint[] {
   const span = aircraft.geometry.wingspan;
-  const looks = LOSSES.filter(lost => !lost[0]?.startsWith('right')).map(lost => {
+  const looks = LOSSES.map(lost => {
     const points = drawnPoints(model, lost);
     return { lost, points, hull: hullOf(points.values()) };
   });

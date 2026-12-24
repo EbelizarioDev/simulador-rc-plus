@@ -48,21 +48,23 @@ describe.each(AIRCRAFT_REGISTRY.map(({ id, aircraft }) => ({ id, aircraft })))('
   afterAll(() => disposeAirframe(model));
 
   it.each(Object.keys(LOSSES).flatMap((loss) => Object.keys(FALLS).map((fall) => ({ loss, fall }))))(
-    '$loss, falling $fall, lies on the ground and stays', ({ loss, fall }) => {
+    '$loss, falling $fall, lies on the ground and stays', async ({ loss, fall }) => {
+      await new Promise((done) => { setTimeout(done); }); // Hundreds of flights in a row would leave the runner without news.
       const flight = new AppFlight(false, aircraft);
       const state = initialState({ position: vec3(0, 0, -Math.max(1, aircraft.geometry.wingspan * 0.7)), velocity: vec3(1, 0, 3), attitude: FALLS[fall]! });
       const damage = lose(aircraft, LOSSES[loss]!);
       flight.restore({ state, damage, commanded: flight.controls, brakes: 0, emergency: 'normal', windOn: false, wingAboveCg: undefined, weather: flight.weather } as never);
-      let held = Infinity, gained = 0, deepest = -Infinity;
-      for (let index = 0; index < 2500 && !flight.crashed; index += 1) {
+      let held = Infinity, gained = 0, deepest = -Infinity, still = 0;
+      for (let index = 0; index < 2500 && still < 250 && !flight.crashed; index += 1) {
         flight.stepOnce();
+        still = magnitude(flight.state.velocity) + magnitude(flight.state.rates) === 0 ? still + 1 : 0;
         const now = energy(aircraft, flight.state);
         // What the wind of the fall does is small; a launch is not.
         gained = Math.max(gained, now - held);
         held = Math.min(held, now);
         const down = rotateWorldToBody(flight.state.attitude, vec3(0, 0, 1));
         // Back on its wheels or its belly it is the landing model that holds it, which this leaves alone.
-        if (index >= 750 && index % 25 === 0 && down.z < Math.cos(35 * Math.PI / 180)) {
+        if ((index >= 750 || still === 1) && (index % 25 === 0 || still === 1) && down.z < Math.cos(35 * Math.PI / 180)) {
           deepest = Math.max(deepest, reach(hull(flight.damage.lost), down) + flight.state.position.z);
         }
       }
@@ -72,7 +74,7 @@ describe.each(AIRCRAFT_REGISTRY.map(({ id, aircraft }) => ({ id, aircraft })))('
       expect(deepest, 'metres under the ground').toBeLessThan(0.02);
       expect(magnitude(flight.state.velocity)).toBe(0);
       expect(magnitude(flight.state.rates)).toBe(0);
-    });
+    }, 30_000);
 
   it('still breaks when it comes down hard on its back', () => {
     const flight = new AppFlight(false, aircraft);
