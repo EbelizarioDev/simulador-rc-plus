@@ -177,6 +177,21 @@ describe('what the first flight leaves as it was', () => {
   });
 });
 
+describe('started again from the list with a hard aircraft', () => {
+  it('borrows the wind and the softness the second time too', () => {
+    const { guide, view, cockpit, frame } = begin({ hard: true, wind: true });
+    view.press('Sí, con el Ranger');
+    view.press('Saltar tutorial');
+    guide.start('first-flight');
+    frame();
+    view.press('Sí, con este avión');
+    frame();
+    expect([view.shown?.title, cockpit.wind, cockpit.soft, cockpit.paused]).toEqual(['Las palancas', false, true, true]);
+    view.press('Saltar tutorial');
+    expect([cockpit.wind, cockpit.soft, cockpit.paused]).toEqual([true, false, false]);
+  });
+});
+
 describe('when something goes wrong', () => {
   const crash = (world: World) => {
     world.flight.state = { ...world.flight.state, position: { ...world.flight.state.position, z: -.4 }, velocity: { x: 12, y: 0, z: 14 } };
