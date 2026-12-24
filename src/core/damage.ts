@@ -158,6 +158,8 @@ export function groundedAircraft(aircraft: Aircraft, damage: DamageState, state:
 const capsized = new WeakMap<Aircraft, Aircraft>();
 /** Brought up out of the ground no faster than this, so a point found deep does not make it jump: m/s. */
 const PUSH_OUT_SPEED = 1;
+/** Points of the outside this near the nose station are the nose, over the wingspan. */
+const NOSE_TO_SPAN = 0.05;
 /** Nothing of an aircraft reaches farther than this from its CG, over the wingspan. */
 const LYING_REACH = 1.2;
 
@@ -567,7 +569,10 @@ export function stepWithDamage(
     if (lying && zone !== 'propeller' && (flipped || point.z < GROUND_PLANE_Z + CONTACT_ENVELOPE_M)) {
       // The first touch of an intact aircraft is an impact however soft, as it is on the wheels' side.
       const touched = flipped && damage.lost === undefined && pointAt(state, offset).z < GROUND_PLANE_Z - NEW_CONTACT_CLEARANCE_M;
-      const hit = contactImpact(loaded, zone, [offset], state, next, touched ? 0 : thresholdScale, flipped ? Infinity : undefined);
+      // The outside round the nose hits as the nose, whichever of the two is lower.
+      const face = flipped && zone === 'motorMount' ? shell(aircraft, damage).filter(({ offset: point, part }) => !part &&
+        magnitude(sub(point, offset)) < NOSE_TO_SPAN * aircraft.geometry.wingspan).map((point) => point.offset) : [];
+      const hit = contactImpact(loaded, zone, [offset, ...face], state, next, touched ? 0 : thresholdScale, flipped ? Infinity : undefined);
       if (hit !== undefined) {
         impacts.push(hit);
         accumulated = recordImpact(accumulated, zone, hit.energyJ, thresholdScale);
