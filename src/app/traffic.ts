@@ -1,5 +1,5 @@
 import { factoryAccent } from '../render/ranger-livery';
-import { Color, Mesh, Quaternion, Vector3 } from 'three';
+import { type Object3D, Color, Mesh, Quaternion, Vector3 } from 'three';
 import { disposeAirframe, type AirframeModel } from '../render/airframe';
 import { buildFlightModel } from '../render/ranger';
 import { attitudeToThree } from '../render/frame';
@@ -93,6 +93,8 @@ export interface PilotInfo {
 export class Traffic {
   private entry: AircraftEntry;
   private model: AirframeModel;
+  /** The second engine of a twin, which turns against the first. */
+  private rightPropeller: Object3D | undefined;
   private lights: AircraftLights;
   private readonly debris: Debris;
   /** What the pilot last told, for the pieces that fall off him. */
@@ -124,6 +126,7 @@ export class Traffic {
   constructor(private viewer: Viewer, aircraft: string | undefined) {
     this.entry = roomAircraft(aircraft);
     this.model = buildFlightModel(this.entry.aircraft);
+    this.rightPropeller = this.model.group.getObjectByName('rightPropeller');
     this.lights = new AircraftLights(this.model);
     this.debris = new Debris(viewer.scene);
     document.getElementById('traffic')!.append(this.label);
@@ -144,6 +147,7 @@ export class Traffic {
     disposeAirframe(this.model);
     this.entry = entry;
     this.model = buildFlightModel(entry.aircraft);
+    this.rightPropeller = this.model.group.getObjectByName('rightPropeller');
     this.lights = new AircraftLights(this.model);
     this.viewer.scene.add(this.model.group);
     this.mask = 0;
@@ -226,7 +230,9 @@ export class Traffic {
       const t = this.delay ? Math.min(1,(now-this.start)/this.delay) : 1;
       this.model.group.position.lerpVectors(this.from,this.destination,t);
       this.model.group.quaternion.slerpQuaternions(this.attitude,this.target,t);
-      this.model.propeller.rotation.x += dt*65*this.throttle;
+      const turned = dt*65*this.throttle;
+      this.model.propeller.rotation.x += turned;
+      if (this.rightPropeller) this.rightPropeller.rotation.x -= turned;
       this.model.setGear?.(this.gear[0] + (this.gear[1] - this.gear[0]) * t);
     }
     this.clock += dt;

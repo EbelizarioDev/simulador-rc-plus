@@ -9,6 +9,7 @@ Manual del kit y ficha del fabricante.
 - Envergadura de 1450 mm y largo de 1044 mm.
 - 1895 g con la batería 4S de 2200 mAh y 1666 g sin ella. CG a 51 mm del borde de ataque, entre 42 y 60 mm.
 - Dos motores 2830 de 950 KV, variador doble de 25 A, hélices tripala de 8 × 6,5 pulgadas, una para cada sentido. Admite 3S o 4S; se vuela con 4S.
+- Recorridos normales, los que pide el manual para los primeros vuelos: alerón 14 mm arriba y 12 abajo, elevador 11, timón 15.
 - Recorridos altos: alerón 20 mm arriba y 18 abajo (media de 19), elevador 16, timón 22. Flaps de 10 y 20 mm, en unos 2 s.
 - Rueda de nariz con el timón, luces de navegación y de aterrizaje.
 
