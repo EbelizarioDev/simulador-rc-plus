@@ -360,8 +360,8 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #starts .practice-header { display:flex; align-items:center; justify-content:space-between; padding:0 3px 10px 5px }
 .practice-header strong { font-size:18px; letter-spacing:-.03em }
 #starts #practice-dismiss { width:30px; height:30px; font-size:20px; padding:0; text-align:center }
-#starts .practice-tabs { display:flex; background:#041721; padding:3px; border-radius:11px; margin-bottom:10px }
-#starts .practice-tabs button { flex:1; font-size:12px; padding:8px 4px; text-align:center; color:var(--ice) }
+#starts .practice-tabs { display:flex; flex-wrap:wrap; background:#041721; padding:3px; border-radius:11px; margin-bottom:10px }
+#starts .practice-tabs button { flex:1 0 auto; width:auto; font-size:12px; padding:8px 4px; text-align:center; color:var(--ice) }
 #starts .practice-tabs button[aria-pressed=true] { background:#274355; color:white }
 #starts .practice-tabs button::after { content:none }
 #starts button.mission { background:#1d3746; margin:6px 0; padding:11px 14px; white-space:normal }

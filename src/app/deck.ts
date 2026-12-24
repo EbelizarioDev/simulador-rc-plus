@@ -45,6 +45,8 @@ export class FlightDeck {
   private readonly watch = new StrandedWatch();
   /** Lying on the ground, unable to go on, but not destroyed. */
   stranded = false;
+  /** The way back to the runway in sight although nothing went wrong: a tutorial points at it. */
+  offerReturn = false;
 
   constructor(pilot: () => Pilot, private fields: Fields) {
     this.sticks = new TouchSticks(element('sticks'), pilot);
@@ -166,15 +168,15 @@ export class FlightDeck {
     this.stranded = stranded !== undefined;
     const banner = flight.obstacle && !stranded ? 'Impacto · '+flight.obstacle
       : flight.collision ? 'Colisión entre aviones' : flight.crashed ? crashText(this.touch)
-      : this.notice?.text ?? stranded ?? (paused ? 'En pausa' : warning || (forgottenGear(r) ? 'Tren arriba · Bájalo con la coma o el botón' : ''));
+      : this.notice?.text ?? stranded ?? (paused ? 'En pausa' : warning || (this.offerReturn ? 'Si algo sale mal' : '') || (forgottenGear(r) ? 'Tren arriba · Bájalo con la coma o el botón' : ''));
     element('banner').hidden = !banner;
     write('state-text', banner);
-    button('respawn').hidden = lesson || !(flight.crashed || stranded);
+    button('respawn').hidden = lesson || !(flight.crashed || stranded || this.offerReturn);
     write('respawn', returnLabel(this.touch));
     write('review', reviewLabel(this.touch));
     // The engine's warnings are only words: the pilot is still flying.
     button('review').hidden = lesson || !history.available(flight) || (!paused && !flight.crashed);
-    button('pause').disabled = flight.crashed;
+    button('pause').disabled = button('flight-help').disabled = flight.crashed;
     write('coach', showFault && fault === 'cut' && !r.airborne
       ? 'Motor apagado. Quita el fallo para volver a acelerar.'
       : this.touch && !pilot.gamepadActive

@@ -74,6 +74,8 @@ class Stick {
 export class TouchSticks {
   private left: Stick;
   private right: Stick;
+  /** Share of the sticks' travel that reaches the surfaces. The lever keeps all of its own. */
+  gain = 1;
   constructor(private root: HTMLElement, pilot: () => Pilot) {
     this.left = new Stick(root.querySelector('#left-stick')!, ({ y }) => {
       if (!pilot().gamepadActive) pilot().setThrottle((1 - y) / 2);
@@ -89,9 +91,9 @@ export class TouchSticks {
     if (!left && !right) return controls;
     return {
       ...controls,
-      rudder: left ? stickAxis(left.x) : controls.rudder,
-      aileron: right ? stickAxis(right.x) : controls.aileron,
-      elevator: right ? stickAxis(right.y) : controls.elevator,
+      rudder: left ? this.gain * stickAxis(left.x) : controls.rudder,
+      aileron: right ? this.gain * stickAxis(right.x) : controls.aileron,
+      elevator: right ? this.gain * stickAxis(right.y) : controls.elevator,
     };
   }
 
