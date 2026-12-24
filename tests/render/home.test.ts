@@ -159,7 +159,8 @@ describe('one garage replaces every other way to choose an aircraft', () => {
     expect(garage).toMatch(/id="leave-hangar"[^>]*>← Inicio</);
     expect(garage).toMatch(/id="garage-fly"[^>]*>Volar</);
     expect(garage).toMatch(/id="hangar-name" tabindex="-1"/);
-    expect(MAIN.match(/hangar\.open\('flight'\)/g)).toHaveLength(3);
+    // The fourth is the garage's own tutorial, started from the list.
+    expect(MAIN.match(/hangar\.open\('flight'\)/g)).toHaveLength(4);
   });
 
   it('keeps the garage closed in a lesson, and the menu and M away from it in a room', () => {
