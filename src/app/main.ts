@@ -1432,7 +1432,7 @@ export function startViewer(host: FrameHost): void {
     if (multiplayer.connected || !menuElement('#lobbies').hidden || editor.active) return undefined;
     if (viewer.inspecting) return 'garage';
     if (intro.active || station.active || parking.active || replay.active) return undefined;
-    if (screen !== 'flight') return screen;
+    if (screen !== 'flight') return startScreen?.screen;
     return lesson.active || landing.practice.run || landing.contest.open || rings.practice.run || limbo.practice.run
       || balloons.practice.run || bag.practice.run ? undefined : 'flight';
   };

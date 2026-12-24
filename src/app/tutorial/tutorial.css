@@ -21,8 +21,9 @@
 #tutorial small { flex: none; color: #45606f; font: 650 13px var(--ui) }
 #tutorial p { margin: 5px 0 0 }
 #tutorial-how { color: #2d4656; font-size: 15px }
-#tutorial-how b { padding: 1px 7px; border: 1px solid #9fb4c2; border-radius: 6px; background: #fff; color: #14232f }
-#tutorial footer { display: flex; flex-wrap: wrap; gap: 8px }
+#tutorial-how b { white-space: nowrap; padding: 1px 7px; border: 1px solid #9fb4c2; border-radius: 6px; background: #fff; color: #14232f }
+/* The way out keeps its corner, so a double click on the main button never reaches it. */
+#tutorial footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
 #tutorial footer button {
   min-width: 44px;
   min-height: 44px;
@@ -47,6 +48,9 @@ body:has(#tutorial:not([hidden])) #key-status { display: none !important }
 #tutorial-aim.waits .dim { fill-opacity: .34 }
 #tutorial-aim .rings { stroke: #5cf0c5; stroke-width: 4 }
 #tutorial-aim .arrow { stroke: #f8fbfd; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000a) }
+
+/* The ring goes round the words of a heading, not across the page. */
+#activities .list h2 { width: fit-content }
 
 @media (max-width: 600px) {
   #tutorial { width: min(340px, calc(100vw - 16px)); padding: 11px 13px; gap: 8px; font-size: 15px }

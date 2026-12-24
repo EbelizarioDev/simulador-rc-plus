@@ -52,7 +52,7 @@ const MENUS: readonly Balloon[] = [
   { id: 'camera', title: 'Cámara', text: 'Mira el avión desde otro lugar: detrás, en la cabina o desde la pista.', targets: ['#camera'], drawer: true, assist: true },
   { id: 'garage', title: 'Taller', text: 'Cambia de avión, de pintura o de piezas.', targets: ['#open-garage'], drawer: true, assist: true },
   { id: 'practice', title: 'Práctica', text: 'Elige el lugar, la hora, el viento y las misiones. Aquí se repiten los tutoriales.', targets: ['#practice-toggle'], drawer: true, assist: true },
-  { id: 'readings', title: 'Mostrar en vuelo', text: 'Marca lo que quieres ver en pantalla: velocidad, altura, mapa.', targets: ['#toolbar fieldset'], drawer: true, assist: true },
+  { id: 'readings', title: 'Mostrar en vuelo', text: 'Marca lo que quieres ver en pantalla: velocidad, altura, mapa.', targets: ['#toolbar fieldset'], narrow: ['#toolbar legend'], drawer: true, assist: true },
   { id: 'volume', title: 'Volumen', text: 'Sube o baja el sonido.', targets: ['#volume-row'], drawer: true, assist: true },
   { id: 'menu', title: 'Menú', text: 'Vuelve al inicio cuando termines.', targets: ['#menu-open'], drawer: true, assist: true },
 ];

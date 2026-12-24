@@ -1,5 +1,5 @@
 import type { GuideView, Shown } from './guide';
-import { arrowBetween, placeBalloon, type Box } from './placement';
+import { arrowBetween, overlap, placeBalloon, type Box } from './placement';
 import './tutorial.css';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -24,6 +24,7 @@ function rich(target: HTMLElement, text: string): void {
   }));
 }
 
+const covered = (box: Box, items: readonly Box[]) => items.reduce((sum, item) => sum + overlap(box, item), 0);
 const plain = (text: string) => text.replaceAll('**', '');
 
 /** The balloon: a small dialog that never covers what it points at, and lets every click through to it. */
@@ -42,8 +43,11 @@ export class BalloonView implements GuideView {
   private shown: Shown | undefined;
   private origin: Element | null = null;
   private layout = '';
+  private turned = '';
   private drawn = '';
   private at: Box | undefined;
+  /** What the balloon could not help covering where it is, square pixels. */
+  private hidden = 0;
 
   constructor(private readonly screen: Screen) {
     this.root.id = 'tutorial';
@@ -91,11 +95,15 @@ export class BalloonView implements GuideView {
       button.textContent = label;
       // The only button of a step being flown is the way out, never the main one.
       button.className = i === 0 && (shown.waits || shown.buttons.length > 1) ? 'cta' : 'ghost';
-      // A thumb may still be on a stick: a second finger makes no click.
-      let done = false;
-      const press = () => { if (!done) { done = true; run(); } };
-      button.addEventListener('pointerup', event => { if (event.pointerType === 'touch') press(); });
-      button.addEventListener('click', press);
+      // A second finger makes no click, with a thumb still on a stick. The click a first one would make is
+      // cancelled: by then another balloon's button is under it.
+      button.addEventListener('touchend', event => {
+        event.preventDefault();
+        const { clientX: x, clientY: y } = event.changedTouches[0]!;
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        if (x >= left && x <= right && y >= top && y <= bottom) run();
+      });
+      button.addEventListener('click', run);
       return button;
     }));
     this.root.hidden = false;
@@ -133,14 +141,21 @@ export class BalloonView implements GuideView {
   track(): void {
     if (!this.shown) return;
     const { innerWidth: width, innerHeight: height } = window;
+    const turned = `${width} ${height}`;
+    if (this.turned !== turned && this.turned && this.shown.targets[0]) this.screen.reveal(this.shown.targets[0]);
+    this.turned = turned;
     const targets = this.shown.targets.map(target => this.screen.measure(target)).filter(box => box !== undefined);
     const size = { width: this.root.offsetWidth, height: this.root.offsetHeight };
     // A few pixels of a moving target are not worth a jump of the text.
     const near = (value: number) => Math.round(value / 12);
     const layout = [width, height, size.width, size.height, ...targets.flatMap(box => [near(box.left), near(box.top), near(box.width)])].join();
-    if (layout !== this.layout || !this.at) {
+    const avoid = this.screen.avoid();
+    // The aircraft has flown behind the balloon, or the camera has moved.
+    const hidden = this.at ? covered(this.at, avoid) : 0;
+    if (layout !== this.layout || !this.at || hidden > this.hidden + 1200) {
       this.layout = layout;
-      this.at = { ...placeBalloon(targets, size, { width, height }, this.screen.avoid()), ...size };
+      this.at = { ...placeBalloon(targets, size, { width, height }, avoid), ...size };
+      this.hidden = covered(this.at, avoid);
       this.root.style.left = `${Math.round(this.at.left)}px`;
       this.root.style.top = `${Math.round(this.at.top)}px`;
     }

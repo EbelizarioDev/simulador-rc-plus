@@ -41,7 +41,7 @@ export function placeBalloon(targets: readonly Box[], size: Size, screen: Size, 
       tops.add(value);
     }
     // Where the arrow's room is not to be had, touching is still not covering.
-    for (const value of [top - size.height - 2, top + height + 2]) tops.add(value);
+    for (const value of [top - size.height - 14, top + height + 14, top - size.height - 2, top + height + 2]) tops.add(value);
   }
   const [first] = targets;
   const goal = first
@@ -74,7 +74,7 @@ export function arrowBetween(balloon: Box, target: Box): { from: Point; to: Poin
   const [fromX, toX] = middle(balloon, target, 'left', 'width');
   const [fromY, toY] = middle(balloon, target, 'top', 'height');
   const length = Math.hypot(toX - fromX, toY - fromY);
-  if (length < 10) return undefined;
-  const short = (length - 5) / length;
+  if (length < 6) return undefined;
+  const short = Math.max(.5, (length - 5) / length);
   return { from: { x: fromX, y: fromY }, to: { x: fromX + (toX - fromX) * short, y: fromY + (toY - fromY) * short } };
 }

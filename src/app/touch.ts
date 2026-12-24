@@ -20,9 +20,9 @@ export function onPress(target: HTMLElement, action: () => void): void {
     touched = event.timeStamp;
     action();
   });
-  target.addEventListener('click', () => {
+  target.addEventListener('click', event => {
     target.blur();
-    if (performance.now() - touched > 700) action();
+    if (event.timeStamp - touched > 700) action();
   });
 }
 

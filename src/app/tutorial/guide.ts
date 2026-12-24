@@ -286,7 +286,9 @@ export class Guide {
     const balloon = tour.balloon!;
     const { page, cockpit } = this;
     if (entering) flight?.enter(balloon.id);
-    if (!balloon.drawer && page.drawer && balloon.id !== 'pause') page.drawer = false;
+    // Open before the balloon looks for its target, and shut when the next one is out of it.
+    if (balloon.drawer) page.drawer = true;
+    else if (id !== 'menus') page.drawer = false;
     const read = !!flight && !balloon.assist && balloon.id !== 'throttle';
     if (read) {
       this.hold();

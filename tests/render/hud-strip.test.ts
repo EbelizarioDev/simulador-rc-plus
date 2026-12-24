@@ -56,12 +56,12 @@ describe('the flight drawer', () => {
 
   it('toggles the drawer independently from saved readings', () => {
     const { strip, toggle, panel } = build();
-    toggle.listeners.click?.();
+    toggle.listeners.click?.({ timeStamp: 100 } as never);
     expect(strip.expanded).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(panel.hidden).toBe(false);
 
-    toggle.listeners.click?.();
+    toggle.listeners.click?.({ timeStamp: 100 } as never);
     expect(strip.expanded).toBe(false);
     expect(panel.hidden).toBe(true);
 
@@ -79,12 +79,12 @@ describe('a bar button with a thumb still on a stick', () => {
     let presses = 0;
     onPress(button as unknown as HTMLElement, () => { presses += 1; });
     const lift = (clientX: number, pointerType = 'touch') => button.listeners.pointerup?.(
-      { pointerType, clientX, clientY: 10, timeStamp: performance.now() } as never);
+      { pointerType, clientX, clientY: 10, timeStamp: 90 } as never);
     lift(20, 'mouse');
     lift(90);
     expect(presses).toBe(0);
     lift(20);
-    button.listeners.click?.();
+    button.listeners.click?.({ timeStamp: 100 } as never);
     expect(presses).toBe(1);
   });
 
@@ -92,7 +92,7 @@ describe('a bar button with a thumb still on a stick', () => {
     const button = new Fake();
     let presses = 0;
     onPress(button as unknown as HTMLElement, () => { presses += 1; });
-    button.listeners.click?.();
+    button.listeners.click?.({ timeStamp: 100 } as never);
     expect(presses).toBe(1);
   });
 });
