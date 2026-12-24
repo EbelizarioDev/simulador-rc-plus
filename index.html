@@ -847,7 +847,11 @@
         <div id="reading-flaps" hidden></div>
         <div id="reading-brakes" hidden></div>
       </div>
-      <button id="hud-more-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="hud-more-panel" aria-label="Opciones de vuelo">⌄</button>
+      <div id="flight-bar" role="group" aria-label="Pausa, opciones y ayuda">
+        <button id="flight-help" type="button" aria-label="Ayuda: recorrido por los menús" title="Ayuda">?</button>
+        <button id="pause" type="button" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
+        <button id="hud-more-toggle" type="button" aria-expanded="false" aria-controls="hud-more-panel" title="Opciones de vuelo">☰ Opciones</button>
+      </div>
     </div>
     <div id="hud-more-panel" hidden>
       <div id="toolbar">
@@ -877,7 +881,6 @@
         <button id="lights" title="Luces del avión (Q)" aria-pressed="false">Luces</button>
         <button id="slow" title="Cámara lenta (X)" aria-pressed="false">½×</button>
         <button id="rewind" title="Retroceder hasta cinco segundos (Z)">↶ 5 s</button>
-        <button id="pause" title="Pausa (Espacio)" aria-pressed="false">Ⅱ Pausa</button>
       </div>
       <label id="volume-row">Volumen <input id="volume" type="range" min="0" max="100" step="5" value="100"> <output id="volume-value" for="volume">100 %</output></label>
     </div>
@@ -1014,6 +1017,7 @@
           <button data-practice="failures" aria-pressed="false">Fallos</button>
           <button data-practice="missions" aria-pressed="false">Misiones</button>
           <button data-practice="setup" aria-pressed="false">Ajustes</button>
+          <button data-practice="tutorials" aria-pressed="false">Tutoriales</button>
         </div>
         <p id="practice-locked" hidden>En una lección se bloquean las ayudas y los cambios de escenario.</p>
         <section data-practice-pane="fly">
@@ -1026,6 +1030,14 @@
           <button id="cruise">Crucero · 40 m</button>
           <button id="final">Aterrizaje · 12 m</button>
           <button id="open-replay" data-free>Revisar vuelo · L</button>
+        </section>
+        <section data-practice-pane="tutorials" hidden>
+          <small>Paso a paso, con globos que te guían</small>
+          <button class="mission" data-tutorial="first-flight" data-free><strong>Primer vuelo</strong><span>8 pasos · Despega, gira y vuelve</span></button>
+          <button class="mission" data-tutorial="menus" data-free><strong>Los menús del vuelo</strong><span>Qué hace cada botón de esta pantalla</span></button>
+          <button class="mission" data-tutorial="landing" data-free><strong>Aterrizar</strong><span>Aterrizaje guiado · 4 puertas y diana</span></button>
+          <button class="mission" data-tutorial="garage" data-free><strong>Taller</strong><span>Aviones, piezas y pintura</span></button>
+          <button class="mission" data-tutorial="activities" data-free><strong>Actividades</strong><span>Termina este vuelo y te muestra qué hay</span></button>
         </section>
         <section data-practice-pane="missions" hidden>
           <small>Arcade</small>

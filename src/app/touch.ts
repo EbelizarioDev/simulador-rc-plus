@@ -7,6 +7,25 @@ export function stickAxis(value: number): number {
   return 0.4 * x + 0.6 * x ** 3;
 }
 
+/**
+ * A button the pilot may need with a thumb still down on a stick. A browser makes no click out of a second
+ * finger, so a touch answers when it lifts from the button, and the click that may follow is ignored.
+ */
+export function onPress(target: HTMLElement, action: () => void): void {
+  let touched = -Infinity;
+  target.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'touch') return;
+    const { left, right, top, bottom } = target.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) return;
+    touched = event.timeStamp;
+    action();
+  });
+  target.addEventListener('click', event => {
+    target.blur();
+    if (event.timeStamp - touched > 700) action();
+  });
+}
+
 interface Position { x: number; y: number }
 
 class Stick {
@@ -55,6 +74,8 @@ class Stick {
 export class TouchSticks {
   private left: Stick;
   private right: Stick;
+  /** Share of the sticks' travel that reaches the surfaces. The lever keeps all of its own. */
+  gain = 1;
   constructor(private root: HTMLElement, pilot: () => Pilot) {
     this.left = new Stick(root.querySelector('#left-stick')!, ({ y }) => {
       if (!pilot().gamepadActive) pilot().setThrottle((1 - y) / 2);
@@ -70,9 +91,9 @@ export class TouchSticks {
     if (!left && !right) return controls;
     return {
       ...controls,
-      rudder: left ? stickAxis(left.x) : controls.rudder,
-      aileron: right ? stickAxis(right.x) : controls.aileron,
-      elevator: right ? stickAxis(right.y) : controls.elevator,
+      rudder: left ? this.gain * stickAxis(left.x) : controls.rudder,
+      aileron: right ? this.gain * stickAxis(right.x) : controls.aileron,
+      elevator: right ? this.gain * stickAxis(right.y) : controls.elevator,
     };
   }
 

@@ -1,0 +1,68 @@
+/* The tutorials' balloon. It floats over everything and lets every click through but its own. */
+#tutorial {
+  position: fixed;
+  z-index: 12;
+  display: grid;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f8fbfd;
+  color: #14232f;
+  box-shadow: 0 8px 28px #0007;
+  font: 16px/1.4 var(--ui);
+}
+#tutorial[hidden] { display: none }
+#tutorial header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+#tutorial h2 { margin: 0; font-size: 18px; line-height: 1.25; letter-spacing: -.01em }
+#tutorial small { flex: none; color: #45606f; font: 650 13px var(--ui) }
+#tutorial p { margin: 5px 0 0 }
+#tutorial-how { color: #2d4656; font-size: 15px }
+#tutorial-how b { white-space: nowrap; padding: 1px 7px; border: 1px solid #9fb4c2; border-radius: 6px; background: #fff; color: #14232f }
+/* The way out keeps its corner, so a double click on the main button never reaches it. */
+#tutorial footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+#tutorial footer button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #7f98a7;
+  border-radius: 10px;
+  background: #fff;
+  color: #14232f;
+  font: 700 15px var(--ui);
+  cursor: pointer;
+}
+#tutorial footer .cta { flex: 1 0 auto; border-color: #0c7058; background: #0c7058; color: #fff }
+#tutorial footer button:hover { filter: brightness(.93) }
+#tutorial footer button:focus-visible { outline: 3px solid #1467a8; outline-offset: 2px }
+
+/* The softness is lent for the lesson: no need to announce it. */
+body:has(#tutorial:not([hidden])) #key-status { display: none !important }
+
+#tutorial-aim { position: fixed; z-index: 11; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#tutorial-aim path { fill: none }
+#tutorial-aim .dim { fill: #04111d; fill-opacity: .1; fill-rule: evenodd }
+#tutorial-aim.waits .dim { fill-opacity: .34 }
+#tutorial-aim .rings { stroke: #5cf0c5; stroke-width: 4 }
+#tutorial-aim .arrow { stroke: #f8fbfd; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000a) }
+
+/* The ring goes round the words of a heading, not across the page. */
+#activities .list h2 { width: fit-content }
+
+@media (max-width: 600px) {
+  #tutorial { width: min(340px, calc(100vw - 16px)); padding: 11px 13px; gap: 8px; font-size: 15px }
+  #tutorial-how { font-size: 14px }
+}
+/* A phone lying down has room beside the words, not under them. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #tutorial { grid-template-columns: 1fr auto; align-items: center; width: min(440px, calc(100vw - 16px)); padding: 8px 12px; gap: 12px; font-size: 14px; line-height: 1.3 }
+  #tutorial h2 { font-size: 16px }
+  #tutorial p { margin-top: 3px }
+  #tutorial-how { font-size: 13px }
+  #tutorial footer { flex-direction: column; gap: 5px }
+  #tutorial footer button { padding: 0 12px; font-size: 14px }
+  #tutorial footer .cta { flex: none }
+}

@@ -137,6 +137,13 @@
  */
 
 import { Multiplayer } from './multiplayer';
+import { Guide, type Place } from './tutorial/guide';
+import { TutorialMemory, type TutorialId } from './tutorial/memory';
+import { BalloonView } from './tutorial/view';
+import { aircraftBox } from './tutorial/aircraft-box';
+import { AIRCRAFT_TARGET } from './tutorial/balloon';
+import { EASY_AIRCRAFT } from './tutorial/texts';
+import type { Box } from './tutorial/placement';
 import { AutoProfile, XBOX_PROFILE_NAME, withDeadzone } from './xbox-profile';
 import { DeviceProfiles } from './device-profiles';
 import { FieldPanel } from './field-panel';
@@ -1216,7 +1223,7 @@ export function startViewer(host: FrameHost): void {
     syncFlooding();
   });
   deck.bind('quick-finish', () => { if (lesson.active) lesson.finish(); });
-  deck.bind('pause', () => pause(!paused));
+  deck.bindTouch('pause', () => pause(!paused));
   deck.bind('slow', changeRate);
   deck.bind('rewind', rewind);
   const stock = (): boolean => configurationEntryOf(flight.aircraft)?.configuration.id === DEFAULT_CONFIGURATION_ID;
@@ -1338,6 +1345,19 @@ export function startViewer(host: FrameHost): void {
     if (calibration.isOpen) panel.cancel();
   };
 
+  const closeMissions = (): void => {
+    clearCountdown();
+    clearContestPause();
+    clearLimboPause();
+    landing.close();
+    rings.close();
+    limbo.close();
+    balloons.close();
+    bag.close();
+    contestDone = false;
+    limboDone = false;
+  };
+
   const leaveTo = (target: 'home' | 'activities'): void => {
     leaveFlight({
       closeOverlays: closeFlightOverlays,
@@ -1346,18 +1366,7 @@ export function startViewer(host: FrameHost): void {
       selectPractice: () => {
         if (lesson.selectedId !== PRACTICE_ID) lesson.select(PRACTICE_ID);
       },
-      closeMissions: () => {
-        clearCountdown();
-        clearContestPause();
-        clearLimboPause();
-        landing.close();
-        rings.close();
-        limbo.close();
-        balloons.close();
-        bag.close();
-        contestDone = false;
-        limboDone = false;
-      },
+      closeMissions,
       leaveRoom: () => {
         leaveRoom();
         loan.giveBack();
@@ -1408,7 +1417,143 @@ export function startViewer(host: FrameHost): void {
     lastDraw = -Infinity;
     lastHud = -Infinity;
     lastDiagnosis = -Infinity;
+    void keeper.load().then(() => { if (guidePlace() === 'flight') guide.freeFlight(); });
   };
+
+  // --- the tutorials ------------------------------------------------------------
+  /** Where a tutorial may run: never in a room, a race, a lesson, a mission or a replay. */
+  const guidePlace = (): Place | undefined => {
+    if (multiplayer.connected || !menuElement('#lobbies').hidden || editor.active) return undefined;
+    if (viewer.inspecting) return 'garage';
+    if (intro.active || station.active || parking.active || replay.active) return undefined;
+    if (screen !== 'flight') return startScreen?.screen;
+    return lesson.active || landing.practice.run || landing.contest.open || rings.practice.run || limbo.practice.run
+      || balloons.practice.run || bag.practice.run ? undefined : 'flight';
+  };
+  const onScreen = (target: string): Element | undefined => {
+    const found = document.querySelector(target);
+    return found?.checkVisibility() && found.getBoundingClientRect().height > 4 ? found : undefined;
+  };
+  const measure = (target: string): Box | undefined => {
+    const { innerWidth, innerHeight } = window;
+    if (target === AIRCRAFT_TARGET) {
+      return aircraftBox(flight.state, viewer.airframe.dimensions.wing.span, viewer.cameras.camera, innerWidth, innerHeight);
+    }
+    const rect = onScreen(target)?.getBoundingClientRect();
+    if (!rect) return undefined;
+    const left = Math.max(0, rect.left), top = Math.max(0, rect.top);
+    const width = Math.min(innerWidth, rect.right) - left, height = Math.min(innerHeight, rect.bottom) - top;
+    return width > 0 && height > 0 ? { left, top, width, height } : undefined;
+  };
+  const balloonView = new BalloonView({
+    measure,
+    avoid: () => {
+      if (viewer.inspecting) {
+        const stage = measure('#garage-stage');
+        return stage ? [{ ...stage, left: stage.left + stage.width * .22, width: stage.width * .56 }] : [];
+      }
+      if (screen !== 'flight') return [];
+      return [AIRCRAFT_TARGET, '#left-stick', '#right-stick', '#flight-bar', '#banner'].map(measure).filter(box => box !== undefined);
+    },
+    reveal: (target) => { if (target !== AIRCRAFT_TARGET) onScreen(target)?.scrollIntoView({ block: 'center', inline: 'nearest' }); },
+  });
+  let lentByGuide = false;
+  const guide: Guide = new Guide({
+    place: guidePlace,
+    covered: () => !menuElement('#starts').hidden || !!flightMenu?.isOpen || !!ringsChoice?.isOpen || calibration.isOpen
+      || onboarding.isOpen || (screen === 'flight' && menus.isOpen('lesson')),
+    control: () => pilot.gamepadActive ? 'console' : deck.touch ? 'touch' : 'keyboard',
+    small: () => Math.min(window.innerWidth, window.innerHeight) < 600 || window.innerWidth < 960,
+    available: (targets) => {
+      if (targets.some(onScreen)) return true;
+      if (hudStrip.expanded || screen !== 'flight') return false;
+      hudStrip.set(true);
+      const found = targets.some(onScreen);
+      hudStrip.set(false);
+      return found;
+    },
+    firstTimer: () => keeper.progress.lessons.length === 0 && !keeper.storedUnreadable,
+    hardAircraft: () => !EASY_AIRCRAFT.has(selected.id),
+    get drawer() { return hudStrip.expanded; },
+    set drawer(open: boolean) { hudStrip.set(open); },
+    goTo: (place) => {
+      deck.practice(false);
+      if (place === 'garage') hangar.open('flight');
+      else if (place === 'activities') leaveTo('activities');
+      else {
+        closeMissions();
+        menus.set('lesson', false);
+      }
+    },
+    landing: startTraining,
+    lendRanger: () => { if (!loan.active) { loan.take(); lentByGuide = loan.active; } },
+    giveBack: () => {
+      if (!lentByGuide || !loan.active) return;
+      lentByGuide = false;
+      loan.giveBack();
+      deck.notify('De vuelta en la pista con tu avión', host.now());
+    },
+  }, {
+    flight,
+    controls: () => pilot.controls(),
+    setThrottle: (position) => pilot.setThrottle(position),
+    put: (place, throttle) => {
+      pilot.centre();
+      place(flight);
+      pilot.setThrottle(throttle ?? flight.controls.throttle);
+      restartNoticeUntil = 0;
+      lastDiagnosis = lastDraw = -Infinity;
+      clock.reset();
+      viewer.cameras.setMode(viewer.cameras.mode);
+      perf.cancel('reset');
+      audio.reset();
+      history.observe(flight, pilot.brakesOn);
+    },
+    get paused() { return paused; },
+    set paused(value: boolean) {
+      if (value) {
+        pause(true);
+        return;
+      }
+      // The key or the stick that ends the pause is already the pilot's.
+      paused = false;
+      previous = host.now();
+      clock.reset();
+      lastHud = -Infinity;
+    },
+    get soft() { return pilot.precision; },
+    set soft(on: boolean) {
+      pilot.setPrecision(on);
+      deck.sticks.gain = on ? .6 : 1;
+    },
+    get wind() { return flight.windOn; },
+    set wind(on: boolean) { setWind(on); },
+    get camera() { return viewer.cameras.mode; },
+    set camera(mode) { viewer.cameras.setMode(mode); lastDraw = -Infinity; },
+    get offerReturn() { return deck.offerReturn; },
+    set offerReturn(on: boolean) { deck.offerReturn = on; },
+    get stranded() { return deck.stranded; },
+    pilotSpot: () => viewer.fields.pilotSpot,
+  }, balloonView, new TutorialMemory());
+  const waitForFreeFlight = (): void => deck.notify('Los tutoriales te esperan en el vuelo libre', host.now());
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-tutorial]')) {
+    button.addEventListener('click', () => {
+      button.blur();
+      if (lesson.active || multiplayer.connected) return waitForFreeFlight();
+      guide.start(button.dataset.tutorial as TutorialId | 'landing');
+    });
+  }
+  deck.bindTouch('flight-help', () => {
+    if (guide.active) return;
+    if (guidePlace() === 'flight') guide.start('menus');
+    else waitForFreeFlight();
+  });
+  // A mission or a lesson chosen halfway starts with the pilot's own wind and aircraft, so the tutorial
+  // gives them back before the button does its work.
+  document.addEventListener('click', (event) => {
+    if (guide.id !== undefined && event.target instanceof Element
+      && event.target.closest('#starts .mission:not([data-tutorial]), #menu-lesson button')) guide.stop();
+  }, true);
 
   const launchRing = (kind: 'level' | 'slalom'): void => {
     enterFlightScreen();
@@ -1531,6 +1676,7 @@ export function startViewer(host: FrameHost): void {
 
   window.addEventListener('keydown', (event) => {
     if (event.target instanceof HTMLInputElement && drawer.contains(event.target) && event.code === 'Space') return;
+    if (guide.handleKey(event.code)) { event.preventDefault(); return; }
     if (hudStrip.expanded && event.key === 'Escape') { hudStrip.set(false); return; }
     // Before the repeat check, because a held key is still a gesture and this is
     // idempotent: the graph is built once and only a suspended context resumes.
@@ -1899,6 +2045,9 @@ export function startViewer(host: FrameHost): void {
     }
     multiplayer.tick(now, screen === 'flight' && !onboarding.isOpen && !viewer.inspecting &&
       !replay.active && !intro.active && !station.active && !parking.active);
+    lentByGuide &&= loan.active;
+    guide.frame(now);
+    balloonView.track();
     const running = !paused && screen === 'flight' && !onboarding.isOpen && !document.hidden && !replay.active &&
       !viewer.inspecting;
     const wallSeconds = (now - previous) / 1000;
@@ -1940,7 +2089,7 @@ export function startViewer(host: FrameHost): void {
       clock.advance(elapsed, () => {
         if (flight.crashed) return;
         pilot.tick(FIXED_STEP_SECONDS);
-        flight.controls = pilot.controls();
+        flight.controls = guide.steer(pilot.controls());
         flight.brakes = pilot.brakes;
         flight.stepOnce();
         if (flight.crashed) {
@@ -2067,6 +2216,10 @@ export function startViewer(host: FrameHost): void {
         menuElement('#extra-paint').hidden = selected.id !== EXTRA_ID || lesson.active;
         syncFlooding();
         deck.update(flight, readings, pilot, history, paused, slow, lesson.active, now);
+        // The balloon says why the flight is stopped, and has its own way back from a crash.
+        if (guide.id === 'first-flight' && (flight.crashed || deck.stranded || (paused && !deck.offerReturn))) {
+          menuElement('#banner').hidden = true;
+        }
         const lamps = menuElement('#lights') as HTMLButtonElement;
         lamps.disabled = lesson.active;
         lamps.setAttribute('aria-pressed', String(viewer.hasLights && viewer.lightsOn));
