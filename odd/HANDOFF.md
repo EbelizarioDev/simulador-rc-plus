@@ -4,6 +4,15 @@ Revisión del 12 de diciembre de 2026 sobre `main` en `ccb57eb`. La copia anteri
 
 ## Dónde continuar
 
+**23 de diciembre de 2026, 17:40 · Trabajo local subido a la rama `desarrollo`.** `main` y las páginas públicas siguen en `5d317f8`: **no publicar hasta que el piloto lo diga**.
+
+- Dentro: F-16, Twin Otter de 1450 mm, V1 del Super Cub retirado de la flota y correcciones de #3, #4 y #5. Los issues siguen abiertos en GitHub. Tareas: [modelos y presa](tasks/modelos-y-presa.md) y [tutoriales](tasks/tutoriales.md).
+- Al publicar, página y servidor de salas van juntos: el servidor anterior rechaza los aviones nuevos.
+- **Falta del #5:** un avión derecho y sin ruedas se hunde de 3 a 11 cm. Plan: usar los puntos de `src/data/damage/lying.json` a cualquier inclinación cuando faltan ruedas o el tren está recogido; medir también la panza así; ajustar `readings.ts`, que lo daría por volando; juzgar el golpe por la velocidad de descenso al tocar; comparar frenada, carga y daño antes y después.
+- **Falta en salas:** los demás no ven parado el motor cortado del Twin Otter; hay que ampliar la pose.
+- Orden siguiente: terminar tutoriales, presa, AeroScout S 2 de 1,1 m y el resto de la sección 5 del [plan](../docs/plan-plus.md).
+- `build/` no se sube. Las fotos de referencia y las de la presa (`build/diseno`) solo están en la computadora original: cópialas aparte.
+
 **23 de diciembre de 2026 · Aviones y presa.** [Tareas y referencias](tasks/modelos-y-presa.md). Extra 300, los dos Mustang P-51D y Super Cub V2 están en Pages (`5d317f8`, ejecución `51445530289`) y Sites v7 (`51849a2`, informe `build/sites/resultado-v7.md`). Sala privada probada por HTTP con el Mustang 1450 y el V2. Copia jugable: `build/revision/respaldo-5d317f8/Simulador-RC-Plus.html`. Tras la pausa, continuar en `build/worktrees/f16` (`plus-f16`, `5cf3a0f`), después `build/worktrees/otter` (`plus-otter`, `6eb4f8b`). No sustituir el HTML hasta verificar el siguiente modelo. Luego presa e incidencias #3, #4 y #5.
 
 **23 de diciembre de 2026 · Hora del día en el inicio y volumen.** Publicado con el Super Cub. «Hora del día» (mañana, atardecer/amanecer, noche) junto a «Salida», sincronizada con Práctica → Campo. Deslizador «Volumen» en la flecha «Opciones de vuelo», con el 100 % igual al sonido de antes y recordado por el navegador (`src/app/volume.ts`). Capturas en `build/revision/hora/`; en teléfono horizontal no se llegó a capturar el panel del volumen. HTML en `dist`, copia anterior en `build/revision/pre-volumen/dist`. Idea nueva anotada: editar las teclas.

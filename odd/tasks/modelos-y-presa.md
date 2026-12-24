@@ -19,10 +19,10 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Solo desarrollo y pruebas 
 
 - [x] T1. Super Cub (S1, S6). Referencias: fotos `build/diseno/pa18/ref-*` y `recortes.png`; visor `build/revision/modelos/visor.mjs`; estado anterior en `cub-antes-cerca.png`
 - [x] T2. P-51 (S2, S6), `f3b774e`, publicado en `5d317f8`
-- [ ] T3. F-16 (S3, S6)
-- [ ] T4. Twin Otter (S4, S6)
+- [x] T3. F-16 (S3, S6), `93a004a`, sin publicar
+- [x] T4. Twin Otter (S4, S6), `e45a22c` y `05ce1f6`, sin publicar
 - [ ] T5. Presa (S5, S6)
-- [ ] T7. Super Cub V2 desde cero (S8, S6), publicado en `5d317f8`, revisión independiente pendiente
+- [x] T7. Super Cub V2 desde cero (S8, S6), publicado en `5d317f8`, revisado con la flota
 - [x] T6. Extra 300 (S7, S6), `2907c15`, publicado en `5d317f8`
 
 - [ ] T8. Integrar la flota y retirar V1 (S9, S6), local/flota-unida.
@@ -67,3 +67,5 @@ L31. T4/T8 avance local: `b60550c` integra los modelos. V1 no seleccionable; se 
 L32. «Twin otter de 1.4m de E-flite». Sustituye al XFly de 1800 y al plano del avión real; id `twin-otter-1450`, nunca publicado el anterior. S4 rehecho desde el kit: `src/render/otter*.ts`, dos decoraciones, hélices opuestas, datos y [calibración](../../docs/calibration/twin-otter-1450.md). Contornos: media de 0,10 % de la envergadura en planta y 0,22–0,26 % en lateral, frontal y trasera. Láminas `otter-calco.png`, `otter-comparacion.png` y `otter-app.png` en `build/revision/modelos/`.
 L33. Causas corregidas. Muestras del Mustang en el Twin Otter: el selector se guardaba por tipo y no por decoraciones. Flaps: el avión se compensaba al 42 % de gas y la flota a medio gas, con la línea de empuje sobre el CG; sus datos se rehicieron con el kit. Daños: se quitó el valor fijo de `detach.ts`; motor, hélice y góndola se van con su ala. S9: V1 fuera de textos y pinturas del taller; queda para salas antiguas.
 L34. Posible después, sin hacer: empuje diferencial con el timón y flotadores, que el kit admite.
+L35. Revisión independiente de `05ce1f6` contra `5d317f8`: vuelo idéntico en los aviones anteriores. Dos fallos, corregidos en `589f7a1`: botones de motor izquierdo y derecho visibles en todos los aviones, y segunda hélice parada vista desde otra sala. Alerones del Twin Otter con el recorrido normal del manual: 161 °/s.
+L36. #3, #4 y #5 unidos hasta `429ca6e`. Queda abierto el hundimiento sin ruedas; plan en `odd/HANDOFF.md`.
