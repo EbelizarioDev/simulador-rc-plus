@@ -1,0 +1,10 @@
+import { chromium } from '/home/sistemasdev/repos/corp-knowledge-base/node_modules/.pnpm/playwright-core@1.63.0/node_modules/playwright-core/index.mjs';
+import { homedir } from 'node:os';
+const exe = homedir() + '/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+const b = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({viewport:{width:1280,height:800}}); p.setDefaultTimeout(60000);
+p.on('pageerror', e => console.log('ERR', e.stack.slice(0,900)));
+await p.goto('file:///home/sistemasdev/repos/simulador-rc-plus/build/revision/aviones/Simulador-RC-Plus.html'); await p.waitForTimeout(3000);
+await p.click('#home-free-flight'); await p.waitForTimeout(1500); await p.keyboard.press('m'); await p.waitForTimeout(800);
+await p.keyboard.press("Escape"); await p.waitForTimeout(400); const st=async t=>console.log(t, await p.evaluate(()=>[document.querySelector("#pause").textContent,document.querySelector("#speed").textContent,document.querySelector("#height").textContent,document.querySelector("#state-text").textContent,document.querySelector("#hangar").hidden])); await p.keyboard.press("Space"); await p.keyboard.press("t"); await p.waitForTimeout(4000); await st("fly"); await p.keyboard.press("m"); await p.waitForTimeout(700); await st("garage"); await p.click("#garage-fly"); await p.waitForTimeout(300); await st("a"); await p.waitForTimeout(2000); await st("b"); await p.waitForTimeout(6000); await st("later"); await p.keyboard.press("m"); await p.waitForTimeout(500); await p.click("#garage-fly"); await p.waitForTimeout(1500); await st("after crash");
+await b.close();
