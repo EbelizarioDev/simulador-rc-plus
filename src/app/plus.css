@@ -59,7 +59,10 @@
 #hud .flag { color:#ffb090 }
 #hud div { display:flex; gap:8px }
 #hud .label { white-space:normal }
-#stack #menu-lesson { white-space:normal }
+#stack #menu-lesson { white-space:normal; padding-top:0 }
+#menu-lesson .panel-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin:0 -.8rem 6px; padding:6px 8px 6px .8rem; background:#142837; font:600 15px var(--ui) }
+#menu-lesson .panel-head button { min-height:44px; padding:0 14px; font:600 14px var(--ui); background:#213e50 }
 :is(#cub-paint,#extra-paint,#f16-paint):not([hidden]) { display:flex; gap:6px; flex-wrap:wrap }
 :is(#cub-paint,#extra-paint,#f16-paint) button { min-height:44px; padding:10px 14px; cursor:pointer; font:600 13px var(--ui);
   border:var(--line); border-radius:9px; background:#1b3647; color:white }
@@ -482,16 +485,15 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
   #deck:has(#emergency-alert:not([hidden])) #key-status { bottom:calc(100% + 55px) }
 }
 
-#banner:has(#respawn:not([hidden])) { z-index:5; padding:10px 14px }
+#banner:has(#respawn:not([hidden])) { z-index:5; padding:10px 14px; background:#0d2433 }
 #banner #state-text { display:block }
 #banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {
-  display:inline-block; margin:8px 2px 0; padding:9px 11px; border:0; border-radius:8px;
-  font:650 14px var(--ui); cursor:pointer; background:var(--mint); color:#10242c
+  display:inline-block; margin:8px 2px 0; padding:9px 14px; min-height:48px; border:0; border-radius:10px;
+  font:650 15px var(--ui); cursor:pointer; background:var(--mint); color:#10242c
 }
 #banner:has(#respawn:not([hidden])) #review:not([hidden]) { background:#264252; color:white }
 @media(max-width:735px) {
   #banner:has(#respawn:not([hidden])) {padding:8px;top:100px}
-  #banner #respawn:not([hidden]),#banner:has(#respawn:not([hidden])) #review:not([hidden]) {font-size:13px;padding:8px}
 }
 
 #contest-card,#limbo-card,#balloon-card,#bag-card,#race-card { width:min(420px,94vw) }
@@ -1155,6 +1157,8 @@ body:has(#sticks:not([hidden])) #legend { bottom:calc(var(--size) + 100px) }
 #inflight:has(#emergency-alert:not([hidden])) #banner {
   top: calc(var(--readings-height, 56px) + 78px);
 }
+/* With a mission card open the banner shares the row with it, and its buttons must not end up under a scroll. */
+#inflight:has(.exercise:not([hidden])) #banner:has(#respawn:not([hidden])) { max-height: none }
 body:has(#flight-menu:not([hidden])) #banner {
   display: none !important;
 }

@@ -7,13 +7,14 @@
  *
  * A leg that is not locked holds nothing, so the ground solver is handed the airframe `ground.ts`
  * already knows for one that lost its wheels: the belly, the ends of the wings and the spinner. No
- * second contact model.
+ * second contact model. The same goes for one on its back, its side or its nose: `lyingPoints`.
  */
 
 import {
   gearStations, meanChord, thrustAxisOffset, wheelIds, type Aircraft,
 } from './aircraft';
 import { add, rotateBodyToWorld, vec3, type Quat, type Vec3 } from './frames';
+import lying from '../data/damage/lying.json' with { type: 'json' };
 
 /** The wheels count as standing up to this height: a skip on the grass is not a take-off. Metres. */
 export const STANDING_CLEARANCE_M = 0.02;
@@ -41,6 +42,38 @@ export function restPoints(aircraft: Aircraft, left = 1, right = 1): readonly [V
     vec3(x, halfSpan * right, 0),
     aircraft.twin ? vec3(aircraft.twin.nose.x, 0, aircraft.twin.nose.z) : add(thrustAxisOffset(aircraft), vec3(SPINNER_LENGTH_PER_RADIUS * aircraft.prop.diameter / 2, 0, 0)),
   ];
+}
+
+/**
+ * World down along the body's own down axis, 35 degrees of tilt. Dragging a wing tip with a wheel still down
+ * takes at most 31 on any aircraft, so no take-off, landing or taxi goes past it.
+ */
+const CAPSIZED_DOWN = Math.cos(35 * Math.PI / 180);
+
+/** On its back, on its side or on its nose: the wheels alone no longer hold the outside off the ground. */
+export function isCapsized(attitude: Quat): boolean {
+  return rotateBodyToWorld(attitude, vec3(0, 0, 1)).z < CAPSIZED_DOWN;
+}
+
+/** A point of the outside an aircraft without its wheels under it can lie on, and the piece that takes it away. */
+export interface LyingPoint {
+  readonly offset: Vec3;
+  readonly part: string | undefined;
+}
+
+const shells = new WeakMap<Aircraft, readonly LyingPoint[]>();
+
+/** The canopy, the fin, the upper wing, the cowl and the rest of the outside, from the file, over the wingspan. */
+export function lyingPoints(aircraft: Aircraft): readonly LyingPoint[] {
+  let result = shells.get(aircraft);
+  if (result === undefined) {
+    const named = Object.entries(lying.byName).find(([name]) => aircraft.name.startsWith(name));
+    const span = aircraft.geometry.wingspan;
+    result = ((named?.[1] ?? lying.other) as (number | string)[][]).map(([x, y, z, part]) =>
+      ({ offset: vec3(Number(x) * span, Number(y) * span, Number(z) * span), part: part as string | undefined }));
+    shells.set(aircraft, result);
+  }
+  return result;
 }
 
 const bellied = new WeakMap<Aircraft, Aircraft>();

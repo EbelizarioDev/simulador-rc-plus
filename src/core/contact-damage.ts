@@ -4,6 +4,7 @@ import {
   type DamageState, type DamageStep, type DamageZone, type ImpactEvent, type LostPart,
 } from './damage';
 import { add, cross, dot, magnitude, rotateBodyToWorld, rotateWorldToBody, scale as times, sub, vec3, type Vec3 } from './frames';
+import { isCapsized } from './gear';
 import { contactOffsets, GROUND_PLANE_Z, tailContactOffset } from './ground';
 import { weighed } from './powerplant';
 import { inertiaProduct, solveInertia } from './rigid-body';
@@ -46,6 +47,8 @@ const HELD_SPEED = .01;
 // At ~9 m/s sink on the stock trainer, even a gear-first arrival can break
 // the fuselage. Never promote an old injury or forward airspeed to a crash.
 const FATAL_SINK_ENERGY = 44;
+/** Sink lost in one step that only the ground can take, m/s: 12 g. */
+const TOUCHED_SPEED = .5;
 
 /** What the ground takes: the wheel or the tip under a hit that destroys its zone, or the whole aircraft. */
 export function groundDamage(
@@ -55,10 +58,13 @@ export function groundDamage(
   const mass = aircraft.mass.allUpMass;
   const fatal = FATAL_SINK_ENERGY * scale;
   // The belly breaks no zone of its own: without a wheel, judge it by the sink it stopped.
-  const slammed = (previous.lost !== undefined || !onLegs(aircraft, state)) && before.velocity.z > 0 && state.position.z > -aircraft.geometry.wingspan / 2 &&
+  // On its back the fin or a tip touches first and only slows it: there the sink it touched down with counts whole.
+  const verticalEnergy = .5 * mass * Math.max(0, before.velocity.z) ** 2;
+  const toppled = isCapsized(before.attitude) && verticalEnergy >= fatal && state.position.z > -aircraft.geometry.wingspan &&
+    before.velocity.z - state.velocity.z > TOUCHED_SPEED;
+  const slammed = toppled || (previous.lost !== undefined || !onLegs(aircraft, state)) && before.velocity.z > 0 && state.position.z > -aircraft.geometry.wingspan / 2 &&
     .5 * mass * (before.velocity.z ** 2 - state.velocity.z ** 2) >= fatal;
   if (!impacts.length && !slammed) return step.damage;
-  const verticalEnergy = .5 * mass * Math.max(0, before.velocity.z) ** 2;
   if (slammed || (verticalEnergy >= fatal && impacts.some(hit => step.damage[hit.zone] === 1))) {
     return Object.freeze({ ...step.damage, motorMount: 1 });
   }

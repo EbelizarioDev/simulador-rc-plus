@@ -10,6 +10,7 @@ import { appliedThrottle, faultLabel } from './emergencies';
 import { EngineAlert, engineGauge, engineStatus, motorReading } from './engine-status';
 import { brakeReading, flapReading, forgottenGear, gearReading } from './surface-readings';
 import { hasRetracts } from '../core/gear';
+import { crashText, returnLabel, reviewLabel, StrandedWatch } from './stranded';
 import { TouchSticks } from './touch';
 
 const degrees = 180 / Math.PI;
@@ -41,6 +42,9 @@ export class FlightDeck {
   private school: boolean | undefined;
   private notice: { readonly text: string; readonly until: number } | undefined;
   private readonly engineAlert = new EngineAlert();
+  private readonly watch = new StrandedWatch();
+  /** Lying on the ground, unable to go on, but not destroyed. */
+  stranded = false;
 
   constructor(pilot: () => Pilot, private fields: Fields) {
     this.sticks = new TouchSticks(element('sticks'), pilot);
@@ -73,6 +77,26 @@ export class FlightDeck {
   bind(id: string, action: () => void): void {
     const target = button(id);
     target.addEventListener('click', () => { target.blur(); action(); });
+  }
+
+  /**
+   * A button the pilot may need with a thumb still down on a stick. A browser makes no click out of a second
+   * finger, so a touch answers when it lifts from the button, and the click that may follow is ignored.
+   */
+  bindTouch(id: string, action: () => void): void {
+    const target = button(id);
+    let touched = -Infinity;
+    target.addEventListener('pointerup', event => {
+      if (event.pointerType !== 'touch') return;
+      const { left, right, top, bottom } = target.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) return;
+      touched = event.timeStamp;
+      action();
+    });
+    target.addEventListener('click', event => {
+      target.blur();
+      if (event.timeStamp - touched > 700) action();
+    });
   }
 
   practice(open: boolean): void {
@@ -155,12 +179,16 @@ export class FlightDeck {
     element('radar').style.display = lesson ? 'none' : '';
     if (!lesson) this.map(flight, r, history);
     const warning = this.engine(flight, r);
-    const banner = flight.obstacle ? 'Impacto · '+flight.obstacle
-      : flight.collision ? 'Colisión entre aviones' : flight.crashed ? 'Impacto · Z para retroceder'
-      : this.notice?.text ?? (paused ? 'En pausa' : warning || (forgottenGear(r) ? 'Tren arriba · Bájalo con la coma o el botón' : ''));
+    const stranded = lesson ? undefined : this.watch.text(flight);
+    this.stranded = stranded !== undefined;
+    const banner = flight.obstacle && !stranded ? 'Impacto · '+flight.obstacle
+      : flight.collision ? 'Colisión entre aviones' : flight.crashed ? crashText(this.touch)
+      : this.notice?.text ?? stranded ?? (paused ? 'En pausa' : warning || (forgottenGear(r) ? 'Tren arriba · Bájalo con la coma o el botón' : ''));
     element('banner').hidden = !banner;
     write('state-text', banner);
-    button('respawn').hidden = lesson || !flight.crashed;
+    button('respawn').hidden = lesson || !(flight.crashed || stranded);
+    write('respawn', returnLabel(this.touch));
+    write('review', reviewLabel(this.touch));
     // The engine's warnings are only words: the pilot is still flying.
     button('review').hidden = lesson || !history.available(flight) || (!paused && !flight.crashed);
     button('pause').disabled = flight.crashed;

@@ -49,6 +49,14 @@ export class Menus {
         this.set(name, open);
         this.toggled(name, open);
       });
+      // The panel's own way out: the toolbar button that opened it may be folded away.
+      const close = panel?.querySelector<HTMLElement>('[data-close]');
+      close?.addEventListener('mousedown', (event) => event.preventDefault());
+      close?.addEventListener('click', () => {
+        close.blur();
+        this.set(name, false);
+        this.toggled(name, false);
+      });
       this.set(name, OPEN_AT_START.includes(name));
     }
   }

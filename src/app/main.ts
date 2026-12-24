@@ -373,8 +373,13 @@ export function startViewer(host: FrameHost): void {
       if (name === 'input') {
         panel.toggle(readGamepads(host.gamepads));
       }
+      if (name === 'lesson' && !open) lessonGoesOn();
     },
   );
+  // Closing the panel is only looking away from it: a running attempt keeps going, and says so.
+  const lessonGoesOn = (): void => {
+    if (lesson.active) deck.notify('La lección sigue en curso', host.now());
+  };
 
   // The device choice (M10, T2; S3/S4): the page opens on one question and three big
   // buttons, so a newcomer knows which way in before he has read anything. It is a screen
@@ -1298,10 +1303,12 @@ export function startViewer(host: FrameHost): void {
   });
   window.addEventListener('resize', () => replay.invalidate());
   deck.bind('camera', () => { if (!lesson.active) viewer.cycleCamera(); });
-  for (const id of ['runway', 'respawn']) deck.bind(id, () => {
+  const toRunway = (): void => {
     if (!lesson.active) pilot.press('KeyR');
     deck.practice(false);
-  });
+  };
+  deck.bind('runway', toRunway);
+  deck.bindTouch('respawn', toRunway);
   for (const [id, placement] of [['cruise', cruise.start], ['final', approach.start]] as const) {
     deck.bind(id, () => {
       if (lesson.active) return;
@@ -1638,7 +1645,10 @@ export function startViewer(host: FrameHost): void {
     if (event.code === 'KeyX') return changeRate();
     if (event.code === 'Escape') {
       deck.practice(false);
-      menus.set('lesson', false);
+      if (menus.isOpen('lesson')) {
+        menus.set('lesson', false);
+        lessonGoesOn();
+      }
     }
     if (lesson.active && lockedDuringAttempt(event.code)) {
       return;
@@ -1933,7 +1943,10 @@ export function startViewer(host: FrameHost): void {
         flight.controls = pilot.controls();
         flight.brakes = pilot.brakes;
         flight.stepOnce();
-        if (flight.crashed) audio.reset();
+        if (flight.crashed) {
+          audio.reset();
+          hudStrip.set(false); // The drawer would cover the way back.
+        }
         if (!lesson.active) {
           multiplayer.observeRace();
           const contact = landing.practice.observe();
@@ -2077,7 +2090,7 @@ export function startViewer(host: FrameHost): void {
             { aircraft: flight.aircraft, runwayHeadingRad: STRIP_HEADING_RAD },
           );
         }
-        const status = flight.crashed && !lesson.active ? undefined :
+        const status = (flight.crashed || deck.stranded) && !lesson.active ? undefined :
           flightStatusRow(flight.crashed, now < restartNoticeUntil, flight.propellerLost, !!flight.aircraft.prop.fan);
         hud.update([
           ...(status === undefined ? [] : [status]),
