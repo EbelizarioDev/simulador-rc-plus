@@ -93,7 +93,10 @@ export class FlightDeck {
       touched = event.timeStamp;
       action();
     });
-    this.bind(id, () => { if (performance.now() - touched > 700) action(); });
+    target.addEventListener('click', event => {
+      target.blur();
+      if (event.timeStamp - touched > 700) action();
+    });
   }
 
   practice(open: boolean): void {
