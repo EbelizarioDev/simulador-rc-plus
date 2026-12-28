@@ -1,6 +1,6 @@
 # Modelos nuevos y presa
 
-Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se publica en Sites y GitHub antes de seguir con el próximo.
+Orden del 23 de diciembre de 2026, en la rama `plus`. Solo desarrollo y pruebas locales hasta nueva autorización.
 
 ## Specs
 
@@ -11,7 +11,7 @@ Orden del 23 de diciembre de 2026, en la rama `plus`. Cada punto se prueba y se 
 - S5. Presa Eustaquio Buelna (Guamúchil) como escenario nuevo con agua. El piloto confirma el lugar.
 - S7. Extra 300: «quiero ajustar el acrobático, vamos a hacerlo como un extra 300, le pones ese nombre también. Y vamos a tocar un poco la física del mismo, necesito que tenga un propwash muy marcado, para poder hacer las caracteríticas 3D».
 - S8. Super Cub V2: «Siento que el Supercub se mira demasiado alto y ancho, en las imágenes se mira como más delgado del fuselaje. Deja ese y empieza uno de 0, supercub v2.»
-- S6. «cada vez que acabemos un punto necesito que ya que esté probado subirlo directamente a sites y github».
+- S6. «no publiques los cambios hasta que yo te diga, no quiero tomar recursos del desarrollo para publicar».
 
 ## Tasks
 
@@ -53,3 +53,5 @@ L25. T3. TypeScript limpio y servidor 18/18. Vitest con dos trabajadores: 2478 a
 L26. T3: 1711 líneas en tres cortes antes de la integración: física `100e2da`, geometría `5cf3a0f` y conexiones, pruebas y guía `0575022`. Publicar cliente y servidor juntos cuando se verifique la integración. El verificador independiente no pudo iniciar la comprobación por límite del proveedor (HTTP 429).
 L27. T3: en Chromium se seleccionaron las dos pinturas desde el HTML autónomo sin red y con la ruta web de Pages simulada. Comparación de `a8811b7` frente a la integración: los diez aviones previos, 16 combinaciones de planta motriz, 320 000 pasos por versión, sin diferencias de trim, muestras de vuelo o daños.
 L28. Integración T3 con `a8811b7`: TypeScript limpio, servidor 19/19 y Vitest 2598 aprobadas, 3 omitidas. Inicio → Taller → F-16 → ambas pinturas → Volar sin errores en Chromium sin red. Prototipo en `build/worktrees/f16/build/revision/portable/Simulador-RC-Plus.html` desde la raíz principal. Revisión independiente pendiente; no publicado.
+
+Cambio de S6 (sustituye la autorización anterior). «no publiques los cambios hasta que yo te diga, no quiero tomar recursos del desarrollo para publicar»
